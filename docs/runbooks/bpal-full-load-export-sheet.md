@@ -27,30 +27,68 @@ The Import page asks this day the first time you read the files.
 
 ---
 
-### 2. What to export from Bpal — Bpal-இல் இருந்து என்ன எடுப்பது
+### 2. The list: what to export from Bpal, department by department — துறை வாரியாக Bpal-இல் இருந்து எடுக்க வேண்டியவை
 
-From Bpal's **report screens only**. **Every department**: if a report asks for a department, group or category, choose
-**All** (or leave it blank). Save each as **Excel (.xlsx)**.
+**Read this first.** Bpal's reports have **no department**. You take **each report once, for the whole shop**: if a report
+asks for a department, group or category, choose **All** (or leave it blank). The store PC then sorts every item into its
+department by itself, from the item's HSN code. So for **every** department the files are the **same three reports**.
+The table below shows, department by department, what you take and what you check afterwards.
 
-| Report in Bpal | Dates to put in Bpal's date boxes (month first) | Files |
-|---|---|---|
-| **EANCODE** report (Item Id, Item Name, EanCode) | No dates — all items | 1 |
-| **HSN** report (Item Id, Hsn Code, Item Quantity, Gst %) | The **same 12 months** as the prices (OB-738): `11/01/2025` to today | 1 (or more, if Bpal splits it) |
-| **Product wise Detail Report** (Purc Date, MRP, Selling, NetCost) | **3 months per file**, 12 months: `11/01/2025`–`01/31/2026` · `02/01/2026`–`04/30/2026` · `05/01/2026`–`07/31/2026` · `08/01/2026`–`10/31/2026` · `11/01/2026`–today | 5 |
+**The three reports** (from Bpal's **report screens only**; save each as **Excel (.xlsx)**):
 
-- **Month first:** `11/01/2025` means **1 November 2025**. If you export in a later month, move every box forward by
-  the same number of months.
+| # | Report name in Bpal | What is in it | Dates to type in Bpal (month first) | Files |
+|---|---|---|---|---|
+| A | **EANCODE** report | Item Id, Item Name, EanCode (the barcodes) | No dates — all items | 1 |
+| B | **HSN** report | Item Id, Hsn Code, Item Quantity, Gst % | The same 12 months as C: `11/01/2025` to today | 1 (or more, if Bpal splits it) |
+| C | **Product wise Detail Report** | Purc Date, MRP, Selling, NetCost (the prices) | **3 months per file**, 12 months: `11/01/2025`–`01/31/2026` · `02/01/2026`–`04/30/2026` · `05/01/2026`–`07/31/2026` · `08/01/2026`–`10/31/2026` · `11/01/2026`–today | 5 |
+
+**Department by department:**
+
+| Department (as the store PC shows it) | Which items (from the HSN code) | Take from Bpal | After the export, on the Import page |
+|---|---|---|---|
+| **Packaged groceries** | Packed food and drinks with a barcode: rice, atta, dal, oil, sugar, spices, biscuits, snacks, drinks (HSN chapters 07–12, 15, 17–22, and 0402, 0409) | A + B + C, department **All** | Fix missing barcodes and prices. Label facts can wait (sold at the till only until typed). |
+| **Dairy, chilled, frozen and other packed foods** | Milk, curd, paneer, butter, eggs, meat, fish, ice cream, salt — packed (HSN 02, 03, 04, 16, 2105, 2501) | A + B + C, department **All** | Same as above. |
+| **Personal care** | Soap, shampoo, cream, toothpaste, toothbrushes, sanitary pads (HSN 33, 3401, 960321, 9619) | A + B + C, department **All** | Fix missing barcodes and prices. |
+| **Household and general goods** | Everything else sold as a pack: cleaning, plastics, stationery, kitchenware | A + B + C, department **All** | Fix missing barcodes and prices. |
+| **Loose foods (by weight or by count)** | Food sold loose, with no pack barcode: vegetables, fruit, loose rice, dal, sugar | A + B + C, department **All** | Mark each one **By weight (kg)** or **By count**. Type allergens and origin — a loose food does not load without them. |
+| **Loose non-food goods** | Anything else sold loose, with no pack barcode | A + B + C, department **All** | Mark each one **By weight (kg)** or **By count**. |
+| **Tobacco, Medicines, Gold and silver** | HSN 24, 30, 71 | Nothing extra — they are in A, B and C already | They **never load from Bpal**. They stay on the list saying **Set up on the Products page**. |
+
+- **Month first:** `11/01/2025` means **1 November 2025**. If you export in a later month, move every date forward by the
+  same number of months.
 - **Where to save:** on the store PC, one new folder for this export, for example `C:\SRE-Bpal-export\2026-11-15`. Put
-  every file in it. The names do not matter — the page tells the files apart by their columns.
+  every file in it (7 files or more). The file names do not matter — the page tells the files apart by their columns.
 - **Never** email, WhatsApp or upload these files. They hold the shop's prices and costs.
+- **To check you have every department:** after **Read the files** (section 4, step 2), the line **By department —**
+  must show every department above that the shop sells. A department you sell that is missing means a report was
+  taken for one group only — take it again with **All**.
 
-**Please confirm (write ✓ or the right name):** the three report names above are the ones used so far (owner guide,
+**Please confirm (write ✓ or the right name):** the three report names A, B, C are the ones used so far (owner guide,
 Part 22). If Bpal's Reports menu calls any of them something else, or a report has a department box: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
 If a report also has a **date box** we have not listed (for example the EANCODE report): \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
 
 ---
 
-### 3. On the store PC, in this order — கடை கணினியில், இந்த வரிசையில்
+### 3. Every evening of the side-by-side run (not for the first load) — பக்கவாட்டு ஓட்டத்தின் ஒவ்வொரு மாலையும்
+
+From the day the till runs beside Bpal, take **two reports for that one day**, **department All**, as **Excel (.xlsx)**,
+into a folder for the day (for example `C:\SRE-Bpal-evening\2026-12-01`). The evening check on the store PC (owner guide
+Part 31) compares them with the new till, for the whole store.
+
+| Report | What is in it | Name in Bpal |
+|---|---|---|
+| The **item-wise sales report** for the day | Each item's code or barcode, quantity sold, value and tax | **confirm on the Bpal screen** — write it here: \_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
+| The **bill-wise** sales report for the day | Each bill's number, date and total (and its items, if Bpal can show them) | **confirm on the Bpal screen** — write it here: \_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
+
+If you cannot find either report, **stop and ask**: send a photo of Bpal's Reports menu.
+
+**Not on this list (not taken now):** suppliers, customers and their points, the stock count, open purchase orders, old
+bills and the trial balance. They belong to the later full migration (docs/runbooks/real-data-load.md), which waits for
+the owner's written GO. Do not export them until the owner says so.
+
+---
+
+### 4. On the store PC, in this order — கடை கணினியில், இந்த வரிசையில்
 
 | # | Step | Who | What you should see |
 |---|---|---|---|
@@ -66,7 +104,7 @@ If a report also has a **date box** we have not listed (for example the EANCODE 
 
 ---
 
-### 4. Questions for you — உங்களுக்கான கேள்விகள்
+### 5. Questions for you — உங்களுக்கான கேள்விகள்
 
 - **Label facts — decided (OB-811 B, 16 Nov 2026).** Every packed good (groceries, dairy and other packed foods,
   personal care, household) loads before its label facts are read and sells **at the till only** — the customer holds
