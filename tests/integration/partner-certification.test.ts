@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { apiHarness, type ApiHarness } from '../support/api-harness';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 // API-11 M36-FR-04 (certification) — is a partner's connector still certified? A connector certified
 // against v1 and running unchanged against v4 is not certified, it is old with a badge. This wires the
@@ -15,8 +16,10 @@ const status = (h: ApiHarness, user: string, partnerId: string, connectorId: str
   h.request({ method: 'POST', path: `/v1/platform/partners/${partnerId}/certifications/${connectorId}/status`, userId: user, tenantId: A, idempotencyKey: `st-${partnerId}-${connectorId}-${Math.random()}`, body });
 
 const CURRENT_V2 = { currentVersions: [{ contract: 'orders', version: 'v2', status: 'current' }] };
+// D-158: certified a month ago — inside its validity whatever today is (a fixed 2026 date expires with the calendar).
+const CERTIFIED_ON = shopDateIn(new Date(Date.now() - 30 * 86_400_000).toISOString());
 const cert = (over: Record<string, unknown> = {}) => ({
-  partnerId: 'acme', connectorId: 'acme-orders', certifiedOn: '2026-01-01',
+  partnerId: 'acme', connectorId: 'acme-orders', certifiedOn: CERTIFIED_ON,
   againstVersions: [{ contract: 'orders', version: 'v2' }], certifiedBy: 'u-admin', ...over,
 });
 

@@ -43,6 +43,9 @@ const BACK = 'S1-BACK';
 const WH = 'WH-1';
 const LOAD = 'load-2026-10-10';
 const COUNT_DATE = '2026-10-10';
+// D-158: the migrated gift cards are SPENT today (the redeem uses the real clock), so they run out a year after TODAY —
+// a fixed "31 Dec 2027" would make the spend an expired card once the calendar passed it.
+const GIFT_CARD_EXPIRY = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
 /** Scale of the synthetic extract — raise OPENING_VOLUME to rehearse a bigger file (the shape stays the same). */
 const VOLUME = Math.max(1, Number(process.env['OPENING_VOLUME'] ?? '1'));
 
@@ -77,7 +80,7 @@ function syntheticExtract(): ExtractBundle {
   const storedValue = Array.from({ length: 6 * VOLUME }, (_, i) => ({
     instrumentId: `GV-${String(i + 1).padStart(4, '0')}`, kind: (i % 2 === 0 ? 'gift_card' : 'store_credit') as 'gift_card' | 'store_credit',
     customerId: customers[i % customers.length]!.customerId, balanceMinor: 25_000 + i * 1_100,
-    ...(i % 2 === 0 ? { expiresOn: '2027-12-31' } : {}),
+    ...(i % 2 === 0 ? { expiresOn: GIFT_CARD_EXPIRY } : {}),
   }));
   const receivables = Array.from({ length: 5 * VOLUME }, (_, i) => ({
     customerId: customers[i % 3]!.customerId, invoiceId: `INV-${i + 1}`, number: `SRE/B2B/${1000 + i}`,

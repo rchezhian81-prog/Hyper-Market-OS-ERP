@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { apiHarness, type ApiHarness } from '../support/api-harness';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 // Settlement investigations, end to end through the real API (M14-FR-03, API-09). An exception the
 // review surfaces becomes a case that is OWNED by a named person with a due date, gathers evidence
@@ -9,7 +10,8 @@ import { apiHarness, type ApiHarness } from '../support/api-harness';
 
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const FUTURE = '2027-12-31';
+// D-158: a month from today — a fixed "31 Dec 2027" becomes a due date in the past once the calendar passes it.
+const FUTURE = shopDateIn(new Date(Date.now() + 30 * 86_400_000).toISOString());
 
 const ex = (over: Record<string, unknown> = {}) => ({ finding: 'overdue_settlement', ref: 'PAY-LATE', valueMinor: 30_000, needsInvestigation: true, detail: 'late', ...over });
 

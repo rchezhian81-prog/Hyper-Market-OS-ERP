@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { apiHarness, type ApiHarness } from '../support/api-harness';
 import { approvedRequestId, askForApproval, decide } from '../support/approval-request';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 // Quotations, end to end (M12-FR-02 / M22, API-05). A price PROMISED, not a sale: it moves no stock, the
 // quoted price is honoured only inside its validity window (an expired quote is refused, never silently
@@ -10,6 +11,12 @@ import { approvedRequestId, askForApproval, decide } from '../support/approval-r
 // pos.quotation.write; the list and follow-up read pos.quotation.read.
 
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+// D-158: a quote is issued TODAY (the product stamps it with the real clock), so its validity is counted from today —
+// a fixed "valid until 31 Dec 2027" stops being in the future once the calendar passes it.
+const TODAY = shopDateIn(new Date().toISOString());
+const daysFromToday = (n: number): string => new Date(Date.parse(`${TODAY}T00:00:00.000Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const VALID_UNTIL = daysFromToday(365);
+
 const codeOf = (res: { body: unknown }): string | undefined => (res.body as { error?: { code?: string } }).error?.code;
 
 const line = (over: Record<string, unknown> = {}) =>
@@ -17,7 +24,7 @@ const line = (over: Record<string, unknown> = {}) =>
 
 const issue = (h: ApiHarness, u: string, id: string, body: Record<string, unknown> = {}, key = `i-${id}`) =>
   h.request({ method: 'POST', path: `/v1/pos/quotations/${id}`, userId: u, tenantId: A, idempotencyKey: key,
-    body: { storeId: 's1', customerRef: 'cust-1', currency: 'INR', validUntil: '2027-12-31', lines: [line()], ...body } });
+    body: { storeId: 's1', customerRef: 'cust-1', currency: 'INR', validUntil: VALID_UNTIL, lines: [line()], ...body } });
 const convert = (h: ApiHarness, u: string, id: string, body: Record<string, unknown>, key = `c-${id}`) =>
   h.request({ method: 'POST', path: `/v1/pos/quotations/${id}/convert`, userId: u, tenantId: A, idempotencyKey: key, body });
 const withdraw = (h: ApiHarness, u: string, id: string, body: Record<string, unknown>, key = `w-${id}`) =>
@@ -74,7 +81,7 @@ describe('quotations: a price promised, converted once, held only while valid (M
     expect(typedFloor.status).toBe(400);
     expect(codeOf(typedFloor)).toBe('quotation_carries_floor_or_cost');
     const belowFloor = { lines: [line({ unitPriceMinor: 9000 })] };
-    const asked = (id: string) => ({ kind: 'quotation_below_floor', subjectRef: id, details: { storeId: 's1', customerRef: 'cust-1', currency: 'INR', validUntil: '2027-12-31', ...belowFloor, quotationId: id }, valueMinor: null });
+    const asked = (id: string) => ({ kind: 'quotation_below_floor', subjectRef: id, details: { storeId: 's1', customerRef: 'cust-1', currency: 'INR', validUntil: VALID_UNTIL, ...belowFloor, quotationId: id }, valueMinor: null });
 
     const unapproved = await issue(h, 'u-mgr', 'q-lo', belowFloor);
     expect(unapproved.status).toBe(422);
@@ -99,8 +106,8 @@ describe('quotations: a price promised, converted once, held only while valid (M
 
   it('honours the price only inside the validity window — an expired quote is refused, not re-priced', async () => {
     const h = await cast();
-    await issue(h, 'u-mgr', 'q-exp', { validUntil: '2027-06-30' });
-    const expired = await convert(h, 'u-mgr', 'q-exp', { saleId: 'sale-x', at: '2027-07-01T09:00:00Z' });
+    await issue(h, 'u-mgr', 'q-exp', { validUntil: daysFromToday(30) });
+    const expired = await convert(h, 'u-mgr', 'q-exp', { saleId: 'sale-x', at: `${daysFromToday(31)}T09:00:00Z` }); // the day after it ran out
     expect(expired.status).toBe(422);
     expect(codeOf(expired)).toBe('quotation_expired');
   });
@@ -121,8 +128,8 @@ describe('quotations: a price promised, converted once, held only while valid (M
 
   it('surfaces quotations expiring soon on the follow-up list (soonest first)', async () => {
     const h = await cast();
-    await issue(h, 'u-mgr', 'q-soon', { validUntil: '2027-12-31' });
-    const res = await followUp(h, 'u-owner', { today: '2027-12-29', withinDays: '3' });
+    await issue(h, 'u-mgr', 'q-soon', { validUntil: daysFromToday(60) });
+    const res = await followUp(h, 'u-owner', { today: daysFromToday(58), withinDays: '3' });
     expect(res.status).toBe(200);
     const body = res.body as { quotations: { quotationId: string; daysLeft: number }[] };
     expect(body.quotations.find((q) => q.quotationId === 'q-soon')).toMatchObject({ daysLeft: 2 });

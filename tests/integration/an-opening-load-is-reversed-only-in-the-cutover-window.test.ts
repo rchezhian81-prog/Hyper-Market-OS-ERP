@@ -51,6 +51,11 @@ const STORE = 'S1';
 const BACK = 'S1-BACK';
 const LOAD = 'load-cutover';
 const COUNT_DATE = new Date().toISOString().slice(0, 10);
+// D-158: the count is today, so the batch and the gift card run out a while AFTER today — a fixed 2027 date would
+// become "expired before the count date" (refused by the load) once the calendar passed it.
+const daysAfterCount = (n: number): string => new Date(Date.parse(`${COUNT_DATE}T00:00:00.000Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const BATCH_EXPIRY = daysAfterCount(210);
+const GIFT_CARD_EXPIRY = daysAfterCount(400);
 
 function extract(): ExtractBundle {
   const products = [1, 2, 3].map((i) => ({
@@ -64,13 +69,13 @@ function extract(): ExtractBundle {
     suppliers: [{ partnerId: 'SUP-1', name: 'Synthetic Traders 1' }, { partnerId: 'SUP-2', name: 'Synthetic Traders 2' }],
     customers: [{ customerId: 'C-1', loyaltyPoints: 150 }, { customerId: 'C-2' }],
     openingStock: [
-      { productId: 'P-1', locationId: STORE, quantityMinor: 12, uom: 'each', unitCostMinor: 1_100, batchId: 'B1', expiry: '2027-06-30' },
-      { productId: 'P-1', locationId: BACK, quantityMinor: 30, uom: 'each', unitCostMinor: 1_100, batchId: 'B1', expiry: '2027-06-30' },
+      { productId: 'P-1', locationId: STORE, quantityMinor: 12, uom: 'each', unitCostMinor: 1_100, batchId: 'B1', expiry: BATCH_EXPIRY },
+      { productId: 'P-1', locationId: BACK, quantityMinor: 30, uom: 'each', unitCostMinor: 1_100, batchId: 'B1', expiry: BATCH_EXPIRY },
       { productId: 'P-2', quantityMinor: 7, uom: 'each', unitCostMinor: 1_200 },
       { productId: 'P-3', locationId: BACK, quantityMinor: 40, uom: 'each', unitCostMinor: 1_300 },
     ],
     storedValue: [
-      { instrumentId: 'GV-1', kind: 'gift_card', customerId: 'C-1', balanceMinor: 50_000, expiresOn: '2027-12-31' },
+      { instrumentId: 'GV-1', kind: 'gift_card', customerId: 'C-1', balanceMinor: 50_000, expiresOn: GIFT_CARD_EXPIRY },
       { instrumentId: 'SC-1', kind: 'store_credit', customerId: 'C-2', balanceMinor: 12_500 },
     ],
     receivables: [{ customerId: 'C-1', invoiceId: 'INV-1', number: 'SRE/B2B/1001', issuedOn: '2026-09-01', dueOn: '2026-10-01', outstandingMinor: 180_000 }],

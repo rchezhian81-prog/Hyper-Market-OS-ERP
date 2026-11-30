@@ -39,6 +39,8 @@ const BOX = 'u-box';     // the store computer's own identity at S1
 const STORE = 'S1';
 const BACK = 'S1-BACK';
 const today = new Date().toISOString().slice(0, 10);
+/** D-158: a date `n` days from today (negative = before) — a contract that must be RUNNING today is dated around today, never a fixed year. */
+const daysFromToday = (n: number): string => new Date(Date.parse(`${today}T00:00:00.000Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const inr = (minor: number) => ({ minor, currency: 'INR' });
 
 let pool: Pool | undefined;
@@ -129,7 +131,7 @@ describe.each(backings)('FUL-11 merchandising reads head office\'s own facts —
     // Round 18 (verifier r17 C-2 c): a display contract is at a store head office knows.
     expect((await call('POST', '/v1/org/nodes/C1', OWNER, { kind: 'company', name: 'SRE Retail' })).status).toBe(201);
     expect((await call('POST', `/v1/org/nodes/${STORE}`, OWNER, { kind: 'branch', name: 'SRE Hyper Market', parentId: 'C1', companyId: 'C1' })).status).toBe(201);
-    const contract = { storeId: STORE, supplierId: 'sup-tea', description: 'tea end-cap by the door', fundingAmount: inr(60_000), startsOn: '2026-01-01', endsOn: '2026-12-31', locationIds: ['END-1'] };
+    const contract = { storeId: STORE, supplierId: 'sup-tea', description: 'tea end-cap by the door', fundingAmount: inr(60_000), startsOn: daysFromToday(-60), endsOn: daysFromToday(300), locationIds: ['END-1'] };
     const recorded = await sentWithApproval(h, t, MGR, ACCT, { kind: 'display_contract', subjectRef: 'dc-tea', pathIds: { contractId: 'dc-tea' }, valueMinor: 60_000 },
       contract, (b) => call('POST', '/v1/merchandising/display-contracts/dc-tea', MGR, b));
     expect(recorded.status).toBe(201);
