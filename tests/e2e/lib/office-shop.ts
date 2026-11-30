@@ -65,16 +65,25 @@ export async function startOfficeShop(browser: Browser, options: {
     product: { sku: 'MILK-500', name: 'Toned milk 500 ml', baseUom: 'ea', primaryCategoryId: 'dairy', taxClass: '0401', lifecycle: 'active' },
     categories: [{ categoryId: 'dairy', name: 'Dairy', parentId: null }],
   });
-  // 24 customers who bought, through the real sales route; the first ten gave profiling consent at the desk.
+  // 24 customers who bought, through the real sales route; the first ten gave profiling consent at the desk. They bought
+  // YESTERDAY, never on a fixed day: the customer segments count days since the last order against today's clock (lapsing
+  // after 60 days), so a fixed day turned the ten "new" customers "lapsing" 60 days later (D-157, 30 Nov 2026).
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   for (const [i, ref] of CUSTOMER_REFS.entries()) {
     const total = 1_000 * (i + 1);
     await ok('/v1/sales', PEOPLE.owner, {
-      saleId: `S-${i + 1}`, receiptNumber: `R-${i + 1}`, laneId: 'lane-1', locationId: S1, cashierId: PEOPLE.owner, tradingDay: '2026-10-01', committedAt: '2026-10-01T06:00:00.000Z',
+      saleId: `S-${i + 1}`, receiptNumber: `R-${i + 1}`, laneId: 'lane-1', locationId: S1, cashierId: PEOPLE.owner, tradingDay: yesterday, committedAt: `${yesterday}T06:00:00.000Z`,
       totalMinor: total, currency: 'INR', packVersion: 1, customerRef: ref,
       lines: [{ productId: 'p-milk', quantityMinor: 1, uom: 'ea', unitPriceMinor: total, lineTotalMinor: total }], tenders: [{ kind: 'cash', amountMinor: total }],
     });
     if (i < 10) await ok(`/v1/customers/${ref}/consent`, PEOPLE.owner, { purpose: 'profiling', channel: 'sms', given: true, evidence: 'synthetic desk consent' });
   }
+  // One counter sale (no customer) on 1 Oct 2026, the day the Day book tests post (u1, u2) — so that day still has sales.
+  await ok('/v1/sales', PEOPLE.owner, {
+    saleId: 'S-oct', receiptNumber: 'R-oct', laneId: 'lane-1', locationId: S1, cashierId: PEOPLE.owner, tradingDay: '2026-10-01', committedAt: '2026-10-01T06:00:00.000Z',
+    totalMinor: 12_400, currency: 'INR', packVersion: 1,
+    lines: [{ productId: 'p-milk', quantityMinor: 1, uom: 'ea', unitPriceMinor: 12_400, lineTotalMinor: 12_400 }], tenders: [{ kind: 'cash', amountMinor: 12_400 }],
+  });
   // Two requests another owner asked for — they wait for the owner (never for the person who asked).
   for (const who of ['u-new-anita', 'u-new-ravi']) {
     await ok('/v1/approvals/requests', PEOPLE.maker, {
