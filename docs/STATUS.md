@@ -72,6 +72,11 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, in the store (after the next store-PC update):** Supplier bills → Type a paper bill → type the order number → "Fill the lines from the order": each line shows its GST rate, marked "check against the bill". Type CGST and SGST from the paper (OB-893 A).
 - **Blocked:** nothing.
 
+## Every pull request went red on 30 Nov — a customers test used a fixed date (D-157, 30 Nov 2026)
+- **What happened:** the checks on #995 (and main) failed one test, the customers overview (M16): its sales were rung on 1 Oct 2026, and the "lapsing after 60 days" rule reads today's clock, so on 30 Nov its "new" customers became "lapsing". A test that breaks with the calendar, not a fault in the shop's segments.
+- **Fix:** the test rings its sales yesterday. Failing before (in memory and on real PostgreSQL), passing after. The other customer-segment tests passed on the same run.
+- **Owner, in the store:** nothing. **Blocked:** nothing.
+
 ## The update after #993 did not publish — a remote-door test read its log too early (D-156, 27 Nov 2026)
 - **What happened:** main's run after #993 failed one test, `tests/integration/ob840-the-owner-reaches-today-reports-and-approvals-remotely.test.ts` ("the store manager asks; the owner approves from outside"), so no new store-PC update was published (the latest stays 1.0.2323). The remote door writes its log line when the reply has finished going out; the test read the log the instant it had the reply, and on a busy build machine the line was not yet written. The store PC's behaviour is right; the test was not.
 - **Fix:** the test reads the door's log until the expected line is there (at most 5 s; never a fixed sleep, nothing skipped). Proved by holding the log write 300 ms: old test 2 of 9 fail, new test 9 of 9 pass; without the hold 9 of 9.
