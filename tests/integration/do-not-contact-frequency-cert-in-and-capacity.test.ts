@@ -4,6 +4,7 @@ import { useRestartableBackings } from '../support/p3-backings';
 import { apiHarness, type ApiHarness } from '../support/api-harness';
 import { recordingTransport } from '../../packages/notifications/src/index';
 import { opsMessagingSweep } from '../../services/api/src/ops-messaging-adapters';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 // OB-288 P5 — messaging and operations controls, through the real routes (synthetic data):
 //   • M31-FR-04: the STORED do-not-contact register — added and lifted with a reason (append-only), read by the send guard
@@ -110,7 +111,11 @@ describe.each(backings)('do-not-contact, frequency cap, CERT-In clock and capaci
     expect(cap.rows.find((r) => r.measure === 'bills_per_day')).toMatchObject({ measuredPeak: null, verdict: 'not_known' });
     expect(cap.rows.find((r) => r.measure === 'people_with_access')!.measuredPeak).toBe(2);
     // Two bills on one day, one the next → busiest day is 2; twice that is 4; 20% growth → 5 (rounded up); provisioned 4 → SHORT.
-    for (const [id, day, at] of [['S1', '2026-10-20', '2026-10-20T04:00:00.000Z'], ['S2', '2026-10-20', '2026-10-20T04:10:00.000Z'], ['S3', '2026-10-21', '2026-10-21T05:00:00.000Z']] as const) {
+    // D-158: the two trading days are last week's, counted back from today — the report measures the shop's RECENT
+    // records, so fixed October 2026 days would fall out of it as the calendar moved on.
+    const dayA = shopDateIn(iso(6 * 86_400_000));
+    const dayB = shopDateIn(iso(5 * 86_400_000));
+    for (const [id, day, at] of [['S1', dayA, `${dayA}T04:00:00.000Z`], ['S2', dayA, `${dayA}T04:10:00.000Z`], ['S3', dayB, `${dayB}T05:00:00.000Z`]] as const) {
       const sale = { saleId: id, receiptNumber: `R-${id}`, laneId: 'lane-1', cashierId: 'u-owner', tradingDay: day, committedAt: at, totalMinor: 100, currency: 'INR', packVersion: 1, lines: [{ productId: 'P1', quantityMinor: 1, uom: 'each', unitPriceMinor: 100, lineTotalMinor: 100, taxRateBps: 0 }], tenders: [{ kind: 'cash', amountMinor: 100 }] };
       expect((await req('POST', '/v1/sales', 'u-owner', sale)).status).toBe(202);
     }

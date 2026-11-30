@@ -9,6 +9,14 @@ import { pgPoolClient } from '../../packages/persistence/src/pg-client';
 import { SqlEventStore } from '../../packages/persistence/src/event-store';
 import { runMigrations } from '../../packages/persistence/src/migrations';
 import { WASTE_REASON_CODES } from '../../packages/waste/src/reasons';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
+
+// D-158: every date here is counted back from today — a write-off is stamped with the real clock, so a fixed window
+// ("October to December 2026") would stop containing it once the calendar moved on.
+const DAY = 86_400_000;
+const daysAgo = (n: number): string => new Date(Date.now() - n * DAY).toISOString();
+const TODAY = shopDateIn(daysAgo(0));
+const WINDOW = { from: shopDateIn(daysAgo(60)), to: TODAY };
 
 /**
  * **D-5 (roadmap v2.1 addendum, ratified R2) — "Waste is captured against a closed reason taxonomy; analytics aggregate by
@@ -52,7 +60,7 @@ describe.each(backings)('D-5 — waste is reason-coded and analysed by SKU, depa
     }
     // The stock being lost, with head office's own cost (SF-05: a loss is valued from it).
     for (const [id, cost] of [['MILK', 5_000], ['BREAD', 2_500], ['APPLE', 1_000]] as const) {
-      expect((await call('POST', '/v1/inventory/movements', 'u-owner', { movementId: `rcv-${id}`, productId: id, locationId: 'store-1', kind: 'received', quantityMinor: 100, uom: 'ea', occurredAt: '2026-10-01T09:00:00.000Z', enteredBy: 'u-owner', unitCostMinor: cost })).status).toBe(202);
+      expect((await call('POST', '/v1/inventory/movements', 'u-owner', { movementId: `rcv-${id}`, productId: id, locationId: 'store-1', kind: 'received', quantityMinor: 100, uom: 'ea', occurredAt: daysAgo(30), enteredBy: 'u-owner', unitCostMinor: cost })).status).toBe(202);
     }
     const writeOff = (id: string, body: Record<string, unknown>) => call('POST', `/v1/inventory/write-off/${id}`, 'u-mgr', { locationId: 'store-1', uom: 'ea', ...body });
     const listed = async () => ((await call('GET', '/v1/inventory/write-offs', 'u-owner')).body as { count: number }).count;
@@ -71,7 +79,7 @@ describe.each(backings)('D-5 — waste is reason-coded and analysed by SKU, depa
     expect(await listed(), 'nothing was written by any refused event').toBe(0);
 
     // ── the same at the sustainability waste-record door ───────────────────────────────────────────────────────
-    const record = (id: string, body: Record<string, unknown>) => call('POST', `/v1/waste/records/${id}`, 'u-mgr', { branchId: 'store-1', departmentId: 'bakery', productId: 'BREAD', at: '2026-10-10T08:00:00.000Z', valueMinor: 2_500, disposal: 'composted', ...body });
+    const record = (id: string, body: Record<string, unknown>) => call('POST', `/v1/waste/records/${id}`, 'u-mgr', { branchId: 'store-1', departmentId: 'bakery', productId: 'BREAD', at: daysAgo(20), valueMinor: 2_500, disposal: 'composted', ...body });
     expect(codeOf(await record('rec-bare', {}))).toBe('waste_reason_required');
     expect(codeOf(await record('rec-free', { source: 'stale' }))).toBe('waste_reason_not_in_taxonomy');
 
@@ -85,7 +93,7 @@ describe.each(backings)('D-5 — waste is reason-coded and analysed by SKU, depa
     expect(await listed()).toBe(4);
 
     // ── "analytics aggregate by SKU/dept/reason" ─────────────────────────────────────────────────────────────
-    const read = await call('GET', '/v1/waste/analytics', 'u-owner', undefined, { from: '2026-10-01', to: '2026-12-31' });
+    const read = await call('GET', '/v1/waste/analytics', 'u-owner', undefined, WINDOW);
     expect(read.status).toBe(200);
     const body = read.body as { writeOffs: Analytics; wasteRecords: Analytics };
     const w = body.writeOffs;
@@ -100,8 +108,8 @@ describe.each(backings)('D-5 — waste is reason-coded and analysed by SKU, depa
     expect(body.wasteRecords.byDepartment.map((l) => l.key)).toEqual(['bakery', 'dairy']);
 
     // A window with nothing in it, a malformed window, and the read's permission (waste.view).
-    expect(((await call('GET', '/v1/waste/analytics', 'u-owner', undefined, { from: '2025-01-01', to: '2025-01-31' })).body as { writeOffs: Analytics }).writeOffs.events).toBe(0);
-    expect(codeOf(await call('GET', '/v1/waste/analytics', 'u-owner', undefined, { from: '2026-12-31', to: '2026-10-01' }))).toBe('waste_analytics_needs_a_window');
-    expect((await call('GET', '/v1/waste/analytics', 'u-cash', undefined, { from: '2026-10-01', to: '2026-12-31' })).status).toBe(403);
+    expect(((await call('GET', '/v1/waste/analytics', 'u-owner', undefined, { from: shopDateIn(daysAgo(700)), to: shopDateIn(daysAgo(670)) })).body as { writeOffs: Analytics }).writeOffs.events).toBe(0);
+    expect(codeOf(await call('GET', '/v1/waste/analytics', 'u-owner', undefined, { from: WINDOW.to, to: WINDOW.from }))).toBe('waste_analytics_needs_a_window');
+    expect((await call('GET', '/v1/waste/analytics', 'u-cash', undefined, WINDOW)).status).toBe(403);
   });
 });

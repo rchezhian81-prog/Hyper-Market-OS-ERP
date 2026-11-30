@@ -6,6 +6,10 @@ import { DEFAULT_RETAIL_POSTING_MAP } from '../../packages/finance/src/index';
 import { validateTallyImport } from '../../packages/tally-export/src/index';
 import { typedCaptureBody } from '../../apps/web-erp/src/supplier-bills-session';
 import { createBillCheckSession, createPayablesBooksSession, createApTallySession, type AskedCheck } from '../../apps/web-erp/src/supplier-bills-to-the-books-session';
+import { financialYearLabel } from '../../packages/numbering/src/document-numbers';
+
+/** The financial year a note issued today is numbered in ("26-27"), by the shop's date — never a fixed year (D-158). */
+const FY = financialYearLabel(new Date().toISOString());
 
 /**
  * **W4 · WF-05 "… PO-GRN-invoice match → discrepancy → approval → AP/Tally" — the after-match chain, through the three
@@ -93,8 +97,8 @@ describe('WF-05 — a typed bill is checked by a second person, matched, its deb
     if (acct.result !== 'ok') throw new Error(JSON.stringify(acct));
     expect(acct.value.debitNotes.map((d) => [d.debitNoteRef, d.valueMinor, d.number])).toEqual([['DN-grn-1-L3', 30_000, null]]);
     const issued = await checker.issueDebitNote('sup-k', 'DN-grn-1-L3');
-    expect(issued).toMatchObject({ result: 'ok', value: { number: 'SDN/26-27/00001', alreadyIssued: false } });
-    expect(await checker.issueDebitNote('sup-k', 'DN-grn-1-L3')).toMatchObject({ result: 'ok', value: { number: 'SDN/26-27/00001', alreadyIssued: true } });
+    expect(issued).toMatchObject({ result: 'ok', value: { number: `SDN/${FY}/00001`, alreadyIssued: false } });
+    expect(await checker.issueDebitNote('sup-k', 'DN-grn-1-L3')).toMatchObject({ result: 'ok', value: { number: `SDN/${FY}/00001`, alreadyIssued: true } });
 
     // ── The books: the accountant's rules, the posting (nothing sent), register and books agree ─────────────────────
     const books = createPayablesBooksSession({ viewer: { userId: P3.MATCHER, permissions: ['finance.period.read', 'finance.journal.post'] }, fetch: sessionFetch(h, T, P3.MATCHER) });

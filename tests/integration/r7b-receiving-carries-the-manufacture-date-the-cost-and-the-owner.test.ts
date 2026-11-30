@@ -4,6 +4,7 @@ import { useRestartableBackings } from '../support/p3-backings';
 import { P3, p3Shop, caller, issuedOrder, capturedAndMatched, type Call } from '../support/p3-purchase';
 import type { ApiHarness } from '../support/api-harness';
 import { packedProductIdsFor } from '../../services/api/src/r7b-receiving-adapters';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 /**
  * **Round 7 · R7-B — goods receiving, by the owner's decisions of 28 Oct 2026.**
@@ -21,6 +22,10 @@ import { packedProductIdsFor } from '../../services/api/src/r7b-receiving-adapte
 
 const backings = useRestartableBackings();
 const AT = '2026-10-20T06:00:00.000Z';
+// D-158: the price-variance report files a receipt under the day head office BOOKED it (the real clock), so its window is
+// the year up to today — a fixed "2026-01-01 … 2027-12-31" stops containing receipts booked today once the calendar passes it.
+const PPV_TODAY = shopDateIn(new Date().toISOString());
+const PPV_WINDOW = { from: new Date(Date.parse(`${PPV_TODAY}T00:00:00.000Z`) - 365 * 86_400_000).toISOString().slice(0, 10), to: PPV_TODAY };
 const inr = (minor: number) => ({ minor, currency: 'INR' });
 const PACKED = { categoryId: 'packed', name: 'Packed household', parentId: null, regulated: ['packed'] };
 const LOOSE = { categoryId: 'loose', name: 'Loose household', parentId: null };
@@ -189,7 +194,7 @@ describe.each(backings)('R7-B goods receiving — on $name', ({ harness }) => {
     expect((await call('POST', '/v1/inventory/goods-receipt/g-dsd/bill-match', P3.MATCHER, { invoiceId: 'INV-DSD' })).body).toMatchObject({ alreadyMatched: true });
 
     // OB-517 — the PPV: po-1's dal line is "not yet billed" until its bill is matched; the no-order broom shows the bill.
-    const ppv = async (hh: ApiHarness) => (await hh.request({ method: 'GET', path: '/v1/purchase/price-variance', userId: P3.OWNER, tenantId: T, query: { from: '2026-01-01', to: '2027-12-31' } })).body as { lines: { grnId: string; productId: string; notCompared?: string; receivedUnitCost: { minor: number } | null; invoiceId: string | null; order?: { varianceMinor: number } }[] };
+    const ppv = async (hh: ApiHarness) => (await hh.request({ method: 'GET', path: '/v1/purchase/price-variance', userId: P3.OWNER, tenantId: T, query: PPV_WINDOW })).body as { lines: { grnId: string; productId: string; notCompared?: string; receivedUnitCost: { minor: number } | null; invoiceId: string | null; order?: { varianceMinor: number } }[] };
     let report = await ppv(h);
     expect(report.lines.find((l) => l.grnId === 'g-po' && l.productId === 'p-det')).toMatchObject({ notCompared: 'not_yet_billed', receivedUnitCost: null, invoiceId: null });
     expect(report.lines.find((l) => l.grnId === 'g-dsd')).toMatchObject({ receivedUnitCost: { minor: 4_200 }, invoiceId: 'INV-DSD' });
