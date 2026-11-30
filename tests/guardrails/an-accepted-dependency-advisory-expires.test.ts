@@ -4,8 +4,8 @@
 //   • for the development tools: picomatch reaches no shipped image (the images install production dependencies only,
 //     tests/guardrails/the-shipped-images-carry-no-build-tooling.test.ts) and not the store PC (it ships pg alone);
 //   • for 30 days at most: from 19 Dec 2026 this test fails and the acceptance must be removed or signed again;
-//   • OB-939 (owner, 30 Nov 2026, in writing: "1. A" — renew for one more 30-day term, 19 Dec 2026 – 17 Jan 2027, PENDING the
-//     security reviewer's signature): from 18 Jan 2027 this test fails again;
+//   • OB-939 (owner, 30 Nov 2026, in writing: "1. A"; "Sivakumar agrees to OB-939") — one more 30-day term, 19 Dec 2026 – 17 Jan 2027, under
+//     the same two signatures: from 18 Jan 2027 this test fails again;
 //   • until a fixed picomatch exists: the moment the lockfile holds a picomatch above 4.0.7, this test fails and the
 //     acceptance must be removed.
 // Nothing else may be added to the ignore list without its own two-signature decision and its own expiry here.

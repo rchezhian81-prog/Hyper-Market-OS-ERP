@@ -19,6 +19,14 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## OB-939: the picomatch advisory acceptance renewed to 17 Jan 2027 (two signatures, 30 Nov 2026)
+- **Owner (30 Nov 2026, in writing): "1. A"; security reviewer: "Sivakumar agrees to OB-939".** No fixed picomatch exists (latest 4.0.7). The acceptance of GHSA-fc5q-39xc-vjpf, development tools only (no shipped image, not the store PC), runs one more 30-day term to **17 Jan 2027**; `tests/guardrails/an-accepted-dependency-advisory-expires.test.ts` fails from 18 Jan 2027, and at once if a fixed picomatch enters the lockfile.
+- **Owner, in the store:** nothing. **Next:** check for a fixed picomatch before 17 Jan 2027.
+
+## Owner decision: a goods receipt typed in late counts on the day it was typed (OB-938, 30 Nov 2026)
+- **Owner (30 Nov 2026, in writing): "late receipt B".** A goods receipt typed in after the goods came counts in the period it was booked (the price-variance report and receipt corrections), never back-dated into a month already closed. This is how the software already works — nothing was changed. Recorded as OB-938.
+- **Owner, in the store:** nothing. **Blocked:** nothing.
+
 ## Tests that would break with the calendar — found by running the suites months ahead (D-158, 30 Nov 2026)
 - **Done (branch `claude/calendar-time-bombs`):** 13 integration test files compared a fixed date with today's clock and would have turned every pull request red on a later day, as D-157 did on 30 Nov. Each now counts its dates from today and proves the same thing as before: the debit-note and GST-note numbers (`SDN/…`, `CCN/…`, `CDN/…`) expect the financial year of today's shop date instead of "26-27" (DSD hand-back, supplier master, WF-05 bill to the books, GST notes to business customers); the waste analytics window, the capacity report's sales, the display contract, the partner certification, the quotation validity, the settlement case due date, the price-variance window and the opening load's batch and gift-card expiry are all dated around today. Test code only — no product code changed.
 - **How it was found:** the unit and integration suites were run with the test clock moved forward 120 and 400 days (the code unchanged). Proof after the fix: the 13 files pass with the clock moved 0, 120, 400 and 800 days, and on real PostgreSQL; the whole suite at +400 days now fails only the files below.
