@@ -4,6 +4,8 @@
 //   • for the development tools: picomatch reaches no shipped image (the images install production dependencies only,
 //     tests/guardrails/the-shipped-images-carry-no-build-tooling.test.ts) and not the store PC (it ships pg alone);
 //   • for 30 days at most: from 19 Dec 2026 this test fails and the acceptance must be removed or signed again;
+//   • OB-939 (owner, 30 Nov 2026, in writing: "1. A"; "Sivakumar agrees to OB-939") — one more 30-day term, 19 Dec 2026 – 17 Jan 2027, under
+//     the same two signatures: from 18 Jan 2027 this test fails again;
 //   • until a fixed picomatch exists: the moment the lockfile holds a picomatch above 4.0.7, this test fails and the
 //     acceptance must be removed.
 // Nothing else may be added to the ignore list without its own two-signature decision and its own expiry here.
@@ -15,7 +17,7 @@ const ROOT = join(__dirname, '..', '..');
 
 /** Every accepted advisory: its id, the decision, the last day it may be ignored, and the last affected version. */
 const ACCEPTED = [
-  { ghsa: 'GHSA-fc5q-39xc-vjpf', decision: 'OB-843', lastDay: '2026-12-18', pkg: 'picomatch', lastAffected: [4, 0, 7] },
+  { ghsa: 'GHSA-fc5q-39xc-vjpf', decision: 'OB-843 · OB-939', lastDay: '2027-01-17', pkg: 'picomatch', lastAffected: [4, 0, 7] },
 ] as const;
 
 const ignored = (): readonly string[] => {

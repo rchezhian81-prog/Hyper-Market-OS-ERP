@@ -19,6 +19,10 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## OB-939: the picomatch advisory acceptance renewed to 17 Jan 2027 (two signatures, 30 Nov 2026)
+- **Owner (30 Nov 2026, in writing): "1. A"; security reviewer: "Sivakumar agrees to OB-939".** No fixed picomatch exists (latest 4.0.7). The acceptance of GHSA-fc5q-39xc-vjpf, development tools only (no shipped image, not the store PC), runs one more 30-day term to **17 Jan 2027**; `tests/guardrails/an-accepted-dependency-advisory-expires.test.ts` fails from 18 Jan 2027, and at once if a fixed picomatch enters the lockfile.
+- **Owner, in the store:** nothing. **Next:** check for a fixed picomatch before 17 Jan 2027.
+
 ## Owner decision: a goods receipt typed in late counts on the day it was typed (OB-938, 30 Nov 2026)
 - **Owner (30 Nov 2026, in writing): "late receipt B".** A goods receipt typed in after the goods came counts in the period it was booked (the price-variance report and receipt corrections), never back-dated into a month already closed. This is how the software already works — nothing was changed. Recorded as OB-938.
 - **Owner, in the store:** nothing. **Blocked:** nothing.
