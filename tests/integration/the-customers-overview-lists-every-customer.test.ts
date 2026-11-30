@@ -39,6 +39,13 @@ type Res = { status: number; body: unknown };
 const codeOf = (r: Res): string | undefined => (r.body as { error?: { code?: string } }).error?.code;
 interface Overview { customers: { customerRef: string; name: string | null; segment: string; profiled: boolean; orders: number }[]; notProfiled: number; merges: { waitingForSecondPerson: { mergeId: string }[]; inForce: { mergeId: string }[]; reversed: { mergeId: string }[] }; mergesAnything: boolean }
 
+// The sales are dated YESTERDAY, never a fixed day: the segment rule reads "days since the last order" against today's
+// clock (lapsing after 60 days, packages/customer/src/segments.ts), so a fixed date turned these "new" customers into
+// "lapsing" 60 days later (D-157, 30 Nov 2026).
+const YESTERDAY = new Date(Date.now() - 86_400_000);
+const DAY = YESTERDAY.toISOString().slice(0, 10);
+const AT = (hhmm: string): string => `${DAY}T${hhmm}:00.000Z`;
+
 describe.each(backings)('the customers overview lists every customer — on $name (M16)', ({ harness, restart }) => {
   it('segments with "not profiled" listed, merges waiting for a second person, a reversal, and a refusal without the permission', async () => {
     let h = harness();
@@ -55,7 +62,7 @@ describe.each(backings)('the customers overview lists every customer — on $nam
     for (const m of ['M-anu', 'M-anu-2', 'M-bala']) {
       n += 1;
       await ok(req('POST', '/v1/sales', {
-        saleId: `S-${n}`, receiptNumber: `R-${n}`, laneId: 'lane-1', locationId: 'store-01', cashierId: 'u-owner', tradingDay: '2026-10-01', committedAt: '2026-10-01T06:00:00.000Z',
+        saleId: `S-${n}`, receiptNumber: `R-${n}`, laneId: 'lane-1', locationId: 'store-01', cashierId: 'u-owner', tradingDay: DAY, committedAt: AT('06:00'),
         totalMinor: 5_000, currency: 'INR', packVersion: 1, customerRef: m,
         lines: [{ productId: 'p-tea', quantityMinor: 1, uom: 'ea', unitPriceMinor: 5_000, lineTotalMinor: 5_000 }], tenders: [{ kind: 'cash', amountMinor: 5_000 }],
       }), `sale ${m}`);
@@ -70,7 +77,7 @@ describe.each(backings)('the customers overview lists every customer — on $nam
     expect(o.customers.map((c) => c.name)).toEqual([null, null, null]);
     const joined = (await ok(req('POST', '/v1/loyalty/members', { mobile: '9840077701', consent: true, verifiedHow: 'seen_on_phone', name: 'Lakshmi R' }), 'enrol')).body as { memberRef: string };
     await ok(req('POST', '/v1/sales', {
-      saleId: 'S-member', receiptNumber: 'R-member', laneId: 'lane-1', locationId: 'store-01', cashierId: 'u-owner', tradingDay: '2026-10-01', committedAt: '2026-10-01T06:30:00.000Z',
+      saleId: 'S-member', receiptNumber: 'R-member', laneId: 'lane-1', locationId: 'store-01', cashierId: 'u-owner', tradingDay: DAY, committedAt: AT('06:30'),
       totalMinor: 5_000, currency: 'INR', packVersion: 1, customerRef: joined.memberRef,
       lines: [{ productId: 'p-tea', quantityMinor: 1, uom: 'ea', unitPriceMinor: 5_000, lineTotalMinor: 5_000 }], tenders: [{ kind: 'cash', amountMinor: 5_000 }],
     }), 'sale by the member');
