@@ -19,6 +19,12 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## The office menu no longer jumps to the top while scrolling (D-159, 1 Dec 2026)
+- **Owner (1 Dec 2026):** "office pages menu, while scrolling down it's automatically coming to the top of the panel."
+- **Cause:** Today (the owner's and manager's home) refreshes itself every 10 s on the store computer (60 s elsewhere) and redraws the menu each time; the redraw brought the current page's link — Today, the first one — back into view, so the list jumped to the top.
+- **Fix:** `apps/web-erp/web/sre-chrome.js` brings the page's link into view on the page's first drawing only; every later redraw keeps the list where the person scrolled it. Test `tests/e2e/d159-the-menu-stays-where-it-was-scrolled.e2e.ts` (browser, the store PC's 1366×768 screen): failed first (10,010 → 46), passes after; opening a page still shows its link (D-068).
+- **Owner, in the store (after the next update):** open Today, open "More", scroll the menu down and wait 30 seconds — it stays where you left it.
+
 ## OB-939: the picomatch advisory acceptance renewed to 17 Jan 2027 (two signatures, 30 Nov 2026)
 - **Owner (30 Nov 2026, in writing): "1. A"; security reviewer: "Sivakumar agrees to OB-939".** No fixed picomatch exists (latest 4.0.7). The acceptance of GHSA-fc5q-39xc-vjpf, development tools only (no shipped image, not the store PC), runs one more 30-day term to **17 Jan 2027**; `tests/guardrails/an-accepted-dependency-advisory-expires.test.ts` fails from 18 Jan 2027, and at once if a fixed picomatch enters the lockfile.
 - **Owner, in the store:** nothing. **Next:** check for a fixed picomatch before 17 Jan 2027.
