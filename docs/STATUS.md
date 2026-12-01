@@ -19,6 +19,11 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## The 1st of the month: an order raised after midnight stays on the waiting list; a Reports test fixed (D-160, D-161, 1 Dec 2026)
+- **D-160 (a real fault, found because a browser test failed on 1 Dec):** on Buying → Budget, the list of orders waiting for a second person sorted orders by the UTC month of their moment, while the page shows the shop's month — an order raised between midnight and 05:30 on the 1st was filed under the previous month and missing from the list. It now uses head office's own month for the order (as the budget does), else the shop's month. Unit test failed first, passes after; the A02 browser test (the owner issues the order) passes again.
+- **D-161 (a test only):** on the 1st, "This month" is just today, so Stock on hand shows today's figure — correct; the Reports browser test expected "Not known" every day. It now expects today's figure on the 1st.
+- **Owner, in the store (after the next update):** nothing new to do; an order raised just after midnight on the 1st now shows on Buying → Budget → waiting for a second person.
+
 ## OB-939: the picomatch advisory acceptance renewed to 17 Jan 2027 (two signatures, 30 Nov 2026)
 - **Owner (30 Nov 2026, in writing): "1. A"; security reviewer: "Sivakumar agrees to OB-939".** No fixed picomatch exists (latest 4.0.7). The acceptance of GHSA-fc5q-39xc-vjpf, development tools only (no shipped image, not the store PC), runs one more 30-day term to **17 Jan 2027**; `tests/guardrails/an-accepted-dependency-advisory-expires.test.ts` fails from 18 Jan 2027, and at once if a fixed picomatch enters the lockfile.
 - **Owner, in the store:** nothing. **Next:** check for a fixed picomatch before 17 Jan 2027.
