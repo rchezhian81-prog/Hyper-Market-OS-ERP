@@ -134,8 +134,13 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('batch 20c 
       await s.page.click('#back');
 
       await run(s.page, 'Stock on hand');
-      expect(await s.page.textContent('#report-figures')).toContain('Not known for this period — this report shows how things stand now');
-      expect(await s.page.textContent('#report-figures')).not.toMatch(/₹/);
+      if (FIRST === TODAY) {
+        // D-161: on the 1st, "This month" IS today (the 1st to the 1st) — a report about now is shown, as for Today.
+        expect(await s.page.textContent('#report-figures')).toMatch(/Value on hand₹[\d,]+\.\d\d\s*as at/);
+      } else {
+        expect(await s.page.textContent('#report-figures')).toContain('Not known for this period — this report shows how things stand now');
+        expect(await s.page.textContent('#report-figures')).not.toMatch(/₹/);
+      }
       await s.page.click('#back');
 
       await run(s.page, 'GST');

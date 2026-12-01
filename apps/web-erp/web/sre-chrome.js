@@ -533,6 +533,7 @@
     return block;
   }
 
+  let menuDrawnOnce = false; // D-159: set by the first drawing of the menu on this page
   function paintMenu() {
     const nav = navigation();
     if (!nav) return;
@@ -660,7 +661,12 @@
     // it takes to show it, never back to the top.
     scroller.scrollTop = keptScroll;
     scroller.addEventListener('scroll', () => { rememberRailScroll(scroller.scrollTop); }, { passive: true });
-    const current = scroller.querySelector('.group-section a[aria-current="page"]');
+    // D-159 (owner, 1 Dec 2026): the page's link is brought into view on the page's FIRST drawing only. A redraw — Today
+    // refreshes itself every 10 s on the store computer and redraws the chrome; a language switch; a pin — keeps the list
+    // exactly where the person scrolled it: bringing Today's (first) link back into view pulled the list to the top.
+    const firstDrawing = !menuDrawnOnce;
+    menuDrawnOnce = true;
+    const current = firstDrawing ? scroller.querySelector('.group-section a[aria-current="page"]') : null;
     if (current && current.offsetParent !== null) {
       const top = current.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
       const bottom = top + current.getBoundingClientRect().height;
