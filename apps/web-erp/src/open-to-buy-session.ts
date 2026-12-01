@@ -17,6 +17,7 @@
 //     asks the owner for an over-budget reason. The page shows those refusals in head office's own words.
 
 import { bodyKey, type Answer, type HeadOfficeCall } from './supplier-bills-session';
+import { shopMonthIn } from '../../../packages/calendar/src/shop-clock';
 
 export type BudgetState = 'within' | 'over' | 'no_budget';
 
@@ -98,11 +99,22 @@ export function budgetHistory(raw: unknown, period: string): readonly BudgetVers
     .reverse();
 }
 
+/** D-160: the shop's month an order was raised in — head office's own (its budget check), else its moment in the shop's zone. */
+function orderMonth(o: Record<string, unknown>): string | null {
+  const checked = (o['budgetCheck'] as { period?: unknown } | undefined)?.period;
+  if (typeof checked === 'string' && /^\d{4}-\d{2}$/.test(checked)) return checked;
+  const at = o['at'];
+  if (typeof at !== 'string' || Number.isNaN(Date.parse(at))) return null;
+  return shopMonthIn(at);
+}
+
 /** The orders raised in `period` still waiting for a second person, each with its escalation when head office found it over. */
 export function waitingOrders(raw: unknown, period: string): readonly WaitingOrder[] {
   const orders = Array.isArray((raw as { orders?: unknown } | null)?.orders) ? (raw as { orders: Record<string, unknown>[] }).orders : [];
   return orders
-    .filter((o) => o['status'] === 'proposed' && typeof o['at'] === 'string' && (o['at'] as string).slice(0, 7) === period)
+    // D-160: the order's month is the SHOP's month (head office's own budget check when it ran one), never the UTC month
+    // of its moment — an order raised at 00:30 on the 1st in the shop is 19:00 UTC the day before.
+    .filter((o) => o['status'] === 'proposed' && orderMonth(o) === period)
     .map((o) => {
       const check = o['budgetCheck'] as { overBudget?: boolean; overByMinor?: number; categories?: { categoryId: string; state: string; budgetMinor: number | null; committedMinor: number; thisOrderMinor: number }[] } | undefined;
       const escalation: Escalation | null = check?.overBudget === true ? {
