@@ -53,7 +53,7 @@ describe.skipIf(!existsSync(CHROMIUM))('D-159: the office menu stays where it wa
         expect(await listTop(page)).toBe(scrolled);
       }
       // A redraw by a same-language write of the page's lang (the chrome watches it) keeps the place too.
-      await page.evaluate(() => { const d = (globalThis as unknown as { document: { documentElement: { lang: string } } }).document.documentElement; d.lang = d.lang; });
+      await page.evaluate(() => { const d = (globalThis as unknown as { document: { documentElement: { getAttribute(n: string): string | null; setAttribute(n: string, v: string): void } } }).document.documentElement; d.setAttribute('lang', d.getAttribute('lang') ?? 'en'); });
       await page.waitForTimeout(150);
       expect(await listTop(page)).toBe(scrolled);
     } finally { await context.close(); }
