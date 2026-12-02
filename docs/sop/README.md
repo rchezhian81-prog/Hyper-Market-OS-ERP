@@ -34,3 +34,10 @@ number step and the refund and exchange steps (OB-256, OB-258, OB-264, OB-266); 
 written once (`store-computer parallel-policy`, owner guide Part 23).
 
 The owner's set-up and daily routine are in `docs/runbooks/store-computer-owner-guide-windows.md` (Parts 12–30).
+
+**How to run the system, and which guide covers what (2 Dec 2026).** The sheets above say how each role uses its
+screens. How to **run** the system — the store PC, a normal day and month, no internet, the PC down, updates, backups,
+staff and PINs, handhelds, devices, remote access, the side-by-side run with Bpal, incidents and recalls, who to call —
+is the operations guide, `docs/guides/operations-guide.md`. Which sheet explains each screen and each requirement (and
+which requirement is not in use yet, or not explained yet) is `docs/guides/coverage.md`, kept true by
+`tests/guardrails/every-screen-has-a-guide.test.ts`.

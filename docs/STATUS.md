@@ -19,6 +19,38 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Operations guide and coverage index (2 Dec 2026)
+- **Owner (2 Dec 2026):** "the user guide and operation guide for each requirement and feature." This part: how to RUN the
+  system, and an index of which guide covers every screen and requirement. Built on the role guides (branch
+  `claude/guides-all`, PR #1004); branch `claude/guides-ops`, no pull request yet.
+- **Done:** `docs/guides/operations-guide.md` (English, plain words, one document by situation, with contents): the parts
+  of the system; a normal day (opening, during the day, the evening check, day close); a normal month (GST, month-end, the
+  restore test); working with no internet; the PC down (SOP-01); updates (how they arrive, the version, every real reason
+  one waits — an open till shift or a silent till, no backup drive, a request older than 60 minutes, the licence in
+  reduced mode, an untrusted download — and going back); backups and restoring; staff, roles, PINs, a forgotten PIN
+  (SOP-04), leavers; handhelds (enrolling, a lost phone); printers, scales, scanners, cash drawer; remote access; the
+  side-by-side run, the Bpal load with the opening stock (OB-940) and the switch-over; security incidents and product
+  recalls; who to call and which photos to send. Each topic links to its runbook part. `docs/guides/coverage.md`: all 176
+  office-menu screens → the sheets naming them and the roles that open them (176 of 176); 178 requirements (144 module
+  requirements, D01–D14, WF-01–WF-20) mapped: 160 explained, 1 runs by itself, 8 not in use yet (concessions, business
+  customers, selling to other shops), 9 not explained yet (named gaps: the customer app — M20-FR-01…04, D08 — no customer
+  guide; M15-FR-02 fraud signals; M17-FR-02 referrals/memberships; M17-FR-04 family pooling; M26-FR-04 energy and
+  downtime). Guardrail `tests/guardrails/every-screen-has-a-guide.test.ts`: every reachable screen named in a sheet, every
+  role's screens in its own sheets, and the index missing no screen or requirement id (failed 4/4 before, passes after).
+- **Gaps filled in the sheets (English and Tamil):** SOP-10 names the Receiver / QC's five read-only buying pages; SOP-13
+  and SOP-14 name the picker's and driver's three office screens (and that the store PC's office sign-in refuses them
+  today); SOP-18 has a block for the Internal Committee member's own page (**Committee: make the annual report**).
+- **Owner, in the store:** 1. Print `docs/guides/operations-guide.md` and keep it by the store PC. 2. Read topic 2 (a normal
+  day) and topic 14 (who to call) first. 3. After the next update, publish the changed sheets SOP-10, SOP-13, SOP-14 and
+  SOP-18 again on **Help and procedures → The shop's own sheets** (they say **The sheet has changed — publish the new
+  version**). 4. Give the committee member the printed SOP-18 block.
+- **Found while writing (not fixed, reported):** there is no screen to issue a handheld's enrolment code (head office's
+  API only); there is no owner button to go back to the previous version after an update that said "Updated" (only the
+  automatic put-back and the rollback drill); `docs/runbooks/product-recall.md` still says "Quality → Lot trace → Export"
+  — the screen is **Recalls & trace**.
+- **Not done:** no Tamil operations guide (the brief asked for English); the customer, supplier, kiosk and self-checkout
+  apps have no guide.
+
 ## User guides — front: cashier and store manager (2 Dec 2026)
 - **Owner (2 Dec 2026):** "prepare the user guide and operation guide for each requirement and feature." This part covers the
   **cashier** and the **store manager**.

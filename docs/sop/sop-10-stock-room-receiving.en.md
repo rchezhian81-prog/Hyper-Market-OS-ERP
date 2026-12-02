@@ -104,6 +104,11 @@ What came in the back door, read from the delivery records. **Nothing is changed
 - **Recalls & trace** (Receiver / QC) — trace which batches came on which delivery.
 - **Supplier records** (Receiver / QC: **Buying**, **Suppliers**, **Requisitions and quotes** and the other buying
   pages) — read only, to see the order a delivery is against. Prices are never changed here.
+- **The other buying pages** (Receiver / QC, read only): **Supplier scorecard** (how each supplier delivered — on time,
+  in full, quality), **Standing orders** (agreed orders that repeat), **Supplier rebates** (what a supplier gives back
+  on volume), **Requests for quotation** (prices asked from suppliers) and **Supplier claims** (shortages and damage
+  claimed back from a supplier). Use them to see what a delivery was agreed against; the Purchase user and the store
+  manager do the work on them (Sheet 12, Sheet 8).
 
 ## When something goes wrong
 

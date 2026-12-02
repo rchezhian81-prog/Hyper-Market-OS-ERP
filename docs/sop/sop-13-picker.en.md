@@ -83,5 +83,11 @@ goes to the store computer, then head office, when they can be reached. The badg
 store computer**, **posted**, or **refused** — a refused one needs the manager. **No connection to the store
 computer** means the screen shows the work it was last given: carry on. Call the **store manager**.
 
+**Your office screens.** Your role's list also names three office screens: **Approvals** (a request you made, and the
+answer), **My payslip** and **My self-service** (your shifts and leave). They are not on the handheld: they are office
+pages, and today the store computer's office sign-in does not open them for this role — it says **This PIN opens the
+till only. The office screens are for the owner, the manager and the accountant.** For your pay, shifts or leave, ask
+the store manager.
+
 **Requirement IDs covered:** M19-FR-01 and WF-14 (wave picking, substitution with the customer's agreement, quality
 checks), M19-FR-02 (packing with temperature and seal), §31 (offline picking), hard rule 4 (own sign-in on the phone).

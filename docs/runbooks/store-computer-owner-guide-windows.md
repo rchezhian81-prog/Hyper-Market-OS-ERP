@@ -12,6 +12,11 @@ pilot the **English sheets are the ones you print** (OB-261). The Tamil sheets a
 checked by a Tamil reader"; they are checked before the pilot grows beyond the first department. The till and the office
 screens themselves show English and Tamil, as built.
 
+> **Running the system day to day (2 Dec 2026).** This guide sets the store computer up. For running it — a normal day
+> and month, no internet, the PC down, updates, backups, staff and PINs, handhelds, remote access, the side-by-side run
+> with Bpal, incidents and recalls, who to call — read the operations guide, `docs\guides\operations-guide.md`. Which
+> guide explains each screen and each requirement: `docs\guides\coverage.md`.
+
 > **A PC whose data disk is not F: (OB-691).** The store PC chosen on 5 Nov 2026 keeps the shop's data on **D:**. Wherever
 > this guide says `F:` — `F:\SRE-data`, `F:\DockerData`, `--data-drive F:` — type your own data disk's letter instead.
 
