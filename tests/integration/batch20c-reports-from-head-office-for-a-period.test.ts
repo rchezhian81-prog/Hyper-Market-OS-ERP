@@ -170,7 +170,10 @@ describe.each(backings)('batch 20c — the Reports page runs head office\'s repo
     if (g3b.table4.a5AllOther.status !== 'reconciled') expect(because(gst, 'GST paid on purchases you may claim (4 A 5)')).toMatch(/^Not known — the purchase GST you may claim is not reconciled yet/);
     expect(gst?.notes[0]).toMatch(/provisional — GSTR-1 not filed yet/);
 
-    const week = await run('gst', { from: YESTERDAY, to: TODAY });
+    // D-164: a period that is never whole months — the 2nd to the 10th of last month. ("Yesterday to today" is the 1st to
+    // the 2nd on the 2nd of a month: whole months so far, rightly shown.)
+    const lastMonth = shiftDate(first, -1).slice(0, 8);
+    const week = await run('gst', { from: `${lastMonth}02`, to: `${lastMonth}10` });
     expect(week?.state).toBe('not_for_period');
     expect(because(week, 'GST')).toBe(GST_WHOLE_MONTHS);
   });
