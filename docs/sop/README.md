@@ -15,6 +15,11 @@ Tamil. Every sheet below exists in both languages, with the same numbered steps
 | SOP-07 | Store manager guide, part 1: signing in and the daily work | `sop-07-manager-daily.en.md` | `sop-07-manager-daily.ta.md` | owner, 2 Dec 2026 (user guide per role) |
 | SOP-08 | Store manager guide, part 2: the other screens — products, buying, stock, floor, customers, orders | `sop-08-manager-more-shop.en.md` | `sop-08-manager-more-shop.ta.md` | owner, 2 Dec 2026 (user guide per role) |
 | SOP-09 | Store manager guide, part 3: the other screens — fresh food, accounts, staff, checks, reports, setup, devices | `sop-09-manager-more-office.en.md` | `sop-09-manager-more-office.ta.md` | owner, 2 Dec 2026 (user guide per role) |
+| SOP-10 | User guide — stock room, part 1: signing in and receiving goods (Receiver / QC, Warehouse user) | `sop-10-stock-room-receiving.en.md` | `sop-10-stock-room-receiving.ta.md` | OB-622, OB-623, owner 2 Dec 2026 |
+| SOP-11 | User guide — stock room, part 2: put away, pick, issue, transfers, counts, stock ledger (Warehouse user, Receiver / QC) | `sop-11-stock-room-moving-and-counting.en.md` | `sop-11-stock-room-moving-and-counting.ta.md` | OB-622, OB-623, owner 2 Dec 2026 |
+| SOP-12 | User guide — buying: requisitions, quotes, orders, suppliers, budget (Purchase user, Purchase approver) | `sop-12-buying.en.md` | `sop-12-buying.ta.md` | OB-622, owner 2 Dec 2026 |
+| SOP-13 | User guide — the picker handheld | `sop-13-picker.en.md` | `sop-13-picker.ta.md` | OB-571, owner 2 Dec 2026 |
+| SOP-14 | User guide — the delivery driver's phone | `sop-14-delivery-driver.en.md` | `sop-14-delivery-driver.ta.md` | OB-571, owner 2 Dec 2026 |
 
 **Status, 20 Oct 2026:** written, not yet used in the store. **The pilot prints the English sheets (OB-261).** The Tamil
 sheets are kept, each marked at its top "not yet checked by a Tamil reader"; they are read by a Tamil-speaking member of

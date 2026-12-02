@@ -70,8 +70,10 @@ describe('training and competency (M25-FR-03 · D11-FR-04)', () => {
 describe('the role curriculum is proposed from the shop\'s own sheets (OB-320)', () => {
   it('one list per role, from each sheet\'s "For:" line, and the owner guide for the owner', () => {
     const p = proposedCurricula(BUILT_IN_SOPS, OWNER_GUIDE_PARTS);
-    expect([...p.keys()]).toEqual(['cashier', 'owner', 'store_manager']);
-    // The first four sheets, as they always were; the user guides per role (2 Dec 2026, SOP-05 on) are checked by role below.
+    // One list per role any sheet names (the role user guides of 2 Dec 2026 add theirs), and the owner's — no other.
+    expect([...p.keys()]).toEqual([...new Set([...BUILT_IN_SOPS.flatMap((x) => x.forRoles), 'owner'])].sort());
+    for (const [role, items] of p) if (role !== 'owner') expect(items.map((i) => i.source), role).toEqual(BUILT_IN_SOPS.filter((x) => x.forRoles.includes(role)).map((x) => x.sopId));
+    // The first four sheets, as they always were.
     const firstFour = (role: string): string[] => p.get(role)!.map((i) => i.source).filter((x) => ['SOP-01', 'SOP-02', 'SOP-03', 'SOP-04'].includes(x));
     expect(firstFour('cashier')).toEqual(['SOP-01', 'SOP-02', 'SOP-04']);
     expect(p.get('owner')!.slice(0, 2).map((i) => i.source)).toEqual(['SOP-03', 'SOP-04']);

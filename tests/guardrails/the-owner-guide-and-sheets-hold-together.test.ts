@@ -50,6 +50,8 @@ const SHEETS = [
   'sop-01-pc-down', 'sop-02-mirror-keying', 'sop-03-owner-evening-check', 'sop-04-forgotten-pin',
   // The user guide per role (owner, 2 Dec 2026): the cashier (SOP-05, SOP-06) and the store manager (SOP-07 to SOP-09).
   'sop-05-cashier-till', 'sop-06-cashier-refunds-close', 'sop-07-manager-daily', 'sop-08-manager-more-shop', 'sop-09-manager-more-office',
+  // The role user guides (owner, 2 Dec 2026) — stock and buying.
+  'sop-10-stock-room-receiving', 'sop-11-stock-room-moving-and-counting', 'sop-12-buying', 'sop-13-picker', 'sop-14-delivery-driver',
 ] as const;
 const sheetText = (id: string, lang: 'en' | 'ta'): string => readFileSync(`${SOP_DIR}/${id}.${lang}.md`, 'utf8');
 /** The words at the top of every Tamil sheet (OB-261, owner, 20 Oct 2026). */

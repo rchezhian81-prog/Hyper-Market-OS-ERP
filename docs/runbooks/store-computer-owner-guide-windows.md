@@ -1104,6 +1104,17 @@ checked by a Tamil reader):
 | 8. Store manager guide, part 2: products, buying, stock, floor, customers, orders | `docs\sop\sop-08-manager-more-shop.en.md` | `docs\sop\sop-08-manager-more-shop.ta.md` |
 | 9. Store manager guide, part 3: accounts, staff, checks, reports, setup, devices | `docs\sop\sop-09-manager-more-office.en.md` | `docs\sop\sop-09-manager-more-office.ta.md` |
 
+**The role guides — stock and buying** (owner, 2 Dec 2026: "the user guide and operation guide for each requirement and
+feature"; print the English, the Tamil is kept marked not yet checked):
+
+| Sheet | English | Tamil |
+|---|---|---|
+| 10. Stock room, part 1: signing in and receiving goods | `docs\sop\sop-10-stock-room-receiving.en.md` | `docs\sop\sop-10-stock-room-receiving.ta.md` |
+| 11. Stock room, part 2: put away, pick, issue, transfers, counts | `docs\sop\sop-11-stock-room-moving-and-counting.en.md` | `docs\sop\sop-11-stock-room-moving-and-counting.ta.md` |
+| 12. Buying: requisitions, quotes, orders, suppliers, budget | `docs\sop\sop-12-buying.en.md` | `docs\sop\sop-12-buying.ta.md` |
+| 13. The picker handheld | `docs\sop\sop-13-picker.en.md` | `docs\sop\sop-13-picker.ta.md` |
+| 14. The delivery driver's phone | `docs\sop\sop-14-delivery-driver.en.md` | `docs\sop\sop-14-delivery-driver.ta.md` |
+
 **Morning, before opening (you):**
 1. Switch the PC on if it is off, and sign in to **your** account. Docker, this copy and the till start by themselves
    (Part 14). Wait two minutes.

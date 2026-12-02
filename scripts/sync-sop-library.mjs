@@ -30,6 +30,12 @@ const ROLES_FROM_FOR_LINE = {
   'SOP-07': ['store_manager'], // "the store manager, at the store computer (office screens) and at the tills"
   'SOP-08': ['store_manager'], // "the store manager, at the store computer (office screens)"
   'SOP-09': ['store_manager'], // "the store manager, at the store computer (office screens)"
+  // User guides — stock and buying (2 Dec 2026).
+  'SOP-10': ['receiver_qc', 'warehouse_user'], // "the Receiver / QC and the Warehouse user, every working day"
+  'SOP-11': ['warehouse_user', 'receiver_qc'], // "the Warehouse user (all of it) and the Receiver / QC (counting, adjusting and the stock ledger)"
+  'SOP-12': ['purchase_user', 'purchase_approver'], // "the Purchase user and the Purchase approver, every working day"
+  'SOP-13': ['picker'], // "the Picker, for every wave of online orders handed to them"
+  'SOP-14': ['delivery_driver'], // "the Delivery driver, for every route handed to them"
 };
 /** The owner guide's parts that are the owner's own set-up and routine (docs/sop/README.md: "Parts 12–30"), and after. */
 const OWNER_GUIDE_FROM_PART = 12;
