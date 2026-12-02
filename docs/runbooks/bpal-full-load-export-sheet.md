@@ -31,16 +31,16 @@ The Import page asks this day the first time you read the files.
 
 **Read this first.** Bpal's reports have **no department**. You take **each report once, for the whole shop**: if a report
 asks for a department, group or category, choose **All** (or leave it blank). The store PC then sorts every item into its
-department by itself, from the item's HSN code. So for **every** department the files are the **same three reports**.
+department by itself, from the item's HSN code. So for **every** department the files are the **same three reports** (A, B, C), plus the one stock report D on the evening the side-by-side run starts.
 The table below shows, department by department, what you take and what you check afterwards.
 
-**The three reports** (from Bpal's **report screens only**; save each as **Excel (.xlsx)**):
+**The reports (A, B, C, and D for the opening stock)** (from Bpal's **report screens only**; save each as **Excel (.xlsx)**):
 
-| # | Report name in Bpal | What is in it | Dates to type in Bpal (month first) | Files |
+| # | Report name in Bpal | What is in it | Dates to type in Bpal (**day first**: dd/mm/yyyy) | Files |
 |---|---|---|---|---|
 | A | **EANCODE** report | Item Id, Item Name, EanCode (the barcodes) | No dates — all items | 1 |
-| B | **HSN** report | Item Id, Hsn Code, Item Quantity, Gst % | The same 12 months as C: `11/01/2025` to today | 1 (or more, if Bpal splits it) |
-| C | **Product wise Detail Report** | Purc Date, MRP, Selling, NetCost (the prices) | **3 months per file**, 12 months: `11/01/2025`–`01/31/2026` · `02/01/2026`–`04/30/2026` · `05/01/2026`–`07/31/2026` · `08/01/2026`–`10/31/2026` · `11/01/2026`–today | 5 |
+| B | **HSN** report | Item Id, Hsn Code, Item Quantity, Gst % | The same 12 months as C: `01/11/2025` to today | 1 (or more, if Bpal splits it) |
+| C | **Product wise Detail Report** | Purc Date, MRP, Selling, NetCost (the prices) | **3 months per file**, 12 months: `01/11/2025`–`31/01/2026` · `01/02/2026`–`30/04/2026` · `01/05/2026`–`31/07/2026` · `01/08/2026`–`31/10/2026` · `01/11/2026`–today | 5 |
 | D | **Stock Report → Stock Summary → Product Summary** (the opening stock, OB-940) | Item Id, Item Name, MRP, Selling, Qty, Amount, Mrp Value, Selling Value, and a total row | **To Date = the day the side-by-side run starts** (Bpal shows these dates **day first**: `02/12/2026` is 2 December 2026); From Date as Bpal offers it. Press **Export**, choose **Excel** | 1 |
 
 **Report D is taken on the evening the side-by-side run starts, after the last bill** (owner, OB-940, 2 Dec 2026: "opening
@@ -48,6 +48,20 @@ stock A"). Take it with A, B and C and choose all of them together on the Import
 the report's **To Date** and shows that day. "Amount" is the stock's value at cost; the page keeps it to the paisa. An
 item at two prices is on two lines — both load. A line the page cannot take (an item not in A/B/C, tobacco, medicines or
 gold, a zero or negative Qty, a number it cannot read) is **set aside with its reason**, never dropped.
+
+**Where each report is in Bpal** (from the owner's photos, 2 Dec 2026 — the program's own title bar says **Relax**).
+Every report screen has the same parts: **From Date** / **To Date** (day first), **Go**, and **Export** at the top right.
+
+| # | Where in Bpal | Seen on the owner's photo? | Still to confirm |
+|---|---|---|---|
+| A | Not yet found — probably under **Master** (the item list with its barcodes) | No | **confirm on the Bpal screen**: a report with Item Id, Item Name and EanCode (barcode) |
+| B | Not yet found — probably **Gst Reports** (HSN-wise), or **Stock Report → Tax Wise → Item With Tax Wise Current Stock / HSN Wise Current Stock** | The Tax Wise list, yes; its columns, no | **confirm on the Bpal screen**: a report with Item Id, Hsn Code and Gst % |
+| C | **Purchase → Purchase Report → Detail → Product Detail** (the purchase lines) | The menu, yes; its columns, no | **confirm on the Bpal screen**: its columns include Purc Date, MRP, Selling and NetCost (or Net Cost / Purchase Rate) |
+| D | **Stock Report → Stock Summary → Product Summary** | Yes (2 Dec 2026): Item Id, Item Name, MRP, Selling, Qty, Amount, Mrp Value, Selling Value | — |
+
+Not needed for the first load (seen on the photos): **Purchase Report → Summary → Product Summary** (quantities and totals
+per item, no prices or dates). In the Stock Report (D) an item with two MRPs at once shows on two lines (e.g. 1033, 1051,
+1054, 1105) — both load as separate opening stock lines.
 
 **Department by department:**
 
@@ -61,8 +75,9 @@ gold, a zero or negative Qty, a number it cannot read) is **set aside with its r
 | **Loose non-food goods** | Anything else sold loose, with no pack barcode | A + B + C, department **All** | Mark each one **By weight (kg)** or **By count**. |
 | **Tobacco, Medicines, Gold and silver** | HSN 24, 30, 71 | Nothing extra — they are in A, B and C already | They **never load from Bpal**. They stay on the list saying **Set up on the Products page**. |
 
-- **Month first:** `11/01/2025` means **1 November 2025**. If you export in a later month, move every date forward by the
-  same number of months.
+- **Day first:** `01/11/2025` means **1 November 2025** — the way Bpal's date boxes write it (its "To Date" box shows
+  today as `02/12/2026` on 2 December 2026). If you export in a later month, move every date forward by the same number
+  of months.
 - **Where to save:** on the store PC, one new folder for this export, for example `C:\SRE-Bpal-export\2026-11-15`. Put
   every file in it (8 files or more, with report D). The file names do not matter — the page tells the files apart by their columns.
 - **Never** email, WhatsApp or upload these files. They hold the shop's prices and costs.
@@ -84,8 +99,8 @@ Part 31) compares them with the new till, for the whole store.
 
 | Report | What is in it | Name in Bpal |
 |---|---|---|
-| The **item-wise sales report** for the day | Each item's code or barcode, quantity sold, value and tax | **confirm on the Bpal screen** — write it here: \_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
-| The **bill-wise** sales report for the day | Each bill's number, date and total (and its items, if Bpal can show them) | **confirm on the Bpal screen** — write it here: \_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
+| The **item-wise sales report** for the day | Each item's code or barcode, quantity sold, value and tax | **Sales → Sales Report → Summary → Product Summary**, Period **1. Today**, **Go**, **Export** (seen on the owner's photo, 2 Dec 2026: Item Id, Item Name, Qty, Item Amount, GST, SGST, CGST, IGST, Cess) |
+| The **bill-wise** sales report for the day | Each bill's number, date and total (and its items, if Bpal can show them) | Probably **Sales → Sales Report → Sales Man → Bill Wise Sales** — **confirm on the Bpal screen** that it lists every bill (not one salesman's) with bill number, date and total |
 
 If you cannot find either report, **stop and ask**: send a photo of Bpal's Reports menu.
 
