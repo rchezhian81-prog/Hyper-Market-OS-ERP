@@ -38,6 +38,11 @@ FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
+# QG-03 / QG-06 (2 Dec 2026): the base image's own OS packages take their security fixes at build time. Alpine published
+# fixes for OpenSSL (libssl3/libcrypto3: CVE-2026-107494, CVE-2026-124709 — HIGH) and busybox the base image does not yet
+# carry; the image scan fails on a HIGH, so every image is built with the fixed packages, never with the finding ignored.
+RUN apk upgrade --no-cache
+
 # QG-03 container-image scan (OB-288 gates lane): the base image ships the npm, corepack and yarn package managers.
 # Nothing in this image runs them — the service starts with `node`, and the build stage uses node_modules from
 # the deps stage — yet the npm CLI's own bundled dependencies carry HIGH vulnerabilities the image scan reports
