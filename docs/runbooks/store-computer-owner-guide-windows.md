@@ -12,6 +12,11 @@ pilot the **English sheets are the ones you print** (OB-261). The Tamil sheets a
 checked by a Tamil reader"; they are checked before the pilot grows beyond the first department. The till and the office
 screens themselves show English and Tamil, as built.
 
+> **Running the system day to day (2 Dec 2026).** This guide sets the store computer up. For running it — a normal day
+> and month, no internet, the PC down, updates, backups, staff and PINs, handhelds, remote access, the side-by-side run
+> with Bpal, incidents and recalls, who to call — read the operations guide, `docs\guides\operations-guide.md`. Which
+> guide explains each screen and each requirement: `docs\guides\coverage.md`.
+
 > **A PC whose data disk is not F: (OB-691).** The store PC chosen on 5 Nov 2026 keeps the shop's data on **D:**. Wherever
 > this guide says `F:` — `F:\SRE-data`, `F:\DockerData`, `--data-drive F:` — type your own data disk's letter instead.
 
@@ -1118,6 +1123,27 @@ checked by a Tamil reader):
 | 2. Mirror keying for the pilot department (OB-248) | `docs\sop\sop-02-mirror-keying.en.md` | `docs\sop\sop-02-mirror-keying.ta.md` |
 | 3. Owner's evening check (OB-254) | `docs\sop\sop-03-owner-evening-check.en.md` | `docs\sop\sop-03-owner-evening-check.ta.md` |
 | 4. When a cashier forgets their PIN | `docs\sop\sop-04-forgotten-pin.en.md` | `docs\sop\sop-04-forgotten-pin.ta.md` |
+| 5. Cashier guide, part 1: signing in, the float and selling | `docs\sop\sop-05-cashier-till.en.md` | `docs\sop\sop-05-cashier-till.ta.md` |
+| 6. Cashier guide, part 2: refunds, cash, closing the till | `docs\sop\sop-06-cashier-refunds-close.en.md` | `docs\sop\sop-06-cashier-refunds-close.ta.md` |
+| 7. Store manager guide, part 1: the daily work | `docs\sop\sop-07-manager-daily.en.md` | `docs\sop\sop-07-manager-daily.ta.md` |
+| 8. Store manager guide, part 2: products, buying, stock, floor, customers, orders | `docs\sop\sop-08-manager-more-shop.en.md` | `docs\sop\sop-08-manager-more-shop.ta.md` |
+| 9. Store manager guide, part 3: accounts, staff, checks, reports, setup, devices | `docs\sop\sop-09-manager-more-office.en.md` | `docs\sop\sop-09-manager-more-office.ta.md` |
+
+**The role guides — stock and buying** (owner, 2 Dec 2026: "the user guide and operation guide for each requirement and
+feature"; print the English, the Tamil is kept marked not yet checked):
+
+| Sheet | English | Tamil |
+|---|---|---|
+| 10. Stock room, part 1: signing in and receiving goods | `docs\sop\sop-10-stock-room-receiving.en.md` | `docs\sop\sop-10-stock-room-receiving.ta.md` |
+| 11. Stock room, part 2: put away, pick, issue, transfers, counts | `docs\sop\sop-11-stock-room-moving-and-counting.en.md` | `docs\sop\sop-11-stock-room-moving-and-counting.ta.md` |
+| 12. Buying: requisitions, quotes, orders, suppliers, budget | `docs\sop\sop-12-buying.en.md` | `docs\sop\sop-12-buying.ta.md` |
+| 13. The picker handheld | `docs\sop\sop-13-picker.en.md` | `docs\sop\sop-13-picker.ta.md` |
+| 14. The delivery driver's phone | `docs\sop\sop-14-delivery-driver.en.md` | `docs\sop\sop-14-delivery-driver.ta.md` |
+| 15. The accountant and the chartered accountant: user guide | `docs\sop\sop-15-accountant-guide.en.md` | `docs\sop\sop-15-accountant-guide.ta.md` |
+| 16. The owner: user guide, part 1 (signing in, the daily work) | `docs\sop\sop-16-owner-guide-daily.en.md` | `docs\sop\sop-16-owner-guide-daily.ta.md` |
+| 17. The owner: user guide, part 2 (the shop's screens) | `docs\sop\sop-17-owner-guide-shop-screens.en.md` | `docs\sop\sop-17-owner-guide-shop-screens.ta.md` |
+| 18. The owner: user guide, part 3 (money, staff, checks, set-up, systems) | `docs\sop\sop-18-owner-guide-office-screens.en.md` | `docs\sop\sop-18-owner-guide-office-screens.ta.md` |
+| 19. The platform administrator and the security reviewer | `docs\sop\sop-19-it-and-security-roles.en.md` | `docs\sop\sop-19-it-and-security-roles.ta.md` |
 
 **Morning, before opening (you):**
 1. Switch the PC on if it is off, and sign in to **your** account. Docker, this copy and the till start by themselves
