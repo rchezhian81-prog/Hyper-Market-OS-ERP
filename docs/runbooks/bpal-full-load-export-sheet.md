@@ -41,6 +41,13 @@ The table below shows, department by department, what you take and what you chec
 | A | **EANCODE** report | Item Id, Item Name, EanCode (the barcodes) | No dates — all items | 1 |
 | B | **HSN** report | Item Id, Hsn Code, Item Quantity, Gst % | The same 12 months as C: `11/01/2025` to today | 1 (or more, if Bpal splits it) |
 | C | **Product wise Detail Report** | Purc Date, MRP, Selling, NetCost (the prices) | **3 months per file**, 12 months: `11/01/2025`–`01/31/2026` · `02/01/2026`–`04/30/2026` · `05/01/2026`–`07/31/2026` · `08/01/2026`–`10/31/2026` · `11/01/2026`–today | 5 |
+| D | **Stock Report → Stock Summary → Product Summary** (the opening stock, OB-940) | Item Id, Item Name, MRP, Selling, Qty, Amount, Mrp Value, Selling Value, and a total row | **To Date = the day the side-by-side run starts** (Bpal shows these dates **day first**: `02/12/2026` is 2 December 2026); From Date as Bpal offers it. Press **Export**, choose **Excel** | 1 |
+
+**Report D is taken on the evening the side-by-side run starts, after the last bill** (owner, OB-940, 2 Dec 2026: "opening
+stock A"). Take it with A, B and C and choose all of them together on the Import page. The page reads the stock "as at"
+the report's **To Date** and shows that day. "Amount" is the stock's value at cost; the page keeps it to the paisa. An
+item at two prices is on two lines — both load. A line the page cannot take (an item not in A/B/C, tobacco, medicines or
+gold, a zero or negative Qty, a number it cannot read) is **set aside with its reason**, never dropped.
 
 **Department by department:**
 
@@ -57,7 +64,7 @@ The table below shows, department by department, what you take and what you chec
 - **Month first:** `11/01/2025` means **1 November 2025**. If you export in a later month, move every date forward by the
   same number of months.
 - **Where to save:** on the store PC, one new folder for this export, for example `C:\SRE-Bpal-export\2026-11-15`. Put
-  every file in it (7 files or more). The file names do not matter — the page tells the files apart by their columns.
+  every file in it (8 files or more, with report D). The file names do not matter — the page tells the files apart by their columns.
 - **Never** email, WhatsApp or upload these files. They hold the shop's prices and costs.
 - **To check you have every department:** after **Read the files** (section 4, step 2), the line **By department —**
   must show every department above that the shop sells. A department you sell that is missing means a report was
@@ -82,8 +89,8 @@ Part 31) compares them with the new till, for the whole store.
 
 If you cannot find either report, **stop and ask**: send a photo of Bpal's Reports menu.
 
-**Not on this list (not taken now):** suppliers, customers and their points, the stock count, open purchase orders, old
-bills and the trial balance. They belong to the later full migration (docs/runbooks/real-data-load.md), which waits for
+**Not on this list (not taken now):** suppliers, customers and their points, a physical stock count, open purchase
+orders, old bills and the trial balance. (The **opening stock** is taken: report D, section 2, once — OB-940.) They belong to the later full migration (docs/runbooks/real-data-load.md), which waits for
 the owner's written GO. Do not export them until the owner says so.
 
 ---
@@ -93,10 +100,10 @@ the owner's written GO. Do not export them until the owner says so.
 | # | Step | Who | What you should see |
 |---|---|---|---|
 | 1 | Double-click **SRE Import** on the desktop (first time: owner guide Part 22). Sign in with your staff ID and till PIN. | You | `Signed in: owner-01` at the top. |
-| 2 | Choose **all** the files together (hold **Ctrl**, click each), type the backup check day (section 1), press **Read the files**. | You | `Read: … items, every department. Barcodes: 1 file(s) · HSN: 1 file(s) · prices: 5 file(s), … rows, from … to …`. A line **By department —** with each department and how many are ready or waiting. |
+| 2 | Choose **all** the files together (hold **Ctrl**, click each) — A, B, C and the Stock Report D — type the backup check day (section 1), press **Read the files**. | You | `Read: … items, every department. Barcodes: 1 file(s) · HSN: 1 file(s) · prices: 5 file(s), … rows, from … to …. Opening stock: <file>, … line(s), as at <To Date>.` A line **By department —** with each department and how many are ready or waiting. Under it, **Opening stock**: the day it is true at, the lines, pieces, kg and value, and **The lines add up to ₹… — exactly the report's total row** (if it says a difference, check the report in Bpal before loading). |
 | 3 | **Fix the gaps, best sellers first** (the list starts with them). Open an item, fix it, **Save this fix**. **Barcode or sold loose**: scan the pack — or, for loose goods, choose **By weight (kg)** or **By count**, the scale PLU if any, **Save: sold loose**. **Price**: MRP, selling, cost. **Label facts (needed first)**: loose foods only — every packed good loads with its facts still to read (OB-811 B) and is listed on **Packed goods: facts still to read** until they are typed. **Leave it out of the load**: items no longer sold. | You or the store manager | `Saved for <item>.` The tile numbers go **down**. Tobacco, medicines and gold say **Set up on the Products page** — they never load from Bpal. |
 | 4 | **Finance marks the two-rate HSN codes.** The accountant signs in on the same page, opens the tile **GST rate (Finance)**, chooses the right HSN and slab for each item, writes why. Your staff or Bpal vendor makes the **same correction in Bpal** (OB-697). | Accountant (or you) | `Saved for <item>.` The **GST rate (Finance)** tile goes to **0**. Anyone else trying gets `only Finance`. |
-| 5 | **Load, by two people.** You: **Prepare a load** (your PIN). Store manager: reads the list, writes what he read, **Accept** (his PIN). You: **Load** (your PIN). | You + store manager | `Prepared … with … item(s) — Packaged groceries: … · Personal care: … ·` then `Accepted.` then `Loaded. Publish the price list to the till next`. **Download what was set aside** gives the list of what did not load and why. |
+| 5 | **Load, by two people.** You: **Prepare a load** (your PIN). Store manager: reads the list **and the opening stock line on the load** (lines, pieces, kg, value, as at), writes what he read, **Accept** (his PIN). You: **Load** (your PIN). | You + store manager | `Prepared … with … item(s) — Packaged groceries: … · Personal care: … ·` and `Opening stock in this load: … line(s) · … pieces · … kg · value ₹… at cost · as at …` then `Accepted.` then `Loaded. Publish the price list to the till next`. **Download what was set aside** gives the list of what did not load and why — stock lines too. The opening stock tile **Loaded** shows the lines loaded. |
 | 6 | **Publish prices** (owner guide Part 24): `.\runtime\node\node.exe .\scripts\store-computer.mjs publish-catalogue --as owner-01 --store <store-code>`, type `YES`, then your PIN. | You | `done — the catalogue pack version … is published.` and `DONE —`. |
 | 7 | **First sale.** On the till, scan three packed items from **different departments**, and weigh one loose item on the scale and scan the **scale's label**. Check each name and price against Bpal. | Cashier, you watching | Within a few minutes the till stops saying it has no price list. Each line matches Bpal. A loose item scanned **without** a scale label is refused: "sold by weight … weigh it on a verified scale and scan the scale's label". |
 
