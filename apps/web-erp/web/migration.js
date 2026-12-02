@@ -110,7 +110,7 @@ const WORDS = {
     templatesLead: 'Download each one, fill it in from the old system\'s export, one row per line, and give the folder to the person doing the load on the store computer. A bad row is set aside with its reason — it never stops the good ones, and nothing goes in until a named person has read the list.',
     download: 'Download', requiredColumns: 'must be filled',
     tpl_products: 'Products (one row per item)', tpl_barcodes: 'Barcodes (one row per barcode)',
-    tpl_taxClasses: 'Tax classes (HSN and GST rate)', tpl_prices: 'Prices (one row per item: MRP, selling price, cost)',
+    tpl_taxClasses: 'Tax classes (HSN and GST rate)', tpl_prices: 'Prices (one row per item: MRP, selling price, cost)', tpl_openingStock: 'Opening stock (one row per line of the old system\'s Stock Report: quantity and value at cost)',
     dayTitle: 'Enter a day',
     dayLead: 'Type the old system\'s total for the day beside the new system\'s, area by area — or bring in the old system\'s day-end file. Where the two differ by more than the allowed amount, write why. A day with a difference nobody has explained cannot be signed.',
     dayDate: 'Which day', dayImport: 'Bring in the old system\'s day-end file (area, old system, new system, allowed difference)',
@@ -206,7 +206,7 @@ const WORDS = {
     templatesLead: 'ஒவ்வொன்றையும் பதிவிறக்கி, பழைய அமைப்பின் ஏற்றுமதியிலிருந்து நிரப்பி — ஒரு வரிக்கு ஒரு வரிசை — கடைக் கணினியில் ஏற்றம் செய்பவரிடம் கோப்புறையைக் கொடுங்கள். தவறான வரிசை அதன் காரணத்துடன் ஒதுக்கி வைக்கப்படும் — நல்லவற்றை அது ஒருபோதும் நிறுத்தாது, பெயர் குறிப்பிட்ட ஒருவர் பட்டியலைப் படிக்கும் வரை எதுவும் உள்ளே செல்லாது.',
     download: 'பதிவிறக்கு', requiredColumns: 'கட்டாயம் நிரப்ப வேண்டியவை',
     tpl_products: 'பொருட்கள் (ஒரு பொருளுக்கு ஒரு வரிசை)', tpl_barcodes: 'பார்கோடுகள் (ஒரு பார்கோடுக்கு ஒரு வரிசை)',
-    tpl_taxClasses: 'வரி வகைகள் (HSN மற்றும் GST விகிதம்)', tpl_prices: 'விலைகள் (ஒரு பொருளுக்கு ஒரு வரிசை: MRP, விற்பனை விலை, அடக்க விலை)',
+    tpl_taxClasses: 'வரி வகைகள் (HSN மற்றும் GST விகிதம்)', tpl_prices: 'விலைகள் (ஒரு பொருளுக்கு ஒரு வரிசை: MRP, விற்பனை விலை, அடக்க விலை)', tpl_openingStock: 'தொடக்க இருப்பு (பழைய முறையின் இருப்பு அறிக்கையின் ஒவ்வொரு வரிக்கும் ஒரு வரிசை: அளவு மற்றும் அடக்க மதிப்பு)',
     dayTitle: 'ஒரு நாளைப் பதிவு செய்',
     dayLead: 'பழைய அமைப்பின் அன்றைய மொத்தத்தைப் புதிய அமைப்பின் மொத்தத்திற்கு அருகில், பகுதி வாரியாகத் தட்டச்சு செய்யுங்கள் — அல்லது பழைய அமைப்பின் நாள்-முடிவுக் கோப்பைக் கொண்டு வாருங்கள். அனுமதிக்கப்பட்ட அளவை விட அதிகமாக வேறுபட்டால், ஏன் என்று எழுதுங்கள். யாரும் விளக்காத வேறுபாடு உள்ள நாளில் கையெழுத்திட முடியாது.',
     dayDate: 'எந்த நாள்', dayImport: 'பழைய அமைப்பின் நாள்-முடிவுக் கோப்பைக் கொண்டு வா (பகுதி, பழைய அமைப்பு, புதிய அமைப்பு, அனுமதிக்கப்பட்ட வேறுபாடு)',
@@ -992,7 +992,7 @@ function renderWitness() {
   }));
 }
 
-const TEMPLATE_WORDS = { 'products.csv': 'tpl_products', 'barcodes.csv': 'tpl_barcodes', 'tax-classes.csv': 'tpl_taxClasses', 'prices.csv': 'tpl_prices' };
+const TEMPLATE_WORDS = { 'products.csv': 'tpl_products', 'barcodes.csv': 'tpl_barcodes', 'tax-classes.csv': 'tpl_taxClasses', 'prices.csv': 'tpl_prices', 'opening-stock.csv': 'tpl_openingStock' };
 
 function renderTemplates() {
   el('templates-list').replaceChildren(...session.sliceTemplates().map((tpl) => {

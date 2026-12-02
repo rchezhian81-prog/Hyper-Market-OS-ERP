@@ -134,9 +134,9 @@ describe('the migration screen enters, explains and signs a day — local first,
     expect(outbox.pending()).toEqual([]);
   });
 
-  it('carries the witness position and the four templates', () => {
+  it('carries the witness position and the five templates (OB-940: the opening stock is the fifth)', () => {
     const { s } = make('u-recon');
     expect(s.witness()).toEqual({ covered: ['stock'], missing: ['bank'] });
-    expect(s.sliceTemplates().map((t) => t.file)).toEqual(['tax-classes.csv', 'products.csv', 'prices.csv', 'barcodes.csv']);
+    expect(s.sliceTemplates().map((t) => t.file)).toEqual(['tax-classes.csv', 'products.csv', 'prices.csv', 'barcodes.csv', 'opening-stock.csv']);
   });
 });

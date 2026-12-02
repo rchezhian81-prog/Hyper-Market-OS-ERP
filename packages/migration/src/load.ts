@@ -19,6 +19,7 @@
 // loads). The demo tenant is refused by id (G4: demo data cannot mix with real data).
 
 import { assertNonProduction, type LoadTarget } from './trial';
+import { valueAtCost } from '../../contracts/src/quantity';
 import { validateGstin, InvalidGstinError } from '../../org/src/hierarchy';
 import { validateProduct, CategoryNotFoundError, type Category, type ProductRecord, type RegulatedKind } from '../../product/src/product';
 
@@ -104,6 +105,16 @@ export interface ExtractStockRow {
   readonly batchId?: string;
   /** YYYY-MM-DD. A batch WITHOUT an expiry cannot be received as a batch (the receiving gate refuses it). */
   readonly expiry?: string;
+  /**
+   * OB-46 A · OB-940: the cost buys `unitCostPer` whole units — `unitCostMinor` paise for that many — so a line value that
+   * does not divide into whole paise per unit (Bpal's Stock Report: 23 at ₹2,021.71) is carried EXACTLY, never rounded.
+   * Absent: `unitCostMinor` is per whole unit, as before.
+   */
+  readonly unitCostPer?: number;
+  /** OB-940: the MRP printed on this stock (Bpal's Stock Report line) — carried on the receipt line, checked against the master. */
+  readonly mrpMinor?: number;
+  /** OB-940: the line of the old ERP's report this row came from — two lines of one item (two prices) stay two lines. */
+  readonly reportLine?: number;
 }
 
 /** GT-05 (MG-08 "loyalty/gift balances") — a gift card or store-credit balance still unspent at cutover. */
@@ -360,13 +371,16 @@ export function validateBundle(bundle: ExtractBundle): readonly string[] {
     if (r.locationId !== undefined && !isId(r.locationId)) problems.push(`opening stock row ${i + 1} (${r.productId}): location, when given, must name a location`);
     // GT-05: the same product at the same location in the same batch twice would be received twice — a double count the
     // old system's figure never had. Merge the rows in the cleaning step (MG-04).
-    const stockKey = `${r.productId}|${r.locationId ?? ''}|${r.batchId ?? ''}`;
+    const stockKey = `${r.productId}|${r.locationId ?? ''}|${r.batchId ?? ''}|${r.reportLine ?? ''}`;
     const first = stockKeys.get(stockKey);
     if (first !== undefined) problems.push(`opening stock row ${i + 1} (${r.productId}): same product, location and batch as row ${first} — receiving both would count it twice`);
     else stockKeys.set(stockKey, i + 1);
     if (!products.has(r.productId)) problems.push(`opening stock row ${i + 1}: product "${r.productId}" is not in the extract`);
     if (!Number.isInteger(r.quantityMinor) || r.quantityMinor <= 0) problems.push(`opening stock row ${i + 1} (${r.productId}): quantity must be a positive whole number of minor units`);
     if (!isMinor(r.unitCostMinor)) problems.push(`opening stock row ${i + 1} (${r.productId}): unit cost must be whole non-negative minor units`);
+    if (r.unitCostPer !== undefined && !(Number.isSafeInteger(r.unitCostPer) && r.unitCostPer > 1)) problems.push(`opening stock row ${i + 1} (${r.productId}): the cost's "for so many units" must be a whole number above 1 when given`);
+    if (r.mrpMinor !== undefined && !(Number.isSafeInteger(r.mrpMinor) && r.mrpMinor > 0)) problems.push(`opening stock row ${i + 1} (${r.productId}): the MRP, when given, must be whole paise above 0`);
+    if (r.reportLine !== undefined && !(Number.isSafeInteger(r.reportLine) && r.reportLine > 0)) problems.push(`opening stock row ${i + 1} (${r.productId}): the report line, when given, must be a line number`);
     if (!isId(r.uom)) problems.push(`opening stock row ${i + 1} (${r.productId}): unit of measure is required`);
     if (r.expiry !== undefined && !isDate(r.expiry)) problems.push(`opening stock row ${i + 1} (${r.productId}): expiry must be YYYY-MM-DD`);
   });
@@ -632,7 +646,8 @@ export function planLoad(bundle: ExtractBundle, req: LoadRequest): LoadPlan {
           currency: req.currency,
           lines: rows.map((r) => ({
             lineId: `L${lineNo.get(r)!}`, productId: r.productId, orderedMinor: r.quantityMinor, countedMinor: r.quantityMinor,
-            uom: r.uom, unitCost: { minor: r.unitCostMinor, currency: req.currency }, condition: 'good',
+            uom: r.uom, unitCost: { minor: r.unitCostMinor, currency: req.currency, ...(r.unitCostPer === undefined ? {} : { per: r.unitCostPer }) }, condition: 'good',
+            ...(r.mrpMinor === undefined ? {} : { mrp: { minor: r.mrpMinor, currency: req.currency } }),
             ...(batchTracked.get(r.productId) === true ? { batchId: r.batchId, expiry: r.expiry } : {}),
           })),
         },
@@ -809,7 +824,8 @@ export async function readBackOpening(
     const valuation = await get('/v1/inventory/valuation');
     const vrows = (Array.isArray(valuation.body['rows']) ? valuation.body['rows'] : []) as { productId?: unknown; value?: { minor?: unknown } }[];
     const expectedValue = new Map<string, number>();
-    for (const r of bundle.openingStock) expectedValue.set(r.productId, (expectedValue.get(r.productId) ?? 0) + r.quantityMinor * r.unitCostMinor);
+    // OB-31 rule 3 · OB-46 A: the value the receipt books — per whole unit (kg in grams), or "so much for so many units".
+    for (const r of bundle.openingStock) expectedValue.set(r.productId, (expectedValue.get(r.productId) ?? 0) + valueAtCost(r.quantityMinor, r.uom, { minor: r.unitCostMinor, ...(r.unitCostPer === undefined ? {} : { per: r.unitCostPer }) }));
     const valueRowsOf = new Map<string, typeof vrows>();
     for (const x of vrows) valueRowsOf.set(String(x.productId), [...(valueRowsOf.get(String(x.productId)) ?? []), x]);
     for (const [productId, expected] of expectedValue) {

@@ -33,7 +33,8 @@ import { list } from '../../packages/migration/src/load-csv';
 import { LABEL_FACT_FIELD, type LabelFactKey } from '../../packages/product/src/product';
 import { sealSlice, type PinVerdict, type SetupClient } from '../../packages/migration/src/owner-steps-command';
 import type { CommandClient } from '../../packages/migration/src/load-command';
-import { readXlsxTable } from './xlsx-read.mjs';
+import { readXlsxGrid, readXlsxTable } from './xlsx-read.mjs';
+import { figuresOf, isStockReportHeader, matchOpeningStock, milliText, openingStockFile, openingStockSummary, readStockReport, type OpeningStockLine, type StockFigures, type StockReport } from '../../packages/migration/src/bpal-stock-report';
 import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 export interface ImportAppDeps {
@@ -59,8 +60,15 @@ const sha256 = (s: string | Buffer): string => createHash('sha256').update(s).di
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 interface Session { readonly userId: string; readonly signedInAt: string; lastSeen: number }
-interface StoredRead { readonly importId: string; readonly today: string; readonly ratesFrom: string; readonly backupRestoredOn: string; readonly items: readonly OldItem[] }
-interface LoadEntry { readonly loadId: string; readonly itemIds: readonly string[]; readonly preparedBy: string; readonly preparedAt: string; applied?: boolean }
+/** OB-940: the old ERP's Stock Report, as read on this PC (absent on an import read without one). */
+interface StoredStock { readonly file: string; readonly report: StockReport }
+interface StoredRead { readonly importId: string; readonly today: string; readonly ratesFrom: string; readonly backupRestoredOn: string; readonly items: readonly OldItem[]; readonly stock?: StoredStock }
+/** OB-940: a load's opening stock as prepared — what the second person reads before accepting (MG-06). */
+interface LoadStock extends StockFigures { readonly asAt: string; readonly reportLines: readonly number[]; readonly roundedLines: number }
+interface LoadEntry { readonly loadId: string; readonly itemIds: readonly string[]; readonly preparedBy: string; readonly preparedAt: string; applied?: boolean; readonly stock?: LoadStock }
+
+/** The words said with the opening stock wherever it is shown (owner's decision, OB-940). */
+const TAKE_IT_WHEN = 'Take this report on the evening the side-by-side run starts, after the last bill.';
 
 /** A thrown answer: the page shows `message` as it is — plain words, what happened and what to do. */
 class Said extends Error { constructor(readonly status: number, message: string, readonly lines: readonly string[] = []) { super(message); } }
@@ -129,7 +137,7 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
   const saveLoads = (importId: string, loads: readonly LoadEntry[]): void => write(join(dirOf(importId), 'loads.json'), `${JSON.stringify(loads, null, 2)}\n`);
 
   /** The import as it stands: what the PC read, every fix from head office, what has been loaded — each item resolved. */
-  const standing = async (s: Session, importId: string): Promise<{ read: StoredRead; record: Record<string, unknown>; fixes: readonly ImportFix[]; resolved: ResolvedItem[]; loads: LoadEntry[]; finance: boolean; factsFrom: 'head office' | 'this import' }> => {
+  const standing = async (s: Session, importId: string): Promise<{ read: StoredRead; record: Record<string, unknown>; fixes: readonly ImportFix[]; resolved: ResolvedItem[]; loads: LoadEntry[]; finance: boolean; factsFrom: 'head office' | 'this import'; stock: readonly OpeningStockLine[] }> => {
     const read = readOf(importId);
     const call = as(s);
     let finance = false;
@@ -164,7 +172,16 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
         }
       }
     }
-    return { read, record: body.import, fixes: body.fixes, resolved, loads, finance, factsFrom };
+    // OB-940: each line of the Stock Report against the items as they stand now (it changes as gaps are fixed).
+    const stock = read.stock === undefined ? [] : matchOpeningStock(read.stock.report, resolved);
+    return { read, record: body.import, fixes: body.fixes, resolved, loads, finance, factsFrom, stock };
+  };
+
+  /** OB-940: the opening stock part of the page — the day it is true at, the figures, and every line with its place. */
+  const stockView = (read: StoredRead, lines: readonly OpeningStockLine[]): Record<string, unknown> | null => {
+    if (read.stock === undefined) return null;
+    const summary = openingStockSummary(lines, read.stock.report);
+    return { file: read.stock.file, asAt: read.stock.report.asAt, ...(read.stock.report.fromDate === undefined ? {} : { fromDate: read.stock.report.fromDate }), takeItWhen: TAKE_IT_WHEN, summary, lines };
   };
 
   /**
@@ -201,7 +218,7 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
     return { dir, manifest: join(dir, 'slice.json') };
   };
   const sliceFilesIn = (dir: string): Record<string, string> =>
-    Object.fromEntries(['tax-classes.csv', 'products.csv', 'prices.csv', 'barcodes.csv'].filter((f) => existsSync(join(dir, f))).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
+    Object.fromEntries(['tax-classes.csv', 'products.csv', 'prices.csv', 'barcodes.csv', 'opening-stock.csv'].filter((f) => existsSync(join(dir, f))).map((f) => [f, readFileSync(join(dir, f), 'utf8')]));
 
   // ── the routes ───────────────────────────────────────────────────────────────────────────────────────────────
   async function route(req: IncomingMessage, url: URL, body: unknown): Promise<{ status?: number; json?: unknown; csv?: { name: string; text: string }; cookie?: string }> {
@@ -254,13 +271,15 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
         seenDigest.set(d, f.name);
       }
       const has = (headers: readonly string[], ...names: string[]): boolean => headers.some((h) => names.some((n) => h.trim().toLowerCase() === n.toLowerCase()));
-      const sorted: Record<'ean' | 'hsn' | 'purchases', { name: string; bytes: Buffer; rows: Record<string, string>[] }[]> = { ean: [], hsn: [], purchases: [] };
+      const sorted: Record<'ean' | 'hsn' | 'purchases' | 'stock', { name: string; bytes: Buffer; rows: Record<string, string>[] }[]> = { ean: [], hsn: [], purchases: [], stock: [] };
       for (const f of chosen as { name: string; bytes: Buffer }[]) {
         let rows: Record<string, string>[];
         try { rows = readXlsxTable(f.bytes, 'Item Id'); } catch (e) { throw new Said(422, `${f.name}: ${e instanceof Error ? e.message : String(e)}. Nothing was read.`); }
         const headers = rows.length === 0 ? [] : Object.keys(rows[0]!);
         if (has(headers, 'EanCode', 'EAN Code', 'Barcode')) sorted.ean.push({ ...f, rows });
         else if (has(headers, 'Hsn Code', 'HSN Code', 'HSN') && has(headers, 'Gst %', 'GST %', 'Gst%')) sorted.hsn.push({ ...f, rows });
+        // OB-940: the Stock Report (Stock Summary → Product Summary): Item Id, Qty, Amount, MRP, Selling — and no purchase date.
+        else if (isStockReportHeader(headers)) sorted.stock.push({ ...f, rows });
         else if (readPurchaseReport(rows).problems.length === 0) sorted.purchases.push({ ...f, rows });
         else if (has(headers, 'Purc Date', 'Purchase Date', 'MRP', 'Selling')) throw new Said(422, `${f.name} looks like a purchase report but cannot give the prices: ${readPurchaseReport(rows).problems.join('; ')}. Nothing was read.`);
         else throw new Said(422, `${f.name} is not a report this page reads (its columns are: ${headers.join(', ') || 'none'}). Choose the barcode (EANCODE), HSN and Product wise Detail reports. Nothing was read.`);
@@ -268,7 +287,16 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       if (sorted.ean.length === 0) throw new Said(400, 'The barcode report (EANCODE: Item Id, Item Name, EanCode) is not among the files chosen. Nothing was read.');
       if (sorted.hsn.length === 0) throw new Said(400, 'The HSN report (Item Id, Hsn Code, Gst %) is not among the files chosen. Nothing was read.');
       if (sorted.purchases.length === 0) throw new Said(400, 'No Product wise Detail Report (Purc Date, Cost, NetCost, Selling, MRP) is among the files chosen — the prices come from it. Nothing was read.');
-      const got: { role: string; name: string; bytes: Buffer }[] = (['ean', 'hsn', 'purchases'] as const).flatMap((k) => sorted[k].map((f, i) => ({ role: `${k}-${i + 1}`, name: f.name, bytes: f.bytes })));
+      if (sorted.stock.length > 1) throw new Said(400, `${sorted.stock.map((f) => f.name).join(' and ')} are all Stock Reports — choose ONE, the one taken on the evening the side-by-side run starts. Nothing was read.`);
+      // OB-940: the opening stock, read line by line; a file whose To Date or columns cannot be read is refused by name.
+      let stock: StoredStock | undefined;
+      if (sorted.stock.length === 1) {
+        const f = sorted.stock[0]!;
+        const report = readStockReport(readXlsxGrid(f.bytes));
+        if (report.problems.length > 0) throw new Said(422, `${f.name}: ${report.problems.join('; ')}. Nothing was read.`);
+        stock = { file: f.name, report };
+      }
+      const got: { role: string; name: string; bytes: Buffer }[] = (['ean', 'hsn', 'purchases', 'stock'] as const).flatMap((k) => sorted[k].map((f, i) => ({ role: `${k}-${i + 1}`, name: f.name, bytes: f.bytes })));
       // The rates are taken as in force from the day they were read (the shop's day); never a day typed by hand.
       const ratesFrom = today();
       // MG-02: the day the old system's backup was restored on another PC and checked is a fact only a person knows — asked
@@ -290,7 +318,7 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       if (existsSync(dir)) throw new Said(409, 'An import was read this same second — wait a moment and read again.');
       mkdirSync(join(dir, 'files'), { recursive: true });
       for (const f of got) writeOnce(join(dir, 'files', `${f.role}-${f.name.replace(/[^A-Za-z0-9._ -]/g, '_')}`), f.bytes);
-      const read: StoredRead = { importId, today: today(), ratesFrom, backupRestoredOn: backup, items: analysis.items };
+      const read: StoredRead = { importId, today: today(), ratesFrom, backupRestoredOn: backup, items: analysis.items, ...(stock === undefined ? {} : { stock }) };
       const readText = `${JSON.stringify(read)}\n`;
       writeOnce(join(dir, 'read.json'), readText);
       const r = await call('POST', `/v1/migration/old-system-imports/${encodeURIComponent(importId)}`, {
@@ -298,7 +326,8 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
         files: got.map((f) => ({ role: f.role, name: f.name, bytes: f.bytes.length, digest: sha256(f.bytes) })),
       }, `old-import-${importId}`);
       if (r.status !== 201 && r.status !== 200) said(r, 'Head office did not record the import (the files stay on this PC)');
-      return { status: 201, json: { importId, items: analysis.items.length, files: { barcodes: sorted.ean.map((f) => f.name), hsn: sorted.hsn.map((f) => f.name), purchases: sorted.purchases.map((f) => f.name) }, purchaseFiles: sorted.purchases.length, purchaseRows: reading.rows, purchasesFrom: reading.oldest ?? null, purchasesTo: reading.newest ?? null, backupRestoredOn: backup } };
+      return { status: 201, json: { importId, items: analysis.items.length, files: { barcodes: sorted.ean.map((f) => f.name), hsn: sorted.hsn.map((f) => f.name), purchases: sorted.purchases.map((f) => f.name), stock: sorted.stock.map((f) => f.name) }, purchaseFiles: sorted.purchases.length, purchaseRows: reading.rows, purchasesFrom: reading.oldest ?? null, purchasesTo: reading.newest ?? null, backupRestoredOn: backup,
+        stock: stock === undefined ? null : { file: stock.file, asAt: stock.report.asAt, lines: stock.report.lines.length + stock.report.refused.length, takeItWhen: TAKE_IT_WHEN } } };
     }
 
     const im = /^\/api\/imports\/([A-Za-z0-9._-]+)(\/.*)?$/.exec(p);
@@ -309,7 +338,7 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
     if (m === 'GET' && rest === '') {
       const st = await standing(s, importId);
       return { json: { importId, record: st.record, summary: importSummary(st.resolved), items: st.resolved, loads: st.loads, finance: st.finance, fixes: st.fixes.length, factsFrom: st.factsFrom,
-        departmentNames: Object.fromEntries(STORE_DEPARTMENTS.map((d) => [d.categoryId, d.name])) } };
+        departmentNames: Object.fromEntries(STORE_DEPARTMENTS.map((d) => [d.categoryId, d.name])), stock: stockView(st.read, st.stock) } };
     }
 
     if (m === 'POST' && rest === '/fix') {
@@ -355,6 +384,14 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
             r.barcodes.join(' '), r.hsn ?? '', r.gstBps === undefined ? '' : String(r.gstBps / 100), r.price === undefined ? '' : paiseText(r.price.mrp), r.price === undefined ? '' : paiseText(r.price.sell), r.price === undefined ? '' : paiseText(r.price.cost),
             ...LABEL_FACTS.map((k) => r.facts[k] ?? '')]))) } };
       }
+      if (what === 'stock.csv') {
+        // OB-940: every line of the Stock Report with its place — in a load, ready, waiting for its item, or set aside and why.
+        if (st.read.stock === undefined) throw new Said(404, 'This import was read without a Stock Report.');
+        const placeOf: Record<OpeningStockLine['status'], string> = { loaded: 'loaded', ready: 'goes into the next load', waiting: 'waits for its item', set_aside: 'set aside' };
+        return { csv: { name: `${importId}-opening-stock.csv`, text: forExcel(csv(['report_line', 'item_code', 'description', 'mrp', 'selling', 'qty', 'unit', 'amount', 'cost_each_shown', 'status', 'reason', 'as_at'],
+          st.stock.map((l) => [String(l.line), l.itemId, l.name, l.mrpMinor === undefined ? '' : paiseText(l.mrpMinor), l.sellMinor === undefined ? '' : paiseText(l.sellMinor), l.qtyMilli === undefined ? '' : milliText(l.qtyMilli), l.uom ?? '',
+            l.amountMinor === undefined ? '' : paiseText(l.amountMinor), l.eachMinor === undefined ? '' : paiseText(l.eachMinor), placeOf[l.status], [l.reason, l.roundingWords ?? ''].filter((x) => x !== '').join(' · '), st.read.stock!.report.asAt ?? '']))) } };
+      }
       throw new Said(404, 'There is no such export.');
     }
 
@@ -371,7 +408,12 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       const loadId = `${importId}-load-${st.loads.length + 1}`;
       const { dir, manifest } = loadPaths(importId, loadId);
       mkdirSync(dir, { recursive: true });
-      const files = sliceFilesFor(ready, st.read.ratesFrom);
+      const files: Record<string, string> = { ...sliceFilesFor(ready, st.read.ratesFrom) };
+      // OB-940: the opening stock of THESE items — one line per line of the Stock Report, value to the paisa, as at its To Date.
+      const readyIds = new Set(ready.map((r) => r.itemId));
+      const stockIn = st.stock.filter((l) => l.status === 'ready' && readyIds.has(l.itemId));
+      const asAt = st.read.stock?.report.asAt;
+      if (stockIn.length > 0 && asAt !== undefined) files['opening-stock.csv'] = openingStockFile(stockIn, asAt);
       for (const [f, text] of Object.entries(files)) writeOnce(join(dir, f), text);
       // OB-800: the load names every department its items are in (no pilot department), each with its safety kinds.
       const departments = sliceDepartmentsFor(ready).map((d) => ({ categoryId: d.categoryId, name: d.name, regulated: [...d.regulated] }));
@@ -385,11 +427,22 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       if (sealed.exitCode !== 0 || sealed.manifest === undefined) throw new Said(422, 'The files could not be sealed. Nothing was staged.', sealed.lines);
       write(manifest, `${JSON.stringify(sealed.manifest, null, 2)}\n`);
       const staged = await runSliceCommand({ mode: 'stage', manifest: sealed.manifest, files, targetKind: deps.targetKind, demoTenantIds: deps.demoTenantIds, client: commandClient(s, signedInAt), hasher: (t) => sha256(t) });
-      if (staged.exceptionsCsv !== undefined) writeOnce(join(dir, 'exceptions.csv'), staged.exceptionsCsv);
+      if (staged.exceptionsCsv !== undefined) {
+        // OB-940: the Stock Report's lines NOT in this load are in "what was set aside" too, each with its reason (P-08).
+        const q = (v: string): string => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+        const stockFile = st.read.stock?.file ?? 'Stock Report';
+        const extra = st.stock.filter((l) => l.status === 'set_aside' || l.status === 'waiting')
+          .map((l) => [stockFile, String(l.line), l.itemId, '', l.status === 'waiting' ? 'stock_waits_for_its_item' : `stock_${l.code ?? 'set_aside'}`, l.reason, l.status === 'waiting' ? 'waits for its item' : 'set aside'].map(q).join(','));
+        writeOnce(join(dir, 'exceptions.csv'), `${staged.exceptionsCsv}${extra.length === 0 ? '' : `${extra.join('\n')}\n`}`);
+      }
       if (staged.exitCode !== 0) throw new Said(422, 'The load could not be staged. Nothing was loaded.', staged.lines);
-      saveLoads(importId, [...st.loads, { loadId, itemIds: ready.map((r) => r.itemId), preparedBy: s.userId, preparedAt: nowIso() }]);
+      const stagedLines = new Set((staged.staged?.bundle.openingStock ?? []).map((r) => r.reportLine));
+      const stockStaged = stockIn.filter((l) => stagedLines.has(l.line));
+      const loadStock: LoadStock | undefined = stockStaged.length === 0 || asAt === undefined ? undefined
+        : { ...figuresOf(stockStaged), asAt, reportLines: stockStaged.map((l) => l.line), roundedLines: stockStaged.filter((l) => l.roundingWords !== undefined).length };
+      saveLoads(importId, [...st.loads, { loadId, itemIds: ready.map((r) => r.itemId), preparedBy: s.userId, preparedAt: nowIso(), ...(loadStock === undefined ? {} : { stock: loadStock }) }]);
       const kg = ready.filter((r) => uomOf(r) === 'kg').length;
-      return { status: 201, json: { loadId, items: ready.length, departments: departments.map((d) => ({ name: d.name, items: ready.filter((r) => r.department === d.categoryId).length })), soldByWeight: kg, lines: [...sealed.lines, ...staged.lines] } };
+      return { status: 201, json: { loadId, items: ready.length, departments: departments.map((d) => ({ name: d.name, items: ready.filter((r) => r.department === d.categoryId).length })), soldByWeight: kg, stock: loadStock ?? null, lines: [...sealed.lines, ...staged.lines] } };
     }
 
     const lm = /^\/loads\/([A-Za-z0-9._-]+)\/(accept|apply)$/.exec(rest);

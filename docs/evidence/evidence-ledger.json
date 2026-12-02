@@ -5,7 +5,7 @@
     "register": "docs/registers/sp10-staff-uat.md",
     "scope": "docs/evidence/TEST-SCOPE.md"
   },
-  "testFiles": 2594,
+  "testFiles": 2596,
   "sessions": {
     "total": 0,
     "pass": 0,
@@ -6686,7 +6686,7 @@
       "label": "E2E_VERIFIED",
       "counts": {
         "unit": 10,
-        "integration": 9,
+        "integration": 10,
         "realDb": 7,
         "browser": 2,
         "connected": 2,
@@ -6710,6 +6710,7 @@
           "tests/integration/a-department-slice-loads-only-after-its-exception-list-is-accepted.test.ts",
           "tests/integration/history-and-open-orders-load.test.ts",
           "tests/integration/migration-load.test.ts",
+          "tests/integration/ob940-the-import-page-loads-the-opening-stock-from-bpal.test.ts",
           "tests/integration/opening-load-at-store-volume.test.ts",
           "tests/integration/opening-state-loads.test.ts",
           "tests/integration/the-evening-check-loads-the-old-erps-files-and-signs-the-day.test.ts",
@@ -6745,7 +6746,7 @@
       "label": "E2E_VERIFIED",
       "counts": {
         "unit": 19,
-        "integration": 13,
+        "integration": 14,
         "realDb": 4,
         "browser": 2,
         "connected": 1,
@@ -6782,6 +6783,7 @@
           "tests/integration/migration-load.test.ts",
           "tests/integration/migration-pipeline.test.ts",
           "tests/integration/migration-screen-through-the-api.test.ts",
+          "tests/integration/ob940-the-import-page-loads-the-opening-stock-from-bpal.test.ts",
           "tests/integration/opening-state-loads.test.ts",
           "tests/integration/the-books-open-from-the-old-trial-balance.test.ts",
           "tests/integration/the-box-pulls-its-migration-register.test.ts",
