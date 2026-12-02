@@ -70,9 +70,16 @@ describe('training and competency (M25-FR-03 · D11-FR-04)', () => {
 describe('the role curriculum is proposed from the shop\'s own sheets (OB-320)', () => {
   it('one list per role, from each sheet\'s "For:" line, and the owner guide for the owner', () => {
     const p = proposedCurricula(BUILT_IN_SOPS, OWNER_GUIDE_PARTS);
-    expect([...p.keys()]).toEqual(['cashier', 'owner', 'store_manager']);
-    expect(p.get('cashier')!.map((i) => i.source)).toEqual(['SOP-01', 'SOP-02', 'SOP-04']);
-    expect(p.get('owner')!.slice(0, 2).map((i) => i.source)).toEqual(['SOP-03', 'SOP-04']);
+    // The four pilot sheets (SOP-01..04) keep their lists; the role user guides (SOP-05 and after, 2 Dec 2026) add their own.
+    const pilot = (source: string): boolean => /^SOP-0[1-4]$/.test(source);
+    expect([...p.keys()]).toEqual(expect.arrayContaining(['cashier', 'owner', 'store_manager']));
+    expect(p.get('cashier')!.map((i) => i.source).filter(pilot)).toEqual(['SOP-01', 'SOP-02', 'SOP-04']);
+    expect(p.get('owner')!.map((i) => i.source).filter(pilot)).toEqual(['SOP-03', 'SOP-04']);
+    // The office user guides land on the roles their "For:" line names.
+    expect(p.get('accountant')!.map((i) => i.source)).toEqual(['SOP-15']);
+    expect(p.get('owner')!.map((i) => i.source)).toEqual(expect.arrayContaining(['SOP-16', 'SOP-17', 'SOP-18', 'SOP-19']));
+    // …never on a role that cannot open Help and is not on the staff list (it would hold QG-09 for good).
+    for (const role of ['chartered_accountant', 'platform_admin', 'security_reviewer']) expect(p.has(role), role).toBe(false);
     expect(p.get('owner')!.filter((i) => i.source.startsWith('owner-guide:')).length).toBe(OWNER_GUIDE_PARTS.length);
     expect(OWNER_GUIDE_PARTS[0]).toEqual({ part: 12, title: 'Give the store system a fixed share of memory (OB-247)' });
   });

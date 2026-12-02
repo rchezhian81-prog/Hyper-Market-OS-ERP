@@ -19,6 +19,27 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## User guides — office (2 Dec 2026)
+- **Done (owner, 2 Dec: "prepare the user guide and operation guide for each requirement and feature"):** five sheets in
+  `docs/sop/`, English and Tamil (Tamil marked "not yet checked by a Tamil reader"): **SOP-15** the accountant and the
+  chartered accountant; **SOP-16** the owner, part 1 (signing in and the seven daily screens, quality gates, old system
+  checks, users and roles, prices, settings, outside and remote access — the store-PC set-up is linked to the owner guide's
+  parts, not repeated); **SOP-17** the owner, part 2 (every shop screen under More); **SOP-18** the owner, part 3 (money,
+  staff, checks, set-up, systems, device screens); **SOP-19** the platform administrator and the security reviewer. Every
+  screen each role may open is covered (accountant 47/47, chartered accountant 5/5, owner 173/173, platform administrator
+  21/21, security reviewer 11/11), with the real on-screen words, checked by opening every screen as each role in a real
+  browser on the office test shop. They are on the Help and procedures library (`scripts/sync-sop-library.mjs`), listed in
+  `docs/sop/README.md` and in the owner guide's Part 30 table.
+- **Decided (reversible):** SOP-15 is proposed to the accountant only and SOP-19 to the owner only — the chartered
+  accountant, the platform administrator and the security reviewer cannot open Help and procedures, and a role given a
+  sheet joins the QG-09 adoption gate, where a role nobody on the staff list holds stays HOLD for good.
+- **Owner, in the store:** 1. Open **Help and procedures** → **For managers → The shop's own sheets** and press
+  **Publish** beside SOP-15 to SOP-19. 2. Sign in as the accountant: **Help and procedures** shows SOP-15; read it and
+  print it. 3. As the owner, SOP-16 to SOP-19 are on your own Help page; print them. 4. On **Training and adoption**,
+  approve the accountant's proposed list (SOP-15) — QG-09 now judges the accountant's role too.
+- **Not done:** the Tamil sheets need a Tamil reader. The chartered accountant, platform administrator and security
+  reviewer cannot read their part on screen (their roles do not open Help) — print SOP-15 Part E and SOP-19 for them.
+
 ## The office menu no longer jumps to the top while scrolling (D-159, 1 Dec 2026)
 - **Owner (1 Dec 2026):** "office pages menu, while scrolling down it's automatically coming to the top of the panel."
 - **Cause:** Today (the owner's and manager's home) refreshes itself every 10 s on the store computer (60 s elsewhere) and redraws the menu each time; the redraw brought the current page's link — Today, the first one — back into view, so the list jumped to the top.

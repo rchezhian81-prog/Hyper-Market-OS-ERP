@@ -46,7 +46,10 @@ const EVENING_TA = ['இரண்டையும் இயக்குதல்'
   'துறை தெரியவில்லை', 'முழு அலகுகளில் விற்கப்படும் பொருளுக்குப் பகுதி அளவு'];
 
 /** The sheets the owner asked for (OB-255, OB-248 with OB-252, OB-254, and the forgotten PIN). */
-const SHEETS = ['sop-01-pc-down', 'sop-02-mirror-keying', 'sop-03-owner-evening-check', 'sop-04-forgotten-pin'] as const;
+const SHEETS = ['sop-01-pc-down', 'sop-02-mirror-keying', 'sop-03-owner-evening-check', 'sop-04-forgotten-pin',
+  // User guides per role (owner, 2 Dec 2026) — the office roles:
+  'sop-15-accountant-guide', 'sop-16-owner-guide-daily', 'sop-17-owner-guide-shop-screens', 'sop-18-owner-guide-office-screens', 'sop-19-it-and-security-roles',
+] as const;
 const sheetText = (id: string, lang: 'en' | 'ta'): string => readFileSync(`${SOP_DIR}/${id}.${lang}.md`, 'utf8');
 /** The words at the top of every Tamil sheet (OB-261, owner, 20 Oct 2026). */
 const OB261_MARK = 'Not yet checked by a Tamil reader — check before the pilot grows beyond the first department (OB-261)';

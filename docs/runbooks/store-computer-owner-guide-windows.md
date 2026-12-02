@@ -1098,6 +1098,11 @@ checked by a Tamil reader):
 | 2. Mirror keying for the pilot department (OB-248) | `docs\sop\sop-02-mirror-keying.en.md` | `docs\sop\sop-02-mirror-keying.ta.md` |
 | 3. Owner's evening check (OB-254) | `docs\sop\sop-03-owner-evening-check.en.md` | `docs\sop\sop-03-owner-evening-check.ta.md` |
 | 4. When a cashier forgets their PIN | `docs\sop\sop-04-forgotten-pin.en.md` | `docs\sop\sop-04-forgotten-pin.ta.md` |
+| 15. The accountant and the chartered accountant: user guide | `docs\sop\sop-15-accountant-guide.en.md` | `docs\sop\sop-15-accountant-guide.ta.md` |
+| 16. The owner: user guide, part 1 (signing in, the daily work) | `docs\sop\sop-16-owner-guide-daily.en.md` | `docs\sop\sop-16-owner-guide-daily.ta.md` |
+| 17. The owner: user guide, part 2 (the shop's screens) | `docs\sop\sop-17-owner-guide-shop-screens.en.md` | `docs\sop\sop-17-owner-guide-shop-screens.ta.md` |
+| 18. The owner: user guide, part 3 (money, staff, checks, set-up, systems) | `docs\sop\sop-18-owner-guide-office-screens.en.md` | `docs\sop\sop-18-owner-guide-office-screens.ta.md` |
+| 19. The platform administrator and the security reviewer | `docs\sop\sop-19-it-and-security-roles.en.md` | `docs\sop\sop-19-it-and-security-roles.ta.md` |
 
 **Morning, before opening (you):**
 1. Switch the PC on if it is off, and sign in to **your** account. Docker, this copy and the till start by themselves
