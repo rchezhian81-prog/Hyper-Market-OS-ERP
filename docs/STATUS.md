@@ -30,6 +30,8 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, in the store:** five more photos (listed in the reply of 2 Dec): the Product Detail purchase screen after Go (scroll right for all columns), the **Gst Reports** menu opened, the **Master** menu opened, **Bill Wise Sales** after Go, and the window **Export** opens (which file types).
 - **Owner decision needed (money / stock):** the store PC loads items, barcodes, GST and prices from Bpal but not the shop's **opening stock**; Bpal's **Stock Report → Product Summary** has it (Qty, MRP, Selling, value). Options put to the owner on 2 Dec.
 ## New OpenSSL security fixes: the server images now take them when built (D-163, 2 Dec 2026)
+## New security fixes: OpenSSL in the server images (D-163) and cross-spawn in the development tools (D-166), 2 Dec 2026
+- **D-166:** a CRITICAL advisory in `cross-spawn` (reached only through the development tool eslint) failed the dependency gate; raised to the fixed 7.1.x by an override — the audit reports no high or critical.
 - **What happened:** the security scan (QG-03 / QG-06) failed every pull request on 2 Dec: two HIGH OpenSSL advisories (CVE-2026-107494, CVE-2026-124709) in the Node base image used for the head-office and store-edge images. Not caused by any change of ours.
 - **Fix:** `infra/docker/api.Dockerfile` and `edge.Dockerfile` run `apk upgrade --no-cache` in the runtime stage, so each image is built with the base system's latest security fixes. Proved by the CI image scan.
 - **Owner, in the store:** nothing. The store PC's own Windows software is not built from these images.
