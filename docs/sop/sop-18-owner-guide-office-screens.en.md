@@ -53,6 +53,13 @@ screen is for, when to use it, and the main steps.
     the letter's words yet (not set).**
 18. **Committee annual report** — whether the Internal Committee's yearly report is due, overdue or filed (never a
     complaint).
+    - **For the Internal Committee member (not the owner):** their role opens two screens, **Approvals** and
+      **Committee: make the annual report**. On the second, **Years to report** lists each ended year with its **due
+      by** day; press **Make the report** (or **Show the report** once made). It counts only — **Open on 1 January**,
+      **Received in the year**, **Disposed of in the year**, **Still open on 31 December** — never a complaint or a
+      name, and every make and read is written in the committee's access log. The owner then files it with the District
+      Officer by 31 January and records the filing on **Committee annual report**. Anybody else is told **Only the
+      Internal Committee makes and reads this report.** Print this block for the committee member.
 
 ## 3. My work & pay
 
