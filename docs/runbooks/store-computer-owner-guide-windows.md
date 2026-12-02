@@ -752,8 +752,8 @@ When the GO is written:
    - **Sign in** with your staff ID and your own till PIN. Every fix is saved in your name.
    - **Read the files:** export from Bpal to Excel (.xlsx), from its report screens only, **for every department** — the
      **EANCODE** report, the **HSN** report and the **Product wise Detail Report** for the last 12 months. Bpal exports that one **three months
-     at a time**, so a year is 4 or 5 files (in Bpal's date boxes the month comes first: `11/01/2025`–`01/31/2026`,
-     `02/01/2026`–`04/30/2026`, `05/01/2026`–`07/31/2026`, `08/01/2026`–`10/31/2026`, `11/01/2026`–today). Any report may
+     at a time**, so a year is 4 or 5 files (in Bpal's date boxes the DAY comes first: `01/11/2025`–`31/01/2026`,
+     `01/02/2026`–`30/04/2026`, `01/05/2026`–`31/07/2026`, `01/08/2026`–`31/10/2026`, `01/11/2026`–today). Any report may
      come as several files. Choose **all the files together, in the one box** (hold Ctrl and click each) and press **Read
      the files**: the page tells which file is which by its columns (OB-706), and names any file it does not read. The GST
      rates are taken from the day you read them. **The first time only**, it also asks the day Bpal's backup was restored
