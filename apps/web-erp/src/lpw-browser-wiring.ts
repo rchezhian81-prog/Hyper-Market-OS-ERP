@@ -9,7 +9,7 @@ import type { SyncOutbox } from '../../../packages/sync/src/outbox';
 import { createLpSignalsSession, lpSignalsWords, rupees as lpRupees, percent as lpPercent, sourceWords, policyWords } from './lp-signals-session';
 import { createRelatedPartiesSession, relatedPartiesWords, relatedPartiesOutcomeWords } from './related-parties-session';
 import { createAdoptionSession, adoptionWords, adoptionOutcomeWords, rupees as adoptionRupees, hoursOf } from './adoption-session';
-import { createHelpSession, helpWords, helpOutcomeWords, type HelpData } from './help-session';
+import { createHelpSession, helpWords, helpOutcomeWords, sheetBlocks, type HelpData } from './help-session';
 import { shopMomentOf } from './findings-session';
 import { createAppointmentLettersSession, lettersWords, lettersOutcomeWords, SCAN_MEDIA_TYPES } from './appointment-letters-session';
 import { createFacilitiesOfficeSession, createEquipmentReadingQueue, facilitiesOfficeWords, facilitiesOfficeOutcomeWords, degrees, lowSpareLines, type HeldEquipment } from './facilities-office-session';
@@ -56,7 +56,7 @@ export function wireLpWorkforcePages(win: Win, viewerIdentity: (raw: unknown) =>
     const data: HelpData = { ...(viewer?.userId === undefined ? {} : { userId: viewer.userId }), permissions: viewer?.permissions ?? [], ...(storeId === undefined ? {} : { storeId }), ...('library' in helpData ? { library: helpData['library'] as HelpData['library'] } : {}) };
     const session = createHelpSession({ data, onBox, ...(outbox === undefined ? {} : { outbox }) });
     const relay = session.queue !== undefined && outbox !== undefined ? openBoxQueueRelay(win.laneWriteBase, session.queue, outbox) : undefined;
-    win['help'] = { session, words: helpWords, outcomeWords: helpOutcomeWords, ...(relay === undefined ? {} : { relay }) };
+    win['help'] = { session, words: helpWords, outcomeWords: helpOutcomeWords, sheetBlocks, ...(relay === undefined ? {} : { relay }) };
   }
   // Appointment letters (C17 · OB-323).
   if (win['appointmentLettersData'] !== undefined) {

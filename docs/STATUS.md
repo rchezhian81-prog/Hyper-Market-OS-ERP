@@ -31,6 +31,88 @@ Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisio
   2. Sign in as the receiving person: open Help and procedures, press "I have read this" on a sheet.
   3. Sign in as the buyer: Buying → Reorder → type the store → "Show the settings and the proposal": the stock column shows numbers, not "Your role cannot read stock."
 - **Owner decision needed:** none. (Open only if you want it: should the Picker/Delivery driver PINs also open their own screens on the store computer, and should the Purchase approver also see stock? Both were left as they were.)
+## Operations guide and coverage index (2 Dec 2026)
+- **Owner (2 Dec 2026):** "the user guide and operation guide for each requirement and feature." This part: how to RUN the
+  system, and an index of which guide covers every screen and requirement. Built on the role guides (branch
+  `claude/guides-all`, PR #1004); branch `claude/guides-ops`, no pull request yet.
+- **Done:** `docs/guides/operations-guide.md` (English, plain words, one document by situation, with contents): the parts
+  of the system; a normal day (opening, during the day, the evening check, day close); a normal month (GST, month-end, the
+  restore test); working with no internet; the PC down (SOP-01); updates (how they arrive, the version, every real reason
+  one waits — an open till shift or a silent till, no backup drive, a request older than 60 minutes, the licence in
+  reduced mode, an untrusted download — and going back); backups and restoring; staff, roles, PINs, a forgotten PIN
+  (SOP-04), leavers; handhelds (enrolling, a lost phone); printers, scales, scanners, cash drawer; remote access; the
+  side-by-side run, the Bpal load with the opening stock (OB-940) and the switch-over; security incidents and product
+  recalls; who to call and which photos to send. Each topic links to its runbook part. `docs/guides/coverage.md`: all 176
+  office-menu screens → the sheets naming them and the roles that open them (176 of 176); 178 requirements (144 module
+  requirements, D01–D14, WF-01–WF-20) mapped: 160 explained, 1 runs by itself, 8 not in use yet (concessions, business
+  customers, selling to other shops), 9 not explained yet (named gaps: the customer app — M20-FR-01…04, D08 — no customer
+  guide; M15-FR-02 fraud signals; M17-FR-02 referrals/memberships; M17-FR-04 family pooling; M26-FR-04 energy and
+  downtime). Guardrail `tests/guardrails/every-screen-has-a-guide.test.ts`: every reachable screen named in a sheet, every
+  role's screens in its own sheets, and the index missing no screen or requirement id (failed 4/4 before, passes after).
+- **Gaps filled in the sheets (English and Tamil):** SOP-10 names the Receiver / QC's five read-only buying pages; SOP-13
+  and SOP-14 name the picker's and driver's three office screens (and that the store PC's office sign-in refuses them
+  today); SOP-18 has a block for the Internal Committee member's own page (**Committee: make the annual report**).
+- **Owner, in the store:** 1. Print `docs/guides/operations-guide.md` and keep it by the store PC. 2. Read topic 2 (a normal
+  day) and topic 14 (who to call) first. 3. After the next update, publish the changed sheets SOP-10, SOP-13, SOP-14 and
+  SOP-18 again on **Help and procedures → The shop's own sheets** (they say **The sheet has changed — publish the new
+  version**). 4. Give the committee member the printed SOP-18 block.
+- **Found while writing (not fixed, reported):** there is no screen to issue a handheld's enrolment code (head office's
+  API only); there is no owner button to go back to the previous version after an update that said "Updated" (only the
+  automatic put-back and the rollback drill); `docs/runbooks/product-recall.md` still says "Quality → Lot trace → Export"
+  — the screen is **Recalls & trace**.
+- **Not done:** no Tamil operations guide (the brief asked for English); the customer, supplier, kiosk and self-checkout
+  apps have no guide.
+
+## User guides — front: cashier and store manager (2 Dec 2026)
+- **Owner (2 Dec 2026):** "prepare the user guide and operation guide for each requirement and feature." This part covers the
+  **cashier** and the **store manager**.
+- **Written (English and Tamil, the Tamil marked "not yet checked by a Tamil reader"):** SOP-05 Cashier guide part 1 (sign in,
+  float, selling, payment, hold and recall, queue till); SOP-06 Cashier guide part 2 (refunds, exchange, pickup / cash loan /
+  safe drop / no sale, closing the till, bills, My tasks / My payslip / My self-service / Help, the "More" screens, when
+  something goes wrong); SOP-07 Store manager part 1 (sign in, Today with Receive / Count / Close the day, and the ten daily
+  screens, approving at the till); SOP-08 and SOP-09 Store manager parts 2 and 3 (one short block for every other screen
+  under "More" — 143 screens — and when something goes wrong). Each ends with the requirement IDs it serves. Screens covered:
+  cashier 20 of 20 (+ the till and the queue till), store manager 153 of 153. Every step was checked against the real
+  screens in a browser (till: a whole cashier day; office: every screen of both roles opened).
+- **In the app:** the sheets are in the help library (`scripts/sync-sop-library.mjs`, roles from each "For:" line), on the
+  **Help and procedures** page of the roles they are for once a manager publishes them.
+- **Owner, in the store (after the next update):**
+  1. Sign in as the manager, open **Help and procedures**, and under **The shop's own sheets** press **Publish** beside SOP-05,
+     SOP-06, SOP-07, SOP-08 and SOP-09.
+  2. Make sure every cashier and the manager are on **Staff list and shifts** with their role — a sheet shows to a person only
+     then.
+  3. Open **Help and procedures** as a cashier and as the store manager — the guide is there; print it.
+- **Found while writing (not fixed, reported):** a cashier's daily menu lists My tasks, My payslip, My self-service and Help,
+  but on the store computer a cashier's PIN opens the till only ("Your work is on the till") — so a cashier cannot open those
+  four screens in the shop; and the Help page shows a sheet's text with its Markdown marks (`**`, `#`) instead of formatted.
+- **Not done:** the Tamil sheets need a Tamil reader.
+## User guides — stock (2 Dec 2026)
+- **Owner (2 Dec 2026):** "prepare the user guide and operation guide for each requirement and feature." This part: the stock room, buying, the picker and the driver.
+- **Written (English and Tamil, in `docs/sop/`, in the help library):** SOP-10 stock room part 1 — signing in and receiving (Receiver / QC, Warehouse user); SOP-11 stock room part 2 — put away, pick, issue, transfers, counts, stock ledger; SOP-12 buying — requisitions, quotes, orders, suppliers, budget (Purchase user, Purchase approver); SOP-13 the picker handheld; SOP-14 the delivery driver's phone. Each: what the job does, signing in, the daily work step by step with the screens' own words, the other screens, what to do when it says something else, no-internet behaviour, requirement IDs. Every role's daily screens and every screen the role may open are covered. Tamil sheets marked "not yet checked by a Tamil reader".
+- **Checked in a real browser** on the test shop: each role's screens opened and read; the receive, pick, issue, transfer, count, requisition-quote-order, issue-from-Approvals, picker and driver flows run by their existing browser tests (all passing).
+- **Owner, in the store:** (1) as the owner, open **Help and procedures** → **For managers** → **The shop's own sheets**: SOP-10 to SOP-14 show **Not published** — press **Publish** on each (only after the decision below); (2) print the English sheets for the receiver, the warehouse person, the buyer, the approver, the picker and the driver, and walk each through their sheet on the real screen; (3) on **Training and adoption**, approve each new role's list (the adoption gate reads "not proven" until you do).
+- **Owner decision needed (security — who may read what):** the six roles (Receiver / QC, Warehouse user, Purchase user, Purchase approver, Picker, Delivery driver) cannot open **Help and procedures** nor acknowledge a sheet: their roles do not hold the help-reading and acknowledging words the cashier holds. A) Add those two words to the six roles through Users & roles (two-person change) — recommended; the guide then appears on each person's own Help page. B) Keep the roles as they are; the guides are printed and read on paper only, and are not published (publishing them would hold the adoption gate, since nobody in those roles could acknowledge them). C) Decide per role.
+- **Found while writing (not fixed, for a later batch):** the Purchase user's Buying → Reorder says "Your role cannot read stock." although the role sets reorder settings; the picker and the driver are refused at the office front door with "This PIN opens the till only…" (their pay and rota pages need an office sign-in).
+## User guides — office (2 Dec 2026)
+- **Done (owner, 2 Dec: "prepare the user guide and operation guide for each requirement and feature"):** five sheets in
+  `docs/sop/`, English and Tamil (Tamil marked "not yet checked by a Tamil reader"): **SOP-15** the accountant and the
+  chartered accountant; **SOP-16** the owner, part 1 (signing in and the seven daily screens, quality gates, old system
+  checks, users and roles, prices, settings, outside and remote access — the store-PC set-up is linked to the owner guide's
+  parts, not repeated); **SOP-17** the owner, part 2 (every shop screen under More); **SOP-18** the owner, part 3 (money,
+  staff, checks, set-up, systems, device screens); **SOP-19** the platform administrator and the security reviewer. Every
+  screen each role may open is covered (accountant 47/47, chartered accountant 5/5, owner 173/173, platform administrator
+  21/21, security reviewer 11/11), with the real on-screen words, checked by opening every screen as each role in a real
+  browser on the office test shop. They are on the Help and procedures library (`scripts/sync-sop-library.mjs`), listed in
+  `docs/sop/README.md` and in the owner guide's Part 30 table.
+- **Decided (reversible):** SOP-15 is proposed to the accountant only and SOP-19 to the owner only — the chartered
+  accountant, the platform administrator and the security reviewer cannot open Help and procedures, and a role given a
+  sheet joins the QG-09 adoption gate, where a role nobody on the staff list holds stays HOLD for good.
+- **Owner, in the store:** 1. Open **Help and procedures** → **For managers → The shop's own sheets** and press
+  **Publish** beside SOP-15 to SOP-19. 2. Sign in as the accountant: **Help and procedures** shows SOP-15; read it and
+  print it. 3. As the owner, SOP-16 to SOP-19 are on your own Help page; print them. 4. On **Training and adoption**,
+  approve the accountant's proposed list (SOP-15) — QG-09 now judges the accountant's role too.
+- **Not done:** the Tamil sheets need a Tamil reader. The chartered accountant, platform administrator and security
+  reviewer cannot read their part on screen (their roles do not open Help) — print SOP-15 Part E and SOP-19 for them.
 ## Opening stock from Bpal's Stock Report (OB-940, D-165, 2 Dec 2026)
 - **Owner (2 Dec 2026, in writing): "opening stock A"** — load the opening stock from Bpal's **Stock Report → Stock Summary → Product Summary** on the day the side-by-side run starts, accepted by two people like the item load.
 - **Done (branch `claude/opening-stock-from-bpal`, no pull request yet):** the Import page reads the Stock Report with the other reports (told apart by its columns), "as at" its To Date, and says "Take this report on the evening the side-by-side run starts, after the last bill." Each line goes in with its item as one line of ONE opening goods receipt (append-only; loading again changes nothing), at the store's location, in the item's unit, value to the paisa (a cost each that is not whole paise is carried exactly as "so much for so many" — OB-46 A — and shown rounded with the difference in words), the MRP on the receipt line; two prices of one item are two lines. The lines' sum is shown against the report's total row. Set aside with reasons (list + "Download what was set aside" + "Download the opening stock lines"): items not in the item reports, left out, tobacco/medicines/gold, zero or negative Qty, unreadable numbers, an Amount with no Qty, a zero Amount. The store manager sees the load's opening stock figures before Accept. English and Tamil for the opening stock part. Export sheet: report D; owner guide Part 22.

@@ -51,8 +51,8 @@ let lang = 'en';
 const t = (k) => (api === null ? k : api.words(lang, k));
 /** A role shown by its name in the reader's language, never its id (OB-699 · G16); the chrome's directory is the fallback. */
 const ROLE_WORDS = {
-  en: { owner: 'Owner', store_manager: 'Store manager', cashier: 'Cashier', accountant: 'Accountant', chartered_accountant: 'Chartered accountant', maker: 'Maker', concessionaire: 'Concessionaire', customer: 'Customer', supplier: 'Supplier', platform_admin: 'Platform administrator', security_reviewer: 'Security reviewer', committee: 'Internal Committee member' },
-  ta: { owner: 'உரிமையாளர்', store_manager: 'கடை மேலாளர்', cashier: 'காசாளர்', accountant: 'கணக்காளர்', chartered_accountant: 'பட்டயக் கணக்காளர்', maker: 'தயாரிப்பாளர்', concessionaire: 'சலுகைதாரர்', customer: 'வாடிக்கையாளர்', supplier: 'விநியோகஸ்தர்', platform_admin: 'தள நிர்வாகி', security_reviewer: 'பாதுகாப்பு ஆய்வாளர்', committee: 'உள் குழு உறுப்பினர்' },
+  en: { owner: 'Owner', store_manager: 'Store manager', cashier: 'Cashier', accountant: 'Accountant', chartered_accountant: 'Chartered accountant', maker: 'Maker', concessionaire: 'Concessionaire', customer: 'Customer', supplier: 'Supplier', platform_admin: 'Platform administrator', security_reviewer: 'Security reviewer', committee: 'Internal Committee member', receiver_qc: 'Receiver / QC', warehouse_user: 'Warehouse user', purchase_user: 'Purchase user', purchase_approver: 'Purchase approver', picker: 'Picker', delivery_driver: 'Delivery driver' },
+  ta: { owner: 'உரிமையாளர்', store_manager: 'கடை மேலாளர்', cashier: 'காசாளர்', accountant: 'கணக்காளர்', chartered_accountant: 'பட்டயக் கணக்காளர்', maker: 'தயாரிப்பாளர்', concessionaire: 'சலுகைதாரர்', customer: 'வாடிக்கையாளர்', supplier: 'விநியோகஸ்தர்', platform_admin: 'தள நிர்வாகி', security_reviewer: 'பாதுகாப்பு ஆய்வாளர்', committee: 'உள் குழு உறுப்பினர்', receiver_qc: 'பொருள் பெறுநர் / தரச் சோதனை', warehouse_user: 'கிடங்குப் பணியாளர்', purchase_user: 'கொள்முதல் பணியாளர்', purchase_approver: 'கொள்முதல் ஒப்புதலாளர்', picker: 'பொருள் எடுப்பவர்', delivery_driver: 'விநியோக ஓட்டுநர்' },
 };
 const roleName = (id) => ROLE_WORDS[lang]?.[id] ?? (window.sreOffice && typeof window.sreOffice.nameOf === 'function' ? window.sreOffice.nameOf('role', id) : id);
 
@@ -79,6 +79,38 @@ const say = (id, out) => { $(id).textContent = api.outcomeWords(lang, out); };
 let view = null; let sheets = null; let drills = null;
 const pick = (en, ta) => (lang === 'ta' && ta ? ta : en);
 
+// D-167: a sheet as a page — headings, numbered steps, tables, bold and code words — built from its blocks as elements with
+// their text only (never innerHTML), so nothing a sheet says can become anything but words. Off the box (no reader) the
+// words stay as they were typed.
+function runsInto(el, runs) {
+  for (const r of runs) { const n = document.createElement(r.code ? 'code' : r.bold ? 'strong' : 'span'); n.textContent = r.text; el.append(n); }
+  return el;
+}
+function sheetPage(words) {
+  const box = document.createElement('div'); box.className = 'words sop-page';
+  if (api === null || typeof api.sheetBlocks !== 'function') { box.classList.add('raw'); box.textContent = words; return box; }
+  for (const b of api.sheetBlocks(words)) {
+    if (b.kind === 'heading') box.append(runsInto(document.createElement(`h${Math.min(6, b.level + 2)}`), b.runs));
+    else if (b.kind === 'paragraph') box.append(runsInto(document.createElement('p'), b.runs));
+    else if (b.kind === 'line') box.append(document.createElement('hr'));
+    else if (b.kind === 'numbered' || b.kind === 'bulleted') {
+      const list = document.createElement(b.kind === 'numbered' ? 'ol' : 'ul');
+      for (const item of b.items) list.append(runsInto(document.createElement('li'), item));
+      box.append(list);
+    } else if (b.kind === 'table') {
+      const wrap = document.createElement('div'); wrap.className = 'sop-page-table';
+      const table = document.createElement('table');
+      const head = document.createElement('tr');
+      for (const c of b.head) head.append(runsInto(document.createElement('th'), c));
+      const thead = document.createElement('thead'); thead.append(head);
+      const tbody = document.createElement('tbody');
+      for (const row of b.rows) { const tr = document.createElement('tr'); for (const c of row) tr.append(runsInto(document.createElement('td'), c)); tbody.append(tr); }
+      table.append(thead, tbody); wrap.append(table); box.append(wrap);
+    }
+  }
+  return box;
+}
+
 function paintMine() {
   const box = $('sops'); box.replaceChildren();
   if (view === null) return;
@@ -89,7 +121,7 @@ function paintMine() {
     const card = document.createElement('article'); card.className = 'sop'; card.dataset.sop = r.sopId; card.dataset.category = r.category;
     card.append(text('strong', `${r.category === 'emergency' ? `⚠ ${t('emergency')}` : t('procedure')} · ${pick(r.title, r.titleTa)} (${t('version')} ${r.version})`));
     const words = pick(r.bodyEn, r.bodyTa);
-    if (words !== null) card.append(text('p', words, 'words'));
+    if (words !== null) card.append(sheetPage(words));
     if (r.saved !== undefined) { const s = text('span', `${r.saved.stateWord}${r.saved.reason ? ` — ${r.saved.reason}` : ''}`, 'meta state'); s.dataset.state = r.saved.state; card.append(s); }
     if (r.upToDate) card.append(text('span', `✓ ${t('upToDate')}`, 'meta done'));
     else if (may.named) {

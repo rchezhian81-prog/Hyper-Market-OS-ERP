@@ -177,3 +177,74 @@ export function createHelpSession(input: {
     },
   };
 }
+
+// ── D-167: a sheet read into plain blocks for the Help page (headings, steps, tables, bold and code words) ──────────────
+/** A run of a block's text: plain, bold or code. The page sets it as text only — never as HTML. */
+export interface SheetRun { readonly text: string; readonly bold?: true; readonly code?: true }
+export type SheetBlock =
+  | { readonly kind: 'heading'; readonly level: number; readonly runs: readonly SheetRun[] }
+  | { readonly kind: 'paragraph'; readonly runs: readonly SheetRun[] }
+  | { readonly kind: 'numbered' | 'bulleted'; readonly items: readonly (readonly SheetRun[])[] }
+  | { readonly kind: 'table'; readonly head: readonly (readonly SheetRun[])[]; readonly rows: readonly (readonly (readonly SheetRun[])[])[] }
+  | { readonly kind: 'line' };
+
+/** `**bold**` and `` `code` `` inside a line, as runs; every other character is text as written. */
+export function sheetRuns(line: string): SheetRun[] {
+  const out: SheetRun[] = [];
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`/g;
+  let at = 0;
+  for (let m = re.exec(line); m !== null; m = re.exec(line)) {
+    if (m.index > at) out.push({ text: line.slice(at, m.index) });
+    out.push(m[1] !== undefined ? { text: m[1], bold: true } : { text: m[2]!, code: true });
+    at = m.index + m[0].length;
+  }
+  if (at < line.length) out.push({ text: line.slice(at) });
+  return out;
+}
+
+const tableCells = (line: string): string[] => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+
+/** A sheet's text → blocks (D-167). Pure; nothing it reads is ever treated as HTML. */
+export function sheetBlocks(text: string): SheetBlock[] {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const blocks: SheetBlock[] = [];
+  let para: string[] = [];
+  let list: { kind: 'numbered' | 'bulleted'; items: string[] } | null = null;
+  let table: string[][] | null = null;
+  const flush = (): void => {
+    if (para.length > 0) { blocks.push({ kind: 'paragraph', runs: sheetRuns(para.join(' ')) }); para = []; }
+    if (list !== null) { const l = list; blocks.push({ kind: l.kind, items: l.items.map(sheetRuns) }); list = null; }
+    if (table !== null) {
+      const [head = [], ...rows] = table;
+      blocks.push({ kind: 'table', head: head.map(sheetRuns), rows: rows.map((r) => r.map(sheetRuns)) });
+      table = null;
+    }
+  };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (line.trim() === '') { flush(); continue; }
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (heading) { flush(); blocks.push({ kind: 'heading', level: heading[1]!.length, runs: sheetRuns(heading[2]!) }); continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flush(); blocks.push({ kind: 'line' }); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (table === null) { flush(); table = []; }
+      if (/^\s*\|(\s*:?-{2,}:?\s*\|)+\s*$/.test(line)) continue; // the row of dashes under a table's header
+      table.push(tableCells(line));
+      continue;
+    }
+    const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+    const bulleted = /^\s*[-*•]\s+(.*)$/.exec(line);
+    const item = numbered ?? bulleted;
+    if (item) {
+      const kind = numbered ? 'numbered' : 'bulleted';
+      if (list === null || list.kind !== kind) { flush(); list = { kind, items: [] }; }
+      list.items.push(item[1]!);
+      continue;
+    }
+    if (list !== null && /^\s+\S/.test(line)) { const l = list; l.items[l.items.length - 1] += ` ${line.trim()}`; continue; } // a step that runs on
+    if (list !== null || table !== null) flush();
+    para.push(line.trim());
+  }
+  flush();
+  return blocks;
+}
