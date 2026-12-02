@@ -19,6 +19,30 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## User guides — front: cashier and store manager (2 Dec 2026)
+- **Owner (2 Dec 2026):** "prepare the user guide and operation guide for each requirement and feature." This part covers the
+  **cashier** and the **store manager**.
+- **Written (English and Tamil, the Tamil marked "not yet checked by a Tamil reader"):** SOP-05 Cashier guide part 1 (sign in,
+  float, selling, payment, hold and recall, queue till); SOP-06 Cashier guide part 2 (refunds, exchange, pickup / cash loan /
+  safe drop / no sale, closing the till, bills, My tasks / My payslip / My self-service / Help, the "More" screens, when
+  something goes wrong); SOP-07 Store manager part 1 (sign in, Today with Receive / Count / Close the day, and the ten daily
+  screens, approving at the till); SOP-08 and SOP-09 Store manager parts 2 and 3 (one short block for every other screen
+  under "More" — 143 screens — and when something goes wrong). Each ends with the requirement IDs it serves. Screens covered:
+  cashier 20 of 20 (+ the till and the queue till), store manager 153 of 153. Every step was checked against the real
+  screens in a browser (till: a whole cashier day; office: every screen of both roles opened).
+- **In the app:** the sheets are in the help library (`scripts/sync-sop-library.mjs`, roles from each "For:" line), on the
+  **Help and procedures** page of the roles they are for once a manager publishes them.
+- **Owner, in the store (after the next update):**
+  1. Sign in as the manager, open **Help and procedures**, and under **The shop's own sheets** press **Publish** beside SOP-05,
+     SOP-06, SOP-07, SOP-08 and SOP-09.
+  2. Make sure every cashier and the manager are on **Staff list and shifts** with their role — a sheet shows to a person only
+     then.
+  3. Open **Help and procedures** as a cashier and as the store manager — the guide is there; print it.
+- **Found while writing (not fixed, reported):** a cashier's daily menu lists My tasks, My payslip, My self-service and Help,
+  but on the store computer a cashier's PIN opens the till only ("Your work is on the till") — so a cashier cannot open those
+  four screens in the shop; and the Help page shows a sheet's text with its Markdown marks (`**`, `#`) instead of formatted.
+- **Not done:** the Tamil sheets need a Tamil reader.
+
 ## The office menu no longer jumps to the top while scrolling (D-159, 1 Dec 2026)
 - **Owner (1 Dec 2026):** "office pages menu, while scrolling down it's automatically coming to the top of the panel."
 - **Cause:** Today (the owner's and manager's home) refreshes itself every 10 s on the store computer (60 s elsewhere) and redraws the menu each time; the redraw brought the current page's link — Today, the first one — back into view, so the list jumped to the top.

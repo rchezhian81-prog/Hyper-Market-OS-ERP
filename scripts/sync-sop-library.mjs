@@ -25,6 +25,11 @@ const ROLES_FROM_FOR_LINE = {
   'SOP-02': ['cashier', 'store_manager'], // "the trained person at the pilot counter, named by the owner"
   'SOP-03': ['owner'], // "the owner, every evening after closing"
   'SOP-04': ['cashier', 'owner'], // "the cashier (steps 1–3) and the owner (steps 4–7)"
+  'SOP-05': ['cashier'], // "every cashier, at the till"
+  'SOP-06': ['cashier', 'store_manager'], // "every cashier, at the till; the manager reads the approval steps"
+  'SOP-07': ['store_manager'], // "the store manager, at the store computer (office screens) and at the tills"
+  'SOP-08': ['store_manager'], // "the store manager, at the store computer (office screens)"
+  'SOP-09': ['store_manager'], // "the store manager, at the store computer (office screens)"
 };
 /** The owner guide's parts that are the owner's own set-up and routine (docs/sop/README.md: "Parts 12–30"), and after. */
 const OWNER_GUIDE_FROM_PART = 12;

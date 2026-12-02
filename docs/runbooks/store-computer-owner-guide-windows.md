@@ -1098,6 +1098,11 @@ checked by a Tamil reader):
 | 2. Mirror keying for the pilot department (OB-248) | `docs\sop\sop-02-mirror-keying.en.md` | `docs\sop\sop-02-mirror-keying.ta.md` |
 | 3. Owner's evening check (OB-254) | `docs\sop\sop-03-owner-evening-check.en.md` | `docs\sop\sop-03-owner-evening-check.ta.md` |
 | 4. When a cashier forgets their PIN | `docs\sop\sop-04-forgotten-pin.en.md` | `docs\sop\sop-04-forgotten-pin.ta.md` |
+| 5. Cashier guide, part 1: signing in, the float and selling | `docs\sop\sop-05-cashier-till.en.md` | `docs\sop\sop-05-cashier-till.ta.md` |
+| 6. Cashier guide, part 2: refunds, cash, closing the till | `docs\sop\sop-06-cashier-refunds-close.en.md` | `docs\sop\sop-06-cashier-refunds-close.ta.md` |
+| 7. Store manager guide, part 1: the daily work | `docs\sop\sop-07-manager-daily.en.md` | `docs\sop\sop-07-manager-daily.ta.md` |
+| 8. Store manager guide, part 2: products, buying, stock, floor, customers, orders | `docs\sop\sop-08-manager-more-shop.en.md` | `docs\sop\sop-08-manager-more-shop.ta.md` |
+| 9. Store manager guide, part 3: accounts, staff, checks, reports, setup, devices | `docs\sop\sop-09-manager-more-office.en.md` | `docs\sop\sop-09-manager-more-office.ta.md` |
 
 **Morning, before opening (you):**
 1. Switch the PC on if it is off, and sign in to **your** account. Docker, this copy and the till start by themselves

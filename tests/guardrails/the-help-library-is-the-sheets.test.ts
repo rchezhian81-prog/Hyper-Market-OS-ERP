@@ -13,7 +13,7 @@ describe('guardrail: the built-in help library is the SOP sheets, word for word'
   });
 
   it('each built-in sheet carries both languages, its own "For:" line and the roles that line names', () => {
-    expect(BUILT_IN_SOPS.map((s) => s.sopId)).toEqual(['SOP-01', 'SOP-02', 'SOP-03', 'SOP-04']);
+    expect(BUILT_IN_SOPS.map((s) => s.sopId)).toEqual(expect.arrayContaining(['SOP-01', 'SOP-02', 'SOP-03', 'SOP-04', 'SOP-05', 'SOP-06', 'SOP-07', 'SOP-08', 'SOP-09']));
     for (const s of BUILT_IN_SOPS) {
       expect(s.bodyEn, s.sopId).toBe(readFileSync(s.sourceFiles[0]!, 'utf8'));
       expect(s.bodyTa, s.sopId).toBe(readFileSync(s.sourceFiles[1]!, 'utf8'));

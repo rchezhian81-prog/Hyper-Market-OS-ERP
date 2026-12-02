@@ -10,6 +10,11 @@ Tamil. Every sheet below exists in both languages, with the same numbered steps
 | SOP-02 | Mirror keying for the pilot department | `sop-02-mirror-keying.en.md` | `sop-02-mirror-keying.ta.md` | OB-248, OB-252, OB-256, OB-258, OB-264, OB-266 |
 | SOP-03 | The owner's evening check (parallel-run day) | `sop-03-owner-evening-check.en.md` | `sop-03-owner-evening-check.ta.md` | OB-254, MG-10, OB-259, OB-256, OB-264, OB-265 |
 | SOP-04 | When a cashier forgets their PIN | `sop-04-forgotten-pin.en.md` | `sop-04-forgotten-pin.ta.md` | hard rule 4, ADR-0020 |
+| SOP-05 | Cashier guide, part 1: signing in, opening the till and selling | `sop-05-cashier-till.en.md` | `sop-05-cashier-till.ta.md` | owner, 2 Dec 2026 (user guide per role) |
+| SOP-06 | Cashier guide, part 2: refunds, cash, closing the till, your own screens, when something goes wrong | `sop-06-cashier-refunds-close.en.md` | `sop-06-cashier-refunds-close.ta.md` | owner, 2 Dec 2026 (user guide per role) |
+| SOP-07 | Store manager guide, part 1: signing in and the daily work | `sop-07-manager-daily.en.md` | `sop-07-manager-daily.ta.md` | owner, 2 Dec 2026 (user guide per role) |
+| SOP-08 | Store manager guide, part 2: the other screens — products, buying, stock, floor, customers, orders | `sop-08-manager-more-shop.en.md` | `sop-08-manager-more-shop.ta.md` | owner, 2 Dec 2026 (user guide per role) |
+| SOP-09 | Store manager guide, part 3: the other screens — fresh food, accounts, staff, checks, reports, setup, devices | `sop-09-manager-more-office.en.md` | `sop-09-manager-more-office.ta.md` | owner, 2 Dec 2026 (user guide per role) |
 
 **Status, 20 Oct 2026:** written, not yet used in the store. **The pilot prints the English sheets (OB-261).** The Tamil
 sheets are kept, each marked at its top "not yet checked by a Tamil reader"; they are read by a Tamil-speaking member of

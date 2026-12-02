@@ -62,7 +62,9 @@ describe.each(backings)('the adoption gate names who is not ready (QG-09) — on
 
     // ── the curriculum: proposed from the sheets; NOT PROVEN until the owner approves ──
     const cur = (await ok(call('GET', '/v1/hr/workforce/curriculum', 'u-mgr'), 'curriculum')).body as { roles: { roleId: string; proposed: { itemId: string }[]; approved: unknown }[] };
-    expect(cur.roles.map((r) => [r.roleId, r.proposed.map((i) => i.itemId).filter((i) => !i.startsWith('owner-guide')), r.approved])).toEqual([
+    // The first four sheets only (the user guides per role, SOP-05 on, join each role's list too — 2 Dec 2026).
+    const FIRST_FOUR = ['SOP-01', 'SOP-02', 'SOP-03', 'SOP-04'];
+    expect(cur.roles.map((r) => [r.roleId, r.proposed.map((i) => i.itemId).filter((i) => FIRST_FOUR.includes(i)), r.approved])).toEqual([
       ['cashier', ['SOP-01', 'SOP-02', 'SOP-04'], null], ['owner', ['SOP-03', 'SOP-04'], null], ['store_manager', ['SOP-01', 'SOP-02'], null],
     ]);
     expect(cur.roles.find((r) => r.roleId === 'owner')!.proposed.some((i) => i.itemId === 'owner-guide-30')).toBe(true);
@@ -80,7 +82,8 @@ describe.each(backings)('the adoption gate names who is not ready (QG-09) — on
     expect((await call('POST', '/v1/hr/workforce/help/built-in/SOP-01/publish', 'u-cash', {})).status).toBe(403);
     for (const id of ['SOP-01', 'SOP-03', 'SOP-04']) await ok(call('POST', `/v1/hr/workforce/help/built-in/${id}/publish`, 'u-mgr', {}), `publish ${id}`);
     const sheets = (await ok(call('GET', '/v1/hr/workforce/help/built-in', 'u-mgr'), 'sheets')).body as { sheets: { sopId: string; state: string }[] };
-    expect(sheets.sheets.map((s) => [s.sopId, s.state])).toEqual([['SOP-01', 'published'], ['SOP-02', 'not_published'], ['SOP-03', 'published'], ['SOP-04', 'published']]);
+    expect(sheets.sheets.filter((s) => FIRST_FOUR.includes(s.sopId)).map((s) => [s.sopId, s.state])).toEqual([['SOP-01', 'published'], ['SOP-02', 'not_published'], ['SOP-03', 'published'], ['SOP-04', 'published']]);
+    expect(sheets.sheets.filter((s) => !FIRST_FOUR.includes(s.sopId)).every((s) => s.state === 'not_published')).toBe(true);
 
     h = harness(h); // ── COLD RESTART ──
     const hold = (await ok(call('GET', '/v1/hr/workforce/adoption-gate', 'u-owner'), 'gate')).body as { verdict: string; roles: { roleId: string; verdict: string; gaps: { employeeId: string; notCompetent: string[]; notAcknowledged: string[] }[] }[]; why: string[]; floorSupport: { complete: boolean } };

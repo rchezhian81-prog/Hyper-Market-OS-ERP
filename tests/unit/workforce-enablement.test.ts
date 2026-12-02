@@ -71,8 +71,13 @@ describe('the role curriculum is proposed from the shop\'s own sheets (OB-320)',
   it('one list per role, from each sheet\'s "For:" line, and the owner guide for the owner', () => {
     const p = proposedCurricula(BUILT_IN_SOPS, OWNER_GUIDE_PARTS);
     expect([...p.keys()]).toEqual(['cashier', 'owner', 'store_manager']);
-    expect(p.get('cashier')!.map((i) => i.source)).toEqual(['SOP-01', 'SOP-02', 'SOP-04']);
+    // The first four sheets, as they always were; the user guides per role (2 Dec 2026, SOP-05 on) are checked by role below.
+    const firstFour = (role: string): string[] => p.get(role)!.map((i) => i.source).filter((x) => ['SOP-01', 'SOP-02', 'SOP-03', 'SOP-04'].includes(x));
+    expect(firstFour('cashier')).toEqual(['SOP-01', 'SOP-02', 'SOP-04']);
     expect(p.get('owner')!.slice(0, 2).map((i) => i.source)).toEqual(['SOP-03', 'SOP-04']);
+    // The cashier's guide (SOP-05, SOP-06) and the store manager's (SOP-06 to SOP-09) are on their own role's list.
+    expect(p.get('cashier')!.map((i) => i.source)).toEqual(expect.arrayContaining(['SOP-05', 'SOP-06']));
+    expect(p.get('store_manager')!.map((i) => i.source)).toEqual(expect.arrayContaining(['SOP-06', 'SOP-07', 'SOP-08', 'SOP-09']));
     expect(p.get('owner')!.filter((i) => i.source.startsWith('owner-guide:')).length).toBe(OWNER_GUIDE_PARTS.length);
     expect(OWNER_GUIDE_PARTS[0]).toEqual({ part: 12, title: 'Give the store system a fixed share of memory (OB-247)' });
   });
