@@ -31,7 +31,7 @@ const STORE = 'S1';
 const LOAD = 'slice-staples-1';
 const FOOD = 'none,India,1 kg,Synthetic Packers Pvt Ltd Chennai,Care desk 1800-000-0000';
 
-const FILES: Record<SliceFile, string> = {
+const FILES: Record<Exclude<SliceFile, 'opening-stock.csv'>, string> = { // OB-940: a slice may carry no opening stock
   'tax-classes.csv': ['hsn_code,effective_from,rate_percent', '1006,2017-07-01,5', '0713,2017-07-01,0'].join('\n'),
   'products.csv': [
     SLICE_TEMPLATES['products.csv'].columns.join(','),

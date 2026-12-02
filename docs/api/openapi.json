@@ -235691,6 +235691,7 @@
                   "type": "string",
                   "enum": [
                     "barcodes.csv",
+                    "opening-stock.csv",
                     "prices.csv",
                     "products.csv",
                     "tax-classes.csv"
@@ -328201,6 +328202,7 @@
             "type": "string",
             "enum": [
               "barcodes.csv",
+              "opening-stock.csv",
               "prices.csv",
               "products.csv",
               "tax-classes.csv"
@@ -328228,6 +328230,7 @@
               "outside_the_department",
               "price_above_mrp",
               "product_rules",
+              "unit_differs",
               "unknown_item",
               "unreadable_line"
             ]

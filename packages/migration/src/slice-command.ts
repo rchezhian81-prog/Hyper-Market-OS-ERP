@@ -25,6 +25,8 @@ import {
   type SliceAcceptance, type SliceDepartment, type SliceFile, type StagedSlice,
 } from './slice-import';
 import type { RegulatedKind } from '../../product/src/product';
+import { minorPerUnitOf, valueAtCost } from '../../contracts/src/quantity';
+import { milliText, rupeesText } from './bpal-stock-report';
 
 /** `slice.json` in the folder — written by the person who sealed the files. */
 export interface SliceManifest {
@@ -105,6 +107,16 @@ export function readSliceManifest(raw: unknown): { readonly manifest?: SliceMani
   return { manifest: raw as unknown as SliceManifest, problems: [] };
 }
 
+/** OB-940: the staged opening stock in words — lines, quantity per unit and value to the paisa, and the day it is true at. */
+export function openingStockWords(staged: Pick<StagedSlice, 'bundle' | 'openingStockAsAt'>): string {
+  const rows = staged.bundle.openingStock;
+  const pcs = rows.filter((r) => minorPerUnitOf(r.uom) === 1).reduce((n, r) => n + r.quantityMinor, 0);
+  const grams = rows.filter((r) => minorPerUnitOf(r.uom) === 1000).reduce((n, r) => n + r.quantityMinor, 0);
+  const value = rows.reduce((n, r) => n + valueAtCost(r.quantityMinor, r.uom, { minor: r.unitCostMinor, ...(r.unitCostPer === undefined ? {} : { per: r.unitCostPer }) }), 0);
+  const qty = [pcs > 0 ? `${pcs} piece(s)` : '', grams > 0 ? `${milliText(grams)} kg` : ''].filter((x) => x !== '').join(' and ');
+  return `${rows.length} line(s), ${qty}, value ${rupeesText(value)} at cost, as at ${staged.openingStockAsAt ?? '?'}`;
+}
+
 export async function runSliceCommand(input: SliceCommandInput): Promise<SliceCommandOutcome> {
   const lines: string[] = [];
   const say = (s: string): void => { lines.push(s); };
@@ -143,8 +155,10 @@ export async function runSliceCommand(input: SliceCommandInput): Promise<SliceCo
     if (!isStr(input.acceptAs) || !isStr(input.statement)) { say('REFUSED — say who is accepting (--as <login>) and what you read (--statement "…").'); return done(2, 'acceptance'); }
     const got = await input.client.request({ method: 'GET', path: `/v1/migration/loads/${encodeURIComponent(m.loadId)}`, userId: input.acceptAs, tenantId: m.tenantId });
     if (got.status !== 200) { say(`REFUSED — cannot read load ${m.loadId} as ${input.acceptAs} (HTTP ${got.status}). Stage it first, or check the role.`); return done(1, 'acceptance'); }
-    const view = got.body as { record: { sliceDigest: string; operator: string; exceptions: unknown[] } };
+    const view = got.body as { record: { sliceDigest: string; operator: string; exceptions: unknown[]; counts?: Record<string, { staged?: number }> } };
     say(`Load ${m.loadId}: staged by ${view.record.operator}, ${view.record.exceptions.length} quarantined row(s), digest ${view.record.sliceDigest}.`);
+    const stockLines = view.record.counts?.['opening-stock.csv']?.staged ?? 0;
+    if (stockLines > 0) say(`It carries the opening stock (OB-940): ${stockLines} line(s) — read its figures before accepting.`);
     const res = await input.client.request({
       method: 'POST', path: `/v1/migration/loads/${encodeURIComponent(m.loadId)}/exception-list/acceptance`, userId: input.acceptAs, tenantId: m.tenantId,
       body: { sliceDigest: view.record.sliceDigest, statement: input.statement }, idempotencyKey: `${m.loadId}-accept-${view.record.sliceDigest}`,
@@ -191,6 +205,8 @@ export async function runSliceCommand(input: SliceCommandInput): Promise<SliceCo
     if (c.rows > 0 || input.files[f] !== undefined) say(`  ${f}: ${c.rows} row(s) read, ${c.staged} staged, ${c.quarantined} quarantined.`);
   }
   say(`Staged: ${staged.bundle.products.length} product(s), ${staged.bundle.taxRates.length} tax rate(s), ${staged.bundle.products.reduce((n, p) => n + p.barcodes.length, 0)} barcode(s). Quarantined: ${staged.exceptions.length} row(s). Digest ${staged.digest}.`);
+  // OB-940: the opening stock is said with its figures every time — the acceptor reads them before accepting (MG-06).
+  if (staged.bundle.openingStock.length > 0) say(`Opening stock (OB-940): ${openingStockWords(staged)}.`);
   // OB-738: said every time, never silent — these load and sell at the till only, and stay listed until filled.
   if (staged.factsToRead.length > 0) say(`Label facts still to read (OB-738): ${staged.factsToRead.length} staged item(s) load and sell at the till only, listed until their facts are read off the pack — not sold online meanwhile.`);
   for (const e of staged.exceptions.slice(0, 50)) say(`  ✗ ${e.file} line ${e.line}${e.sourceKey === '' ? '' : ` (${e.sourceKey})`}: ${e.reason}`);
@@ -254,8 +270,9 @@ export async function runSliceCommand(input: SliceCommandInput): Promise<SliceCo
   const plan = planLoad(staged.bundle, {
     target, tenantId: m.tenantId, demoTenantIds: input.demoTenantIds, operator, targetProductCount: foreign.length,
     extractSealed: true, blockingExceptionsOpen: blocking, loadId: m.loadId, stockLocationId: m.storeId,
-    // A slice carries no opening stock, so no count date applies; the plan's expiry check has nothing to read.
-    receivedOnDate: '1970-01-01', currency: m.currency ?? 'INR',
+    // OB-940: the opening stock is received as at the old ERP's report day (its To Date); a slice with no stock has no count
+    // date, and the plan's expiry check has nothing to read.
+    receivedOnDate: staged.openingStockAsAt ?? '1970-01-01', currency: m.currency ?? 'INR',
   });
   if (!plan.ok) {
     say(`REFUSED (${plan.refusedBecause}) — ${plan.detail}`);
@@ -263,7 +280,9 @@ export async function runSliceCommand(input: SliceCommandInput): Promise<SliceCo
     return done(1, 'plan', { staged, exceptionsCsv, plan });
   }
   const c = plan.counts;
-  say(`Plan: ${c.tax} tax rate(s), ${c.product} product(s), ${c.barcode} barcode(s), ${c.price} price(s). No stock, suppliers or customers — stock arrives by goods receipt.`);
+  say(staged.bundle.openingStock.length === 0
+    ? `Plan: ${c.tax} tax rate(s), ${c.product} product(s), ${c.barcode} barcode(s), ${c.price} price(s). No stock, suppliers or customers — stock arrives by goods receipt.`
+    : `Plan: ${c.tax} tax rate(s), ${c.product} product(s), ${c.barcode} barcode(s), ${c.price} price(s), and the opening stock as ONE opening goods receipt (${staged.bundle.openingStock.length} line(s), as at ${staged.openingStockAsAt}). No suppliers or customers.`);
   const report = await executeLoad(client, plan);
   const failed = report.steps.filter((s) => !s.ok);
   const rec = await client.request({
@@ -271,7 +290,7 @@ export async function runSliceCommand(input: SliceCommandInput): Promise<SliceCo
     body: { sliceDigest: staged.digest, landed: report.landed, failedSteps: failed.length },
   });
   const l = report.landed;
-  say(`Landed: ${l.tax} tax rate(s), ${l.product} product(s), ${l.barcode} barcode(s), ${l.price} price(s).`);
+  say(`Landed: ${l.tax} tax rate(s), ${l.product} product(s), ${l.barcode} barcode(s), ${l.price} price(s)${staged.bundle.openingStock.length === 0 ? '' : `, opening stock ${l.stock === 0 ? 'NOT received' : 'received'}`}.`);
   if (rec.status !== 201 && rec.status !== 200) say(`! The cloud did not keep the "applied" record (HTTP ${rec.status}) — say so to the owner; the load itself is in the ledger.`);
   if (failed.length > 0) {
     say(`${failed.length} step(s) did NOT land — each is a line to work through, then run --apply again (it sends only what is missing):`);

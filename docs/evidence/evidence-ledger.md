@@ -18,7 +18,7 @@ _`node scripts/evidence-ledger.mjs` rewrites it and `--check` (run by CI) refuse
 
 ## Totals
 
-- Evidence test files scanned: 2597. SP-10 sessions: 0 (0 PASS, 0 on real hardware).
+- Evidence test files scanned: 2596. SP-10 sessions: 0 (0 PASS, 0 on real hardware).
 - Requirements with at least one proof of each kind: Unit 100 · Integration (in-process) 104 · Real PostgreSQL 104 · Browser (stub cloud) 104 · Browser (connected) 102 · Device 0 · Staff UAT 0.
 - Labels: E2E_VERIFIED 104.
 - Labels that do NOT hold: none.
@@ -123,8 +123,8 @@ _`node scripts/evidence-ledger.mjs` rewrites it and `--check` (run by CI) refuse
 | MG-02 | E2E_VERIFIED | 7 | 5 | 3 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-03 | E2E_VERIFIED | 5 | 2 | 1 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-04 | E2E_VERIFIED | 13 | 8 | 3 | 2 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
-| MG-05 | E2E_VERIFIED | 10 | 9 | 7 | 2 | 2 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
-| MG-06 | E2E_VERIFIED | 19 | 13 | 4 | 2 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
+| MG-05 | E2E_VERIFIED | 10 | 10 | 7 | 2 | 2 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
+| MG-06 | E2E_VERIFIED | 19 | 14 | 4 | 2 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-07 | E2E_VERIFIED | 4 | 6 | 4 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-08 | E2E_VERIFIED | 4 | 6 | 6 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-09 | E2E_VERIFIED | 7 | 5 | 4 | 2 | 2 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
