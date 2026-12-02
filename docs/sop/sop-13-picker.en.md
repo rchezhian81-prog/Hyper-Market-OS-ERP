@@ -63,6 +63,13 @@ The top says **My wave** and **0 of 3 done** (how many lines are finished). Each
 
 If it says **The crate cannot be packed yet** and how many lines are still to do, finish those lines first.
 
+## Help and procedures (owner's decision OB-941)
+
+Your role may read **Help and procedures** — this sheet, in English and Tamil, and the emergency contacts — and press
+**I have read this** to acknowledge it. It is an office screen: on the store computer your PIN still opens the till only
+(**Your work is on the till**), so until the owner decides otherwise the manager prints this sheet for you, or shows it
+to you on the office screen.
+
 ## When something goes wrong
 
 | The screen says | What to do |

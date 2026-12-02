@@ -97,8 +97,9 @@ cashier.**).
 ## Your own screens (My tasks, My payslip, My self-service, Help and procedures)
 
 These four screens are in your menu under **Your daily work**. They are office screens, not till screens. **On the store
-computer your PIN opens the till only:** if you sign in at the office front door it says **Your work is on the till**.
-They open where the owner has given you a head-office sign-in of your own. Ask the manager.
+computer, sign in at the office front door with your own staff ID and PIN:** **My tasks** opens, and your menu shows only
+these four screens and the till (owner's decision OB-942). Any other office screen says you may not open it. You see only
+your own tasks and your own payslip.
 
 1. **My tasks:** the jobs the manager gave you, with their steps. Only you can complete them, in your own sign-in, with
    every step ticked and the evidence the task asks for (for example a photo). **Shelf labels to change — mine:** a price
