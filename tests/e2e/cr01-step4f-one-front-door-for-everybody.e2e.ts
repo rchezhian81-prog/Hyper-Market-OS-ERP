@@ -4,13 +4,15 @@ import { execFileSync } from 'node:child_process';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { auditPage } from './lib/a11y-audit';
 import { PEOPLE, startOfficeBox, type OfficeBox } from '../support/office-box';
+import { ROLE_CATALOGUE } from '../../services/api/src/roles';
 
 /**
  * CR-01 step 4f · OB-795 "A for login" (owner, in writing) — the store PC's ONE front door, in real Chromium on a real store
  * box: `/` and `/office/` ask "Sign in — SRE Hyper Market" (English and Tamil) for a staff ID and PIN; the owner lands on
- * Today, the accountant on the first screen of their own daily work, a cashier is told "Your work is on the till" (and is
- * never signed in to the office); opening the front door again while signed in asks again — the last person is signed out
- * first; `/manager/` keeps its own PIN gate, as before.
+ * Today, the accountant on the first screen of their own daily work, a cashier on My tasks (OB-942, owner, 2 Dec 2026: their
+ * own four screens and nothing else), a till-only PIN (a picker) is told "Your work is on the till" (and is never signed in
+ * to the office); opening the front door again while signed in asks again — the last person is signed out first;
+ * `/manager/` keeps its own PIN gate, as before.
  */
 
 const CHROMIUM = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? '/opt/pw-browsers/chromium';
@@ -27,8 +29,9 @@ describe.skipIf(!existsSync(CHROMIUM))('CR-01 step 4f: one sign-in front door fo
   afterEach(async () => { for (const stop of stops.splice(0).reverse()) await stop(); });
 
   async function open(): Promise<{ box: OfficeBox; page: Page }> {
-    // The accountant holds the bill-matching word, as the real role does, so their own daily work opens.
-    const box = await startOfficeBox({ rolePermissions: { accountant: ['purchase.invoice.match'] } });
+    // The accountant holds the bill-matching word, as the real role does, so their own daily work opens; the cashier holds
+    // the real cashier role's words (OB-942).
+    const box = await startOfficeBox({ rolePermissions: { accountant: ['purchase.invoice.match'], cashier: ROLE_CATALOGUE.find((r) => r.id === 'cashier')!.permissions } });
     stops.push(() => box.stop());
     const context = await browser.newContext({ viewport: { width: 1366, height: 860 }, serviceWorkers: 'block' });
     stops.push(() => context.close());
@@ -69,10 +72,20 @@ describe.skipIf(!existsSync(CHROMIUM))('CR-01 step 4f: one sign-in front door fo
     expect(new URL(page.url()).pathname).toBe('/supplier-bills/');
   }, 120_000);
 
-  it('a cashier is told the work is on the till, and is never signed in to the office', async () => {
+  it('OB-942: a cashier lands on My tasks — their own four screens — and the manager\'s screen still refuses them', async () => {
     const { box, page } = await open();
     await page.goto(`${box.base}/office/`, { waitUntil: 'load' });
     await signIn(page, PEOPLE.cashier);
+    expect(new URL(page.url()).pathname).toMatch(/^\/my-tasks\/?$/);
+    const refused = await page.goto(`${box.base}/manager/`, { waitUntil: 'load' });
+    expect(refused?.status()).toBe(403);
+    expect(await page.locator('#office-heading [lang="en"]').innerText()).toBe('Cashier Person may not open this screen');
+  }, 120_000);
+
+  it('a till-only PIN (a picker) is told the work is on the till, and is never signed in to the office', async () => {
+    const { box, page } = await open();
+    await page.goto(`${box.base}/office/`, { waitUntil: 'load' });
+    await signIn(page, PEOPLE.floor);
     expect(await page.locator('#office-heading [lang="en"]').innerText()).toBe('Your work is on the till');
     expect(await tamil(page, '#office-heading')).toBe('உங்கள் வேலை விற்பனை முனையத்தில்');
     expect(await page.locator('#office-to-till').getAttribute('href')).toBe('/pos/');

@@ -63,7 +63,9 @@ describe('each role the owner named sees its daily jobs first (W1 · D-027: a sh
     for (const r of ['warehouse_user', 'receiver_qc']) expect(daily(r)).toEqual(['Warehouse handheld', 'Goods receipt review', 'Transfers', 'Stock ledger']);
   });
   it('the purchase roles: buying, requisitions, suppliers (bills and goods receipt only where the role holds them)', () => {
-    for (const r of ['purchase_user', 'purchase_approver']) expect(daily(r)).toEqual(['Buying', 'Requisitions and quotes', 'Suppliers']);
+    // OB-943 (owner, 2 Dec 2026): the Purchase user reads stock, so the goods-receipt review (a read) opens for them too.
+    expect(daily('purchase_user')).toEqual(['Buying', 'Requisitions and quotes', 'Suppliers', 'Goods receipt review']);
+    expect(daily('purchase_approver')).toEqual(['Buying', 'Requisitions and quotes', 'Suppliers']);
   });
   it('D-027: no role\'s daily list is longer than DAILY_WORK_MAX (10) — and a person holding every role still gets at most ten', () => {
     expect(DAILY_WORK_MAX).toBeLessThanOrEqual(10);

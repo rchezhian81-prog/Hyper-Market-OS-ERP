@@ -46,7 +46,7 @@ describe.skipIf(!HAVE_BROWSER)('the office screens ask for the person\'s own PIN
     return words;
   };
 
-  it('asks in both languages, refuses a wrong PIN and a cashier, opens for the manager, and signs out', async () => {
+  it('asks in both languages, refuses a wrong PIN and a till-only PIN, opens for the manager, and signs out', async () => {
     const { box, page } = await open();
     await page.goto(`${box.base}/manager/`, { waitUntil: 'load' });
     expect(await page.locator('#office-heading [lang="en"]').innerText()).toBe('Enter your PIN');
@@ -58,7 +58,8 @@ describe.skipIf(!HAVE_BROWSER)('the office screens ask for the person\'s own PIN
     expect(await page.locator('#office-problem [lang="en"]').innerText()).toBe('That staff ID and PIN do not match. Try again.');
     expect(await tamil(page, '#office-problem')).toBe('அந்தப் பணியாளர் எண்ணும் PIN-உம் பொருந்தவில்லை. மீண்டும் முயலுங்கள்.');
 
-    await signIn(page, PEOPLE.cashier);
+    // OB-942: a cashier's own PIN now opens their own four screens; a picker's PIN still opens the till only.
+    await signIn(page, PEOPLE.floor);
     expect(await page.locator('#office-problem [lang="en"]').innerText()).toMatch(/^This PIN opens the till only\./);
     expect(await tamil(page, '#office-problem')).toMatch(/^இந்த PIN விற்பனை முனையத்தை மட்டுமே திறக்கும்\./);
     expect(await auditPage(page)).toEqual([]);

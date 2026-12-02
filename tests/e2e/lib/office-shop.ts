@@ -31,6 +31,8 @@ export interface OfficeShop {
   readonly base: string;
   readonly h: ApiHarness;
   readonly tenantId: string;
+  /** The real store computer (OB-941: a test pulls its work feeds, e.g. the help library, when it needs them). */
+  readonly edge: EdgeProcess;
   /** A browser context signed in as `user`; `/v1` reads go to head office in their own session. */
   asPerson(user: string, device?: BrowserContextOptions): Promise<{ context: BrowserContext; page: Page; errors: string[] }>;
   stop(): Promise<void>;
@@ -118,7 +120,7 @@ export async function startOfficeShop(browser: Browser, options: {
   const base = `http://127.0.0.1:${edge.screens!.port}`;
 
   return {
-    base, h, tenantId: T,
+    base, h, tenantId: T, edge,
     async asPerson(user, device = {}) {
       const context = await browser.newContext({ ...device, serviceWorkers: 'block', extraHTTPHeaders: { 'x-sre-user': user } });
       await context.route('**/v1/**', async (route) => {

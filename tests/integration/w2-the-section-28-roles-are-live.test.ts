@@ -74,8 +74,9 @@ describe('the §28 roles are written from the roadmap and are live', () => {
       lacks(id, ['price.change.propose', 'price.change.approve', 'catalogue.pack.publish', 'delivery.dispatch.manage', 'fulfilment.wave.assign', 'order.lifecycle.manage']);
       expect(byId(id).limitedBy).toEqual(['assigned work']);
     }
-    expect(byId('picker').permissions).toEqual(['identity.self.read', 'payroll.ess.self', HANDHELD_AUTHORITY.picker]);
-    expect(byId('delivery_driver').permissions).toEqual(['identity.self.read', 'payroll.ess.self', HANDHELD_AUTHORITY.driver]);
+    // OB-941 (owner, 2 Dec 2026): Help and procedures — read, and acknowledge for themselves — as the cashier.
+    expect(byId('picker').permissions).toEqual(['identity.self.read', 'payroll.ess.self', 'workforce.help.read', 'workforce.sop.ack.self', HANDHELD_AUTHORITY.picker]);
+    expect(byId('delivery_driver').permissions).toEqual(['identity.self.read', 'payroll.ess.self', 'workforce.help.read', 'workforce.sop.ack.self', HANDHELD_AUTHORITY.driver]);
     lacks('picker', [HANDHELD_AUTHORITY.driver, HANDHELD_AUTHORITY.warehouse]);
     lacks('delivery_driver', [HANDHELD_AUTHORITY.picker, HANDHELD_AUTHORITY.warehouse, 'order.payment.record', 'delivery.settlement.approve']);
     // No role here grants a role, sets a price, pays or closes anything.

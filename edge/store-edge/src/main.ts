@@ -1957,6 +1957,7 @@ export async function startEdge(
     ...(officeGate === null ? {} : {
       officeScreens: {
         check: (token) => officeGate.check(token),
+        checkPerson: (token) => officeGate.checkPerson(token), // OB-942: the hand-over only
         permissionsOf: (userId) => permissionsOf(userId, pack),
         noteRefusedAct: (i) => officeGate.noteRefusedAct(i),
       },

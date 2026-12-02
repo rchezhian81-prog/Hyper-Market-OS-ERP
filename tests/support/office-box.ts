@@ -15,6 +15,8 @@ export const PEOPLE = {
   manager: { userId: 'u-manager', displayName: 'Manager Person', roleId: 'store_manager', pin: '246801' },
   accountant: { userId: 'u-accounts', displayName: 'Accounts Person', roleId: 'accountant', pin: '112233' },
   cashier: { userId: 'u-cashier', displayName: 'Cashier Person', roleId: 'cashier', pin: '998877' },
+  // OB-942: since a cashier's own PIN opens their own four screens, the till-only answer is shown with a picker's PIN.
+  floor: { userId: 'u-floor', displayName: 'Floor Person', roleId: 'picker', pin: '445566' },
 } as const;
 
 /** The roles as the store setup carries them — the permissions the gate and the screens read. */
@@ -23,6 +25,7 @@ const ROLES = [
   { id: 'store_manager', name: 'Store manager', permissions: ['identity.self.read', 'till.dayclose.read', 'migration.cleaning.read', 'pos.sale.sync'] },
   { id: 'accountant', name: 'Accountant', permissions: ['identity.self.read', 'migration.cleaning.read'] },
   { id: 'cashier', name: 'Cashier', permissions: ['identity.self.read', 'pos.sale.sync', 'migration.screen.read'] },
+  { id: 'picker', name: 'Picker', permissions: ['identity.self.read', 'payroll.ess.self', 'fulfilment.pack.record'] },
 ];
 
 /** `base` is the screens' address (the office pages and the till); `lane` the box's lane socket (the till's writes). */

@@ -99,6 +99,12 @@ office**, or **Refused — a person must look at this** (tell the store manager)
 - **My payslip**, **My self-service** — your own pay, rota and attendance.
 - **Floor indents** and **Stock counts** pages are not open to these roles: issue and count on the handheld.
 
+## Help and procedures (owner's decision OB-941)
+
+**Help and procedures** shows the sheets for your role, in English and Tamil, and the emergency contacts. Read a sheet,
+then press **I have read this** — that is your acknowledgement. When a sheet changes you are asked to read it again. A
+sheet shows only for a person who is on **Staff list and shifts** with your role.
+
 ## When something goes wrong
 
 | The screen says | What to do |

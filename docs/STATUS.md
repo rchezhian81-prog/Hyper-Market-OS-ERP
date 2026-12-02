@@ -19,6 +19,18 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Owner's access decisions (OB-941–OB-944, 2 Dec 2026)
+Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisions` (no pull request yet).
+- **OB-941 — Help for six more roles (done):** the Receiver/QC, Warehouse user, Purchase user, Purchase approver, Picker and Delivery driver now hold the cashier's two Help words: read the sheets for their own role and press "I have read this" for themselves only. The security reviewer still cannot. The built-in role list is what head office uses at every start (the shop's two-person changes are applied on top), so **no Users & roles step is needed** — it arrives with the next update.
+- **OB-942 — a cashier's PIN at the store computer (done, D-168):** at the front door a cashier now lands on My tasks and can open only My tasks, My payslip, My self-service and Help. Every other office screen refuses them with the usual words; the menu shows only those; head-office calls are limited to those screens' own (another person's payslip is refused at the store computer); the day close and every other office job still refuse a cashier. **Picker and Delivery driver: not decided — their PIN is still told "Your work is on the till".**
+- **OB-943 — the buyer sees stock on Reorder (done, D-169):** the Purchase user reads stock (read only); every stock movement, count and adjustment is still refused. Their menu also gains Goods receipt review (a read). The Purchase approver is unchanged.
+- **OB-944 — a Bpal stock line with quantity but amount 0 (recorded):** it stays set aside until its cost is typed in Bpal and the report taken again, as built on PR #1005.
+- **Tests:** unit, integration (memory and real PostgreSQL), store-computer integration and browser tests — see docs/traceability.md. Screens in English and Tamil kept with the batch.
+- **Owner, in the store (after the next update):**
+  1. On the store computer open the front door, type a cashier's staff ID and PIN: My tasks opens; press My payslip and Help — both open. Type the address `…/users/` — it says the cashier may not open it.
+  2. Sign in as the receiving person: open Help and procedures, press "I have read this" on a sheet.
+  3. Sign in as the buyer: Buying → Reorder → type the store → "Show the settings and the proposal": the stock column shows numbers, not "Your role cannot read stock."
+- **Owner decision needed:** none. (Open only if you want it: should the Picker/Delivery driver PINs also open their own screens on the store computer, and should the Purchase approver also see stock? Both were left as they were.)
 ## Operations guide and coverage index (2 Dec 2026)
 - **Owner (2 Dec 2026):** "the user guide and operation guide for each requirement and feature." This part: how to RUN the
   system, and an index of which guide covers every screen and requirement. Built on the role guides (branch

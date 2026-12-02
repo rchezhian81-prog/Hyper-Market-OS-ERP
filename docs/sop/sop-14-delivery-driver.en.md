@@ -71,6 +71,13 @@ A route may list **Returns to collect** (an online return to pick up). Collectin
 Delivery driver's job** — the owner has not decided it (it stays with the store manager). Do not record one; tell the
 store manager.
 
+## Help and procedures (owner's decision OB-941)
+
+Your role may read **Help and procedures** — this sheet, in English and Tamil, and the emergency contacts — and press
+**I have read this** to acknowledge it. It is an office screen: on the store computer your PIN still opens the till only
+(**Your work is on the till**), so until the owner decides otherwise the manager prints this sheet for you, or shows it
+to you on the office screen.
+
 ## When something goes wrong
 
 | The screen says | What to do |
