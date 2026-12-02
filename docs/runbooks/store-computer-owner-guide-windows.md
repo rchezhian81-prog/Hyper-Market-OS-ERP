@@ -965,13 +965,18 @@ If the PC is stolen, an encrypted disk cannot be read. BitLocker is part of Wind
 
 The till PC also serves the office screens (the manager's day, the migration screen, the owner's screen). Each of them
 now asks **"Enter your PIN" / "உங்கள் PIN-ஐ உள்ளிடுங்கள்"** before it opens: the person's staff ID and their own till
-PIN. Only you, the store manager and the accountant(s) can open them; **a cashier's PIN opens the till only**. A
-sign-in lasts 30 minutes; the **Sign out** button at the bottom right of every office page ends it at once.
+PIN. You, the store manager, the accountant(s) and the buying, receiving and warehouse staff open the screens their
+role allows. **A cashier's PIN opens the till, and — your decision OB-942 of 2 Dec 2026 — only the cashier's own four
+screens: My tasks, My payslip, My self-service and Help and procedures.** Every other office screen tells a cashier
+"… may not open this screen". A picker's or a driver's PIN still opens the till side only. A sign-in lasts 30 minutes;
+the **Sign out** button on every office page ends it at once.
 
 1. Check it from the cashier's side: in the `Till` account, in Edge, change the word `pos` at the end of the till's
    address to `manager` and press Enter.
    - **When it worked:** the page says **Enter your PIN** in English and Tamil. Type a **cashier's** staff ID and PIN:
-     it says **This PIN opens the till only.** Then open the till favourite again. **Send:** a photo of the refusal.
+     it says **"<cashier's name> may not open this screen"** and offers only the till, My tasks, My payslip, My
+     self-service and Help. Press **My payslip**: it opens, showing only that cashier's own payslip. Press **Sign out**,
+     then open the till favourite again. **Send:** a photo of the refusal page.
 2. In your own account, open the same address and sign in with **your** staff ID and PIN: the manager's screen opens,
    with your name and **Sign out** at the bottom right. Press **Sign out**.
 

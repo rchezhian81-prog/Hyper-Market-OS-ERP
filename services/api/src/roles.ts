@@ -1227,6 +1227,16 @@ const selfService: readonly WaitingPermission[] = [
   { permission: 'payroll.ess.self', why: 'See their own payslip and their own rota — the same as every member of staff.' },
 ];
 
+/**
+ * OB-941 (owner, 2 Dec 2026, in writing — question 1, "A"): the six roles below read Help and procedures and acknowledge a
+ * sheet, with the two words the cashier holds for it (M25-FR-04). The built-in catalogue is what head office enforces at
+ * every start (with the shop's recorded two-person adjustments applied on top), so this is the change itself.
+ */
+const helpAndProcedures: readonly WaitingPermission[] = [
+  { permission: 'workforce.help.read', why: 'Open Help and procedures and read the sheets for their own role — the same as the cashier (OB-941, owner, 2 Dec 2026, in writing).' },
+  { permission: 'workforce.sop.ack.self', why: 'Press "I have read this" on a sheet — for themselves only, never for anybody else (OB-941, owner, 2 Dec 2026, in writing).' },
+];
+
 /** A roadmap §28 role, written in full — what the Users & roles page and the owner read; the catalogue carries its words. */
 export interface Section28Role extends RoleAwaitingOwnerApproval {
   /** The owner's written decision that made the role live. */
@@ -1250,11 +1260,13 @@ export const SECTION_28_ROLES: readonly Section28Role[] = Object.freeze([
     limitedBy: ['suppliers', 'categories'],
     words: [
       ...selfService,
+      ...helpAndProcedures,
       { permission: 'org.branch.read', why: 'See the stores, to say which store an order is for.' },
       { permission: 'catalogue.pack.read', why: 'See the products, to put them on a requisition or a draft order.' },
       { permission: 'supplier.view', why: 'See the supplier list, to choose who to ask.' },
       { permission: 'purchase.commitment.read', why: 'See the requisitions, the quotes side by side, and the orders already placed (read only).' },
       { permission: 'purchase.order.propose', why: 'Raise a requisition, record a supplier\'s quote (RFQ) and draft a purchase order — every draft still needs a Purchase approver; and change the reorder settings (owner, 1 Nov 2026).' },
+      { permission: 'inventory.availability.read', why: 'READ the stock (read only) so Buying → Reorder shows what is on hand and sold beside the reorder settings (OB-943, owner, 2 Dec 2026, in writing). It moves, counts or adjusts no stock: every movement, count and adjustment asks for other words, which this role does not hold.' },
     ],
     withheld: [
       { permission: 'purchase.supplier.manage', why: 'Adding or editing a supplier stays with the store manager (owner, 1 Nov 2026).' },
@@ -1273,6 +1285,7 @@ export const SECTION_28_ROLES: readonly Section28Role[] = Object.freeze([
     limitedBy: ['money limit'],
     words: [
       ...selfService,
+      ...helpAndProcedures,
       { permission: 'org.branch.read', why: 'See the stores an order is for.' },
       { permission: 'catalogue.pack.read', why: 'See the products on an order before approving it.' },
       { permission: 'supplier.view', why: 'See the supplier an order or contract is with.' },
@@ -1295,6 +1308,7 @@ export const SECTION_28_ROLES: readonly Section28Role[] = Object.freeze([
     limitedBy: ['locations'],
     words: [
       ...selfService,
+      ...helpAndProcedures,
       { permission: 'org.branch.read', why: 'See the stores and their receiving places.' },
       { permission: 'catalogue.pack.read', why: 'See the products arriving.' },
       { permission: 'supplier.view', why: 'See who the delivery is from.' },
@@ -1324,6 +1338,7 @@ export const SECTION_28_ROLES: readonly Section28Role[] = Object.freeze([
     limitedBy: ['locations'],
     words: [
       ...selfService,
+      ...helpAndProcedures,
       { permission: 'org.branch.read', why: 'See the stores and their warehouse places.' },
       { permission: 'catalogue.pack.read', why: 'See the products being moved.' },
       { permission: 'inventory.availability.read', why: 'See the bins, the put-away suggestions, the transfers and the count sheets.' },
@@ -1341,6 +1356,7 @@ export const SECTION_28_ROLES: readonly Section28Role[] = Object.freeze([
     limitedBy: ['assigned work'],
     words: [
       ...selfService,
+      ...helpAndProcedures,
       { permission: 'fulfilment.pack.record', why: 'Pick and pack the online orders on the waves handed to them, on the picker handheld: each line picked, short, swapped for the shop\'s approved substitute or failed on quality, at the price the shop set; then the order packed with its temperature and seal evidence. Head office takes it only for a wave assigned to them.' },
     ],
     withheld: [
@@ -1358,6 +1374,7 @@ export const SECTION_28_ROLES: readonly Section28Role[] = Object.freeze([
     limitedBy: ['assigned work'],
     words: [
       ...selfService,
+      ...helpAndProcedures,
       { permission: 'delivery.attempt.record', why: 'Deliver the orders on the route handed to them, on the delivery handheld: each stop departed, at the door, delivered with proof (a photo or the customer\'s signature), partly delivered, or failed with a reason; the cash on delivery taken; the end-of-shift settlement and the cash counted in. Head office takes it only for a route assigned to them.' },
     ],
     withheld: [

@@ -25,7 +25,10 @@ describe('the office gate (OB-259)', () => {
       dataDir: await mkdtemp(join(tmpdir(), 'office-unit-')), capacityBytes: 1_000_000,
       pins: pins({ 'u-m': '111111', 'u-c': '222222' }), officeRolesOf: (u) => roles[u] ?? [], displayNameOf: (u) => u, now: () => new Date(now).toISOString(),
     });
-    expect(await gate.signIn({ staffId: 'u-c', pin: '222222' })).toEqual({ ok: false, refusedBecause: 'not_an_office_role' });
+    // OB-942 (owner, 2 Dec 2026): a cashier's PIN signs in to their own four screens only — never a whole-office sign-in.
+    const cash = await gate.signIn({ staffId: 'u-c', pin: '222222' });
+    expect(cash).toMatchObject({ ok: true, scope: 'own_screens' });
+    if (cash.ok) expect(await gate.check(cash.token)).toEqual({ ok: false, refusedBecause: 'not_an_office_role' });
     expect(await gate.signIn({ staffId: 'u-m', pin: '000000' })).toEqual({ ok: false, refusedBecause: 'wrong_staff_id_or_pin' });
     const ok = await gate.signIn({ staffId: 'u-m', pin: '111111' });
     if (!ok.ok) throw new Error('no sign-in');

@@ -66,7 +66,7 @@ export interface HeadOfficeLinkDeps {
 /** The head-office session a request carries: whose it is and their CURRENT token (never shown to the browser). */
 export interface HeadOfficeSession { readonly userId: string; readonly bearer: string }
 
-export type HeadOfficeCallRefusal = 'head_office_sign_in_needed' | 'office_sign_in_needed' | 'not_the_signed_in_person' | 'not_at_this_store' | 'not_from_this_screen' | 'too_large';
+export type HeadOfficeCallRefusal = 'head_office_sign_in_needed' | 'office_sign_in_needed' | 'not_the_signed_in_person' | 'not_at_this_store' | 'not_from_this_screen' | 'too_large' | 'not_your_own_screen';
 
 /** What a page is told, in head office's own refusal shape (`error.code`, `error.whatHappened`), in both languages. */
 export const HEAD_OFFICE_CALL_WORDS: Readonly<Record<HeadOfficeCallRefusal, { readonly en: string; readonly ta: string }>> = Object.freeze({
@@ -93,6 +93,11 @@ export const HEAD_OFFICE_CALL_WORDS: Readonly<Record<HeadOfficeCallRefusal, { re
   too_large: {
     en: 'That is too large to send to head office from here. Nothing was sent.',
     ta: 'இங்கிருந்து தலைமை அலுவலகத்துக்கு அனுப்ப இது மிகப் பெரியது. எதுவும் அனுப்பப்படவில்லை.',
+  },
+  // OB-942: a cashier's own-PIN sign-in reaches only their own four screens' calls.
+  not_your_own_screen: {
+    en: 'Your sign-in here opens only your own tasks, payslip, self-service and help. Nothing was sent.',
+    ta: 'இங்கு உங்கள் உள்நுழைவு உங்கள் சொந்தப் பணிகள், சம்பளச் சீட்டு, சுய சேவை, உதவி ஆகியவற்றை மட்டுமே திறக்கும். எதுவும் அனுப்பப்படவில்லை.',
   },
 });
 

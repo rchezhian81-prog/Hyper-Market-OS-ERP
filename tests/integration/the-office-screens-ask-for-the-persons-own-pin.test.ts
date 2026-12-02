@@ -55,10 +55,12 @@ describe('the office screens ask for the person\'s own PIN (OB-259)', () => {
     expect(wrongHtml).toContain('பொருந்தவில்லை');
     expect(cookieOf(wrong)).toBe('sre_office=');
 
-    // The cashier's own, correct PIN opens the till only.
+    // OB-942 (owner, 2 Dec 2026, "A"): the cashier's own, correct PIN opens their own four screens only — never this one.
     const cashier = await signIn(box, PEOPLE.cashier);
-    expect(cashier.status).toBe(403);
-    expect(await cashier.text()).toContain('This PIN opens the till only.');
+    expect(cashier.status).toBe(303);
+    const cashierScreen = await fetch(`${box.base}/manager/`, { headers: { cookie: cookieOf(cashier)! } });
+    expect(cashierScreen.status).toBe(403);
+    expect(await cashierScreen.text()).toContain('Cashier Person may not open this screen');
 
     // Another site cannot sign anybody in.
     expect((await signIn(box, PEOPLE.manager, '/manager/', ['http', '://', 'example.invalid'].join(''))).status).toBe(403);
@@ -115,7 +117,7 @@ describe('the office screens ask for the person\'s own PIN (OB-259)', () => {
     expect((await fetch(`${again.base}/manager/`, { headers: { cookie: ended } })).status).toBe(401);
     expect((await fetch(`${again.base}/manager/`)).status).toBe(401);
     expect((await signIn(again, { userId: PEOPLE.owner.userId, pin: '111111' })).status).toBe(401);
-    expect((await signIn(again, PEOPLE.cashier)).status).toBe(403);
+    expect((await signIn(again, PEOPLE.cashier)).status).toBe(303); // OB-942: their own four screens only
     expect((await signIn(again, PEOPLE.owner)).status).toBe(303);
   }, 60_000);
 

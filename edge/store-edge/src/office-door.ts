@@ -110,6 +110,29 @@ export function judgeOfficeItems(items: readonly unknown[], person: string, perm
   return { allowed, refused };
 }
 
+/**
+ * OB-942: what a cashier signed in to their own four screens may hand the box — the Help page's "I have read this"
+ * (`OWN_SCREEN_WORK`), and only for themselves. Everything else is refused by name; head office re-checks the rest.
+ */
+export function judgeOwnScreenItems(items: readonly unknown[], person: string, work: readonly string[]): { readonly allowed: readonly unknown[]; readonly refused: readonly DeviceAck[] } {
+  const allowed: unknown[] = [];
+  const refused: DeviceAck[] = [];
+  for (const raw of items) {
+    const read = readRelayItem(raw);
+    if (!read.ok) { allowed.push(raw); continue; }
+    const { event } = read.item;
+    const payload = event.payload !== null && typeof event.payload === 'object' && !Array.isArray(event.payload) ? event.payload as Record<string, unknown> : {};
+    if (!work.includes(event.type)) {
+      refused.push({ key: read.item.key, status: 'refused', reason: `${person} is signed in to their own screens only; ${event.type} is not work those screens hand over. Nothing was taken.` });
+    } else if (payload['employeeId'] !== person) {
+      refused.push({ key: read.item.key, status: 'refused', reason: `${person} may acknowledge a sheet only for themselves, never for anybody else. Nothing was taken.` });
+    } else {
+      allowed.push(raw);
+    }
+  }
+  return { allowed, refused };
+}
+
 /** The relay's acks and the door's refusals, back in the order the page sent the items. */
 export function inSentOrder(items: readonly unknown[], relayed: readonly DeviceAck[], refused: readonly DeviceAck[]): DeviceAck[] {
   const byKey = new Map<string, DeviceAck>();

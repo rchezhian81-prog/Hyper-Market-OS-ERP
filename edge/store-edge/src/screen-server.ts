@@ -39,7 +39,8 @@ import { directoryPayload } from './screen-directory'; // U2: who and where, fro
 import { ERP_NAVIGATION, permissionsOpening } from '../../../apps/web-erp/src/navigation';
 import {
   SIGN_OUT_BAR, notAllowedPage, officeCookie, officeTokenOf, readSignInForm, safeNext, signInPage, signedInGlobals,
-  type OfficeCheck, type OfficeSignIn,
+  OWN_SCREENS, ownScreenCallAllowed,
+  type OfficeCheck, type OfficeSignIn, type OfficePersonCheck, type OfficeScope,
 } from './office-sign-in';
 import { asPhoneHolder } from './handheld-sign-in';
 import { isHandheldSource } from '../../../packages/sync/src/device-relay';
@@ -430,7 +431,22 @@ export interface OfficeGate {
   signIn(input: { readonly staffId: string; readonly pin: string }): Promise<OfficeSignIn>;
   check(token: string | undefined): Promise<OfficeCheck>;
   signOut(token: string | undefined): Promise<boolean>;
+  /** OB-942: the sign-in and what it opens (the whole office, or a cashier's own four screens). Absent = whole-office only. */
+  checkPerson?(token: string | undefined): Promise<OfficePersonCheck>;
 }
+
+/**
+ * OB-942: the sign-in behind this cookie and what it opens. Only the PAGE gate and the two `/v1` carriers ask this; every
+ * other office door asks `check`, which an own-screens sign-in never passes.
+ */
+async function personBehind(gate: OfficeGate, token: string | undefined): Promise<OfficePersonCheck> {
+  if (gate.checkPerson !== undefined) return gate.checkPerson(token);
+  const c = await gate.check(token);
+  return c.ok ? { ...c, scope: 'office' } : c;
+}
+
+/** OB-942: a screen an own-screens sign-in (a cashier) opens — their own four, and nothing else. */
+const opensForScope = (screen: string, scope: OfficeScope): boolean => scope === 'office' || OWN_SCREENS.includes(screen);
 
 /** A person's name from the store setup, or their id when the setup names them not. */
 function displayNameIn(pack: ScreenInput['pack'], userId: string): string {
@@ -816,8 +832,10 @@ export async function startScreenServer(input: {
     if (write && !sameOrigin(req)) { refuse(403, 'not_from_this_screen'); return; }
     let pinUser: string | null = null;
     if (office !== undefined) {
-      const pin = await office.check(officeTokenOf(req.headers['cookie']));
+      const pin = await personBehind(office, officeTokenOf(req.headers['cookie']));
       if (!pin.ok) { refuse(401, 'office_sign_in_needed'); return; }
+      // OB-942: a cashier's own-PIN sign-in carries only their own four screens' calls.
+      if (pin.scope === 'own_screens' && !ownScreenCallAllowed(req.method ?? 'GET', (req.url ?? '/').split('?')[0] ?? '/')) { refuse(403, 'not_your_own_screen'); return; }
       pinUser = pin.userId;
     }
     const session = await ho.sessionOf(req);
@@ -865,8 +883,10 @@ export async function startScreenServer(input: {
     // In the store: the person signed in by PIN. Through the remote door (OB-840): the person the relay's token named.
     let who: { readonly userId: string; readonly signedInAt: number; readonly remote?: { readonly amr: readonly string[] } };
     if ('check' in gate) {
-      const pin = await gate.check(officeTokenOf(req.headers['cookie']));
+      const pin = await personBehind(gate, officeTokenOf(req.headers['cookie']));
       if (!pin.ok) { refuse(401, 'office_sign_in_needed'); return; }
+      // OB-942: a cashier's own-PIN sign-in carries only their own four screens' calls — refused here, before the API.
+      if (pin.scope === 'own_screens' && !ownScreenCallAllowed(method, (req.url ?? '/').split('?')[0] ?? '/')) { refuse(403, 'not_your_own_screen'); return; }
       who = { userId: pin.userId, signedInAt: Math.floor(Date.parse(pin.expiresAt) / 1000) - OFFICE_SESSION_MINUTES * 60 };
     } else {
       who = { userId: gate.userId, signedInAt: gate.signedInAt, remote: { amr: gate.amr } };
@@ -929,14 +949,15 @@ export async function startScreenServer(input: {
     const name = policies.known ? (policies.value as { branchName?: unknown }).branchName : undefined;
     return typeof name === 'string' && name.trim() !== '' ? name : undefined;
   };
-  const landingFor = (userId: string): string => {
+  const landingFor = (userId: string, scope: OfficeScope = 'office'): string => {
     const pack = input.snapshot().pack;
     const held = permissionsOf(userId, pack);
     const menu = navigationPayload({ screen: 'manager', pack, payload: { userId }, screenOf: screenOfPath });
     for (const group of menu.groups) {
       for (const item of group.items) {
         const screen = screenOfPath(item.path.split('?')[0] ?? item.path);
-        if (screen !== null && !OPEN_SCREENS.includes(screen) && mayOpenScreen(screen, held)) return redirectFor(item.path) ?? item.path;
+        // OB-942: a cashier's own-PIN sign-in lands on the first of their own four screens (My tasks).
+        if (screen !== null && !OPEN_SCREENS.includes(screen) && opensForScope(screen, scope) && mayOpenScreen(screen, held)) return redirectFor(item.path) ?? item.path;
       }
     }
     return '/manager/'; // no screen of theirs: the office home, whose own gate says which screens they may open
@@ -1004,7 +1025,7 @@ export async function startScreenServer(input: {
           page(res, outcome.refusedBecause === 'not_an_office_role' ? 403 : outcome.refusedBecause === 'locked' ? 429 : 401, signInPage({ storeName: storeNameNow(), next, problem: outcome.refusedBecause }), officeCookie(undefined));
           return;
         }
-        const to = next === FRONT_DOOR ? landingFor(outcome.userId) : next;
+        const to = next === FRONT_DOOR ? landingFor(outcome.userId, outcome.scope ?? 'office') : next;
         res.writeHead(303, { location: to, 'set-cookie': officeCookie(outcome.token), 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' });
         res.end();
         return;
@@ -1149,6 +1170,7 @@ export async function startScreenServer(input: {
       // OB-259: on the store PC every screen but the till opens only for a person who typed their own PIN, holds an office
       // role here, and (for a screen in the menu) holds that screen's own permission. Then it runs AS that person.
       let officeUser: { readonly userId: string; readonly displayName: string; readonly expiresAt: string } | null = null;
+      let officeScope: OfficeScope = 'office'; // OB-942: what the PIN sign-in opens (a cashier's own four screens)
       if (remote !== undefined) {
         // OB-840: through the remote door the person is the one the relay signed in — held to the same per-screen rule.
         if (!mayOpenScreen(route.screen, permissionsOf(remote.userId, snap.pack))) {
@@ -1157,17 +1179,21 @@ export async function startScreenServer(input: {
         }
         officeUser = { userId: remote.userId, displayName: displayNameIn(snap.pack, remote.userId), expiresAt: remote.expiresAt };
       } else if (office !== undefined && !OPEN_SCREENS.includes(route.screen)) {
-        const session = await office.check(officeTokenOf(req.headers['cookie']));
-        if (!session.ok) {
-          page(res, 401, signInPage({ storeName: storeNameNow(), next: safeNext(req.url), problem: session.refusedBecause }), session.refusedBecause === 'not_signed_in' ? undefined : officeCookie(undefined));
+        const person = await personBehind(office, officeTokenOf(req.headers['cookie']));
+        if (!person.ok) {
+          page(res, 401, signInPage({ storeName: storeNameNow(), next: safeNext(req.url), problem: person.refusedBecause }), person.refusedBecause === 'not_signed_in' ? undefined : officeCookie(undefined));
           return;
         }
-        if (!mayOpenScreen(route.screen, permissionsOf(session.userId, snap.pack))) { // R10-A · OB-543: any word that opens it
-          const menu = navigationPayload({ screen: route.screen, pack: snap.pack, payload: { userId: session.userId }, screenOf: screenOfPath });
-          page(res, 403, notAllowedPage({ displayName: session.displayName, links: menu.groups.flatMap((g) => g.items.map((i) => ({ path: i.path, label: i.label }))) }));
+        // OB-942: a cashier's own-PIN sign-in opens their own four screens only — any other is refused with the same words,
+        // offering only the screens they may open (their own four, and the till).
+        if (!opensForScope(route.screen, person.scope) || !mayOpenScreen(route.screen, permissionsOf(person.userId, snap.pack))) { // R10-A · OB-543: any word that opens it
+          const menu = navigationPayload({ screen: route.screen, pack: snap.pack, payload: { userId: person.userId }, screenOf: screenOfPath });
+          const offered = menu.groups.flatMap((g) => g.items).filter((i) => { const s = screenOfPath(i.path.split('?')[0] ?? i.path); return person.scope === 'office' || (s !== null && (OPEN_SCREENS.includes(s) || OWN_SCREENS.includes(s))); });
+          page(res, 403, notAllowedPage({ displayName: person.displayName, links: offered.map((i) => ({ path: i.path, label: i.label })) }));
           return;
         }
-        officeUser = session;
+        officeUser = { userId: person.userId, displayName: person.displayName, expiresAt: person.expiresAt };
+        officeScope = person.scope;
       }
       // OB-388 · ADR-0029: an office page head office answers opens only for a person signed in to head office on this PC
       // with their own login and second step — the SAME person as the office PIN sign-in, when that is on. With nobody
@@ -1256,9 +1282,11 @@ export async function startScreenServer(input: {
         ? withPublicPrefix(navigationPayload({ screen: route.screen, pack: snap.pack, payload: payload ?? (signedIn === null ? null : { userId: signedIn }), screenOf: screenOfPath }), forwardedPrefix(req.headers['x-forwarded-prefix']))
         : undefined;
       // OB-840: through the remote door the menu offers only what the door lets through (Today, the reports, the approvals).
-      const navigation = drawn === undefined || remote === undefined ? drawn : {
+      // OB-942: a cashier's own-PIN sign-in is offered only their own four screens (and the till) — never a screen that refuses.
+      const onlyScreens: readonly string[] | null = remote !== undefined ? REMOTE_SCREENS : officeScope === 'own_screens' ? [...OPEN_SCREENS, ...OWN_SCREENS] : null;
+      const navigation = drawn === undefined || onlyScreens === null ? drawn : {
         ...drawn,
-        groups: drawn.groups.map((g) => ({ ...g, items: g.items.filter((i) => { const sc = screenOfPath(i.path.split('?')[0] ?? i.path); return sc !== null && (REMOTE_SCREENS as readonly string[]).includes(sc); }) })).filter((g) => g.items.length > 0),
+        groups: drawn.groups.map((g) => ({ ...g, items: g.items.filter((i) => { const sc = screenOfPath(i.path.split('?')[0] ?? i.path); return sc !== null && onlyScreens.includes(sc); }) })).filter((g) => g.items.length > 0),
       };
       const served = injectPayload(
         body.toString('utf8'), GLOBAL_FOR[route.screen], payload,

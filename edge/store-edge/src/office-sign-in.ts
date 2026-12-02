@@ -11,8 +11,9 @@
 //     (`TillOperators.verifyPerson` — the same verifiers, the same five-wrong-PINs lock, the same refusals log);
 //   • the person must hold an OFFICE role at this store in the store setup the box holds (owner, store manager,
 //     accountant, chartered accountant — and, OB-406, the security reviewer). A cashier's PIN opens the till and nothing
-//     else (OB-259: "a cashier can then use only the till"); a role that is not on this list is refused, never guessed into
-//     an office;
+//     else (OB-259: "a cashier can then use only the till") — except, since OB-942 (owner, 2 Dec 2026, "A"), the cashier's
+//     own four screens (My tasks, My payslip, My self-service, Help) and nothing more; a role that is not on either list
+//     is refused, never guessed into an office;
 //   • a sign-in lasts 30 minutes from the moment the PIN was typed, or until Sign out; the box keeps only the HASH of
 //     the session's random token, in an fsync'd log folded at start, so a restart neither signs anybody out early nor
 //     lets an ended session back in. Neither a PIN nor a token is ever written;
@@ -49,6 +50,41 @@ export const OFFICE_ROLE_IDS: readonly string[] = Object.freeze([
   'owner', 'store_manager', 'accountant', 'chartered_accountant', 'security_reviewer',
   'purchase_user', 'purchase_approver', 'receiver_qc', 'warehouse_user',
 ]);
+/**
+ * OB-942 (owner, 2 Dec 2026, in writing — question 2, "A"): a cashier's OWN PIN opens, at the store computer's front door,
+ * the four screens of the cashier's daily menu that are about themselves — My tasks, My payslip, My self-service and Help
+ * and procedures — and nothing else. Every other office screen, every office job on the till's socket and every other
+ * head-office call stays refused to such a sign-in exactly as before (D-168). The Picker and the Delivery driver were NOT
+ * decided: they stay as they were (their PIN opens no office screen).
+ */
+export const OWN_SCREENS_ROLE_IDS: readonly string[] = Object.freeze(['cashier']);
+/** OB-942: the only screens an own-screens sign-in opens (screen names, as the box serves them). */
+export const OWN_SCREENS: readonly string[] = Object.freeze(['my-tasks', 'my-payslip', 'ess', 'help']);
+/**
+ * OB-942: the only head-office calls an own-screens sign-in may make through this box — the four screens' own reads and
+ * writes, each of which head office answers for the signed-in person alone (their own tasks, payslip, rota and
+ * procedures). Anything else is refused here before it leaves the box, whatever the person's role would allow.
+ */
+export const OWN_SCREEN_CALLS: readonly { readonly method: 'GET' | 'POST'; readonly path: RegExp }[] = Object.freeze([
+  { method: 'GET', path: /^\/v1\/identity\/me$/ },
+  { method: 'GET', path: /^\/v1\/hr\/workforce\/my-tasks$/ },
+  { method: 'POST', path: /^\/v1\/hr\/workforce\/assigned-tasks\/[^/]+\/complete$/ },
+  { method: 'GET', path: /^\/v1\/hr\/payroll\/my-payslip$/ },
+  { method: 'GET', path: /^\/v1\/hr\/workforce\/my-roster$/ },
+  { method: 'GET', path: /^\/v1\/hr\/workforce\/help$/ },
+  { method: 'POST', path: /^\/v1\/hr\/workforce\/sops\/[^/]+\/acknowledge$/ },
+]);
+/** OB-942: may an own-screens sign-in make this head-office call? */
+export function ownScreenCallAllowed(method: string, pathname: string): boolean {
+  const m = method.toUpperCase() === 'HEAD' ? 'GET' : method.toUpperCase();
+  return OWN_SCREEN_CALLS.some((c) => c.method === m && c.path.test(pathname));
+}
+/** OB-942: the only work an own-screens sign-in hands the box (the Help page's "I have read this"), for themselves only. */
+export const OWN_SCREEN_WORK: readonly string[] = Object.freeze(['SopAcknowledged']);
+
+/** What an office sign-in opens: every office screen its permissions allow, or (OB-942) the person's own four screens. */
+export type OfficeScope = 'office' | 'own_screens';
+
 /** Every person holds this; the PIN check needs a permission to ask for, and the office rule is the role list above. */
 const ANY_PERSON = 'identity.self.read';
 
@@ -74,11 +110,16 @@ export const OFFICE_WORDS: Readonly<Record<OfficeRefusal, { readonly en: string;
 });
 
 export type OfficeSignIn =
-  | { readonly ok: true; readonly token: string; readonly userId: string; readonly displayName: string; readonly expiresAt: string }
+  | { readonly ok: true; readonly token: string; readonly userId: string; readonly displayName: string; readonly expiresAt: string; readonly scope: OfficeScope }
   | { readonly ok: false; readonly refusedBecause: OfficeRefusal };
 
 export type OfficeCheck =
   | { readonly ok: true; readonly userId: string; readonly displayName: string; readonly expiresAt: string }
+  | { readonly ok: false; readonly refusedBecause: OfficeRefusal };
+
+/** OB-942: a sign-in checked with what it opens — the whole office, or only the person's own four screens. */
+export type OfficePersonCheck =
+  | { readonly ok: true; readonly userId: string; readonly displayName: string; readonly expiresAt: string; readonly scope: OfficeScope }
   | { readonly ok: false; readonly refusedBecause: OfficeRefusal };
 
 /**
@@ -112,7 +153,8 @@ export const OFFICE_ACT_WORDS: Readonly<Record<OfficeActRefusal, { readonly en: 
 });
 
 type LogRecord =
-  | { readonly kind: 'office_signed_in'; readonly at: string; readonly userId: string; readonly tokenHash: string; readonly expiresAt: string }
+  // OB-942: `scope` is written only for an own-screens sign-in; a record without it is a whole-office one (as every earlier record is).
+  | { readonly kind: 'office_signed_in'; readonly at: string; readonly userId: string; readonly tokenHash: string; readonly expiresAt: string; readonly scope?: 'own_screens' }
   | { readonly kind: 'office_signed_out'; readonly at: string; readonly userId: string; readonly tokenHash: string; readonly why: 'sign_out' | 'no_longer_office' }
   | { readonly kind: 'office_refused'; readonly at: string; readonly staffId: string; readonly reason: OfficeRefusal }
   | { readonly kind: 'office_act_refused'; readonly at: string; readonly route: string; readonly userId: string; readonly reason: OfficeActRefusal };
@@ -129,7 +171,7 @@ function refusalOf(reason: string): OfficeRefusal {
   return 'not_an_office_role';
 }
 
-interface Session { readonly tokenHash: string; readonly userId: string; readonly at: string; readonly expiresAt: string }
+interface Session { readonly tokenHash: string; readonly userId: string; readonly at: string; readonly expiresAt: string; readonly scope: OfficeScope }
 
 export class OfficeSessions {
   private readonly sessions = new Map<string, Session>();
@@ -175,7 +217,7 @@ export class OfficeSessions {
   }
 
   private fold(r: LogRecord): void {
-    if (r.kind === 'office_signed_in') this.sessions.set(r.tokenHash, { tokenHash: r.tokenHash, userId: r.userId, at: r.at, expiresAt: r.expiresAt });
+    if (r.kind === 'office_signed_in') this.sessions.set(r.tokenHash, { tokenHash: r.tokenHash, userId: r.userId, at: r.at, expiresAt: r.expiresAt, scope: r.scope === 'own_screens' ? 'own_screens' : 'office' });
     else if (r.kind === 'office_signed_out') this.sessions.delete(r.tokenHash);
   }
 
@@ -188,6 +230,11 @@ export class OfficeSessions {
     const roles = this.deps.officeRolesOf(userId);
     if (roles === null) return null;
     return roles.some((r) => OFFICE_ROLE_IDS.includes(r));
+  }
+
+  /** OB-942: does this person hold a role whose own PIN opens their own four screens (a cashier)? */
+  private holdsOwnScreensRole(userId: string): boolean {
+    return (this.deps.officeRolesOf(userId) ?? []).some((r) => OWN_SCREENS_ROLE_IDS.includes(r));
   }
 
   /** The person's staff ID and their own PIN, checked by the till's register, then their office role. */
@@ -207,25 +254,43 @@ export class OfficeSessions {
     }
     const office = this.holdsOfficeRole(verified.userId);
     if (office === null) return refuse('no_people_register');
-    if (!office) return refuse('not_an_office_role');
+    // OB-942: a cashier's own PIN signs in to their own four screens only; any other role that is not an office one is refused.
+    const scope: OfficeScope | null = office ? 'office' : this.holdsOwnScreensRole(verified.userId) ? 'own_screens' : null;
+    if (scope === null) return refuse('not_an_office_role');
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.parse(at) + OFFICE_SESSION_MINUTES * 60_000).toISOString();
-    await this.record({ kind: 'office_signed_in', at, userId: verified.userId, tokenHash: sha256(token), expiresAt });
-    return { ok: true, token, userId: verified.userId, displayName: verified.displayName, expiresAt };
+    await this.record({ kind: 'office_signed_in', at, userId: verified.userId, tokenHash: sha256(token), expiresAt, ...(scope === 'own_screens' ? { scope } : {}) });
+    return { ok: true, token, userId: verified.userId, displayName: verified.displayName, expiresAt, scope };
   }
 
-  /** Is this cookie a live office sign-in, for a person who STILL holds an office role here? Checked on every page. */
+  /**
+   * Is this cookie a live WHOLE-OFFICE sign-in, for a person who STILL holds an office role here? Checked on every office
+   * job and page. An own-screens sign-in (OB-942, a cashier) is NOT one: it reads as `not_an_office_role`, exactly as a
+   * cashier's PIN did before, so every door that asks this stays shut to it.
+   */
   async check(token: string | undefined): Promise<OfficeCheck> {
+    const person = await this.checkPerson(token);
+    if (!person.ok) return person;
+    if (person.scope !== 'office') return { ok: false, refusedBecause: 'not_an_office_role' };
+    return { ok: true, userId: person.userId, displayName: person.displayName, expiresAt: person.expiresAt };
+  }
+
+  /**
+   * OB-942: is this cookie a live sign-in, and what does it open? A whole-office sign-in ends when the person no longer
+   * holds an office role; an own-screens one ends when they no longer hold a role whose PIN opens their own screens.
+   */
+  async checkPerson(token: string | undefined): Promise<OfficePersonCheck> {
     if (token === undefined || token === '') return { ok: false, refusedBecause: 'not_signed_in' };
     const hash = sha256(token);
     const session = [...this.sessions.values()].find((s) => timingSafeEqual(Buffer.from(s.tokenHash), Buffer.from(hash)));
     if (session === undefined) return { ok: false, refusedBecause: 'not_signed_in' };
     if (Date.parse(session.expiresAt) <= Date.parse(this.deps.now())) return { ok: false, refusedBecause: 'session_ended' };
-    if (this.holdsOfficeRole(session.userId) !== true) {
+    const still = session.scope === 'office' ? this.holdsOfficeRole(session.userId) === true : this.holdsOwnScreensRole(session.userId);
+    if (!still) {
       await this.record({ kind: 'office_signed_out', at: this.deps.now(), userId: session.userId, tokenHash: session.tokenHash, why: 'no_longer_office' });
       return { ok: false, refusedBecause: 'not_an_office_role' };
     }
-    return { ok: true, userId: session.userId, displayName: this.deps.displayNameOf(session.userId), expiresAt: session.expiresAt };
+    return { ok: true, userId: session.userId, displayName: this.deps.displayNameOf(session.userId), expiresAt: session.expiresAt, scope: session.scope };
   }
 
   /** End an office sign-in. An unknown token is simply not signed in. */

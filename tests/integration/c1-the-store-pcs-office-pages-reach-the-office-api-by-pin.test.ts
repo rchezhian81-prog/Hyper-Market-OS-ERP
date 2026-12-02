@@ -15,7 +15,7 @@ import type { HttpRequest } from '../../services/kernel/src/index';
  * this, every office page's `/v1` call was dropped, so no item, price, buying, approval or report page worked on the PC.
  *   • the store manager, signed in by his own PIN, READS an item and SENDS a change for the owner's approval through the
  *     office page's own call — the API records it as his, with his own permissions;
- *   • the cashier's PIN does not open the office; nobody signed in, or a write from another site, is refused at the box;
+ *   • the cashier's PIN opens only their own four screens (OB-942); nobody signed in, or a write from another site, is refused at the box;
  *   • a route that needs a second step (MFA) still refuses a PIN sign-in — privilege changes keep their own path;
  *   • a box with no privilege-seal key, or an office API that is down, fails as a lost link (P-08), never a made-up answer.
  * Synthetic data only.
@@ -152,9 +152,11 @@ describe('the store PC\'s office pages reach the office API as the person signed
     const mgr = await signIn(url, 'u-mgr');
     const crossSite = await call(url, 'POST', '/v1/catalogue/changes', mgr.cookie, { change: 'product' }, 'cross-site');
     expect(crossSite.status).toBe(403);
+    // OB-942 (owner, 2 Dec 2026, "A"): the cashier's PIN opens their own four screens only — a product read is refused here.
     const cash = await signIn(url, 'u-cash');
-    expect(cash.cookie ?? 'sre_office=').toMatch(/=$/); // no office session for a till-only PIN
-    expect((await call(url, 'GET', '/v1/catalogue/products/SALT', cash.cookie)).status).toBe(401);
+    const refused = await call(url, 'GET', '/v1/catalogue/products/SALT', cash.cookie);
+    expect(refused.status).toBe(403);
+    expect(((await refused.json()) as { error: { code: string } }).error.code).toBe('not_your_own_screen');
     expect(api.tokens).toHaveLength(0); // none of these reached the API
   });
 

@@ -67,7 +67,7 @@ import {
   type BoxItemStatus, type RelayReply,
 } from '../../../packages/sync/src/device-relay';
 import { HANDHELD_AUTHORITY } from './handheld-sign-in';
-import { OFFICE_SOURCE, officeDoorPerson, officeDoorRefusal, judgeOfficeItems, inSentOrder } from './office-door'; // OB-572
+import { OFFICE_SOURCE, officeDoorPerson, officeDoorRefusal, judgeOfficeItems, judgeOwnScreenItems, inSentOrder } from './office-door'; // OB-572 · OB-942
 import type {
   CashMovementRequest, CashMovementOutcome, ShiftCloseRequest, ShiftCloseOutcome, TillCashStatus, CountedDenomination,
 } from './till-cash';
@@ -87,7 +87,7 @@ import { withoutCardData, type TenderCardDataRemoval } from '../../../packages/t
 import { PAID_ON_OLD_ERP, PAID_ON_OLD_ERP_WORDS, saleTenderRefusal, refundTenderRefusal, paidOnOldErpRoom } from '../../../packages/tender/src/paid-on-old-erp';
 import { oldErpBillRefusal, readOldErpBillNumber } from '../../../packages/tender/src/old-erp-bill-number';
 import type { OldErpBills } from './old-erp-bills';
-import { OFFICE_ACT_WORDS, OFFICE_LANE, officeTokenOf, type OfficeActRefusal, type OfficeCheck } from './office-sign-in';
+import { OFFICE_ACT_WORDS, OFFICE_LANE, OWN_SCREEN_WORK, officeTokenOf, type OfficeActRefusal, type OfficeCheck, type OfficePersonCheck } from './office-sign-in';
 import { realTradingSaleRefusal, REAL_TRADING_AND_MIRROR_BOX_WORDS } from './real-trading';
 import { holdRecalledReturnLines } from './return-recall';
 import type { TaxInvoiceIdentity } from '../../../packages/receipt/src/tax-invoice';
@@ -518,6 +518,11 @@ export const HANDHELD_DOOR = 'handheld';
 /** The office sign-in this socket asks for its office doors (`OfficeSessions`, the very gate the screens ask). */
 export interface LaneOfficePort {
   check(token: string | undefined): Promise<OfficeCheck>;
+  /**
+   * OB-942: the sign-in and what it opens. Asked ONLY at the office screens' hand-over (`/lane/outbox`), so a cashier's
+   * own-PIN sign-in can hand over the Help page's "I have read this" for themselves; every other office door asks `check`.
+   */
+  checkPerson?(token: string | undefined): Promise<OfficePersonCheck>;
   /** The person's permissions in the CURRENT store setup, or null when the box holds no role register. */
   permissionsOf(userId: string): readonly string[] | null;
   /** Keep a refused office job on the office log (who, which door, why). */
@@ -824,7 +829,7 @@ export function startLaneServer(input: {
    * gate on this box, the door behaves as before (`person` absent). A refusal is kept on the office log.
    */
   type OfficeAnswer =
-    | { readonly ok: true; readonly person?: { readonly userId: string; readonly via: string; readonly laneId: string } }
+    | { readonly ok: true; readonly person?: { readonly userId: string; readonly via: string; readonly laneId: string }; readonly ownScreensOnly?: boolean }
     | { readonly ok: false; readonly status: 401 | 403; readonly refusedBecause: OfficeActRefusal };
   const noteOfficeRefusal = async (route: string, userId: string | null, reason: OfficeActRefusal): Promise<void> => {
     try { await input.officeScreens?.noteRefusedAct?.({ route, userId, reason }); } catch { /* the refusal stands either way */ }
@@ -838,6 +843,15 @@ export function startLaneServer(input: {
     };
     // A gate that cannot answer refuses (fails closed) — never a door left open.
     const session = await office.check(officeTokenOf(req.headers.cookie)).catch((): OfficeCheck => ({ ok: false, refusedBecause: 'not_signed_in' }));
+    // OB-942: at the office screens' hand-over only, a cashier's own-PIN sign-in is let through — its items are then held
+    // to the Help page's acknowledgement, for themselves only (`judgeOwnScreenItems`).
+    if (!session.ok && session.refusedBecause === 'not_an_office_role' && route === LANE_DEVICE_OUTBOX_ROUTE && office.checkPerson !== undefined) {
+      const own = await office.checkPerson(officeTokenOf(req.headers.cookie)).catch((): OfficePersonCheck => ({ ok: false, refusedBecause: 'not_signed_in' }));
+      if (own.ok && own.scope === 'own_screens') {
+        const laneId = input.operators?.laneId.trim() ?? '';
+        return { ok: true, person: { userId: own.userId, via: 'office_pin', laneId: laneId === '' ? OFFICE_LANE : laneId }, ownScreensOnly: true };
+      }
+    }
     if (!session.ok) {
       // A till's own sign-in is a person the box knows — but it opens the till only (OB-259): 403, said as such.
       const ops = input.operators;
@@ -1450,7 +1464,13 @@ export function startLaneServer(input: {
             send(res, 403, { acks: [], refusedBecause: 'not_office_work', reason: `The office door takes an office page's work only, not ${batch.source} work. Nothing was taken.` }, cors);
             return;
           }
-          const judged = officePerson === undefined ? undefined : judgeOfficeItems(batch.items, officePerson, input.forwardedPermissionsOf?.(officePerson) ?? null);
+          // OB-942: a cashier's own-PIN sign-in hands over an office page's batch only, each item its own acknowledgement.
+          if (office.ownScreensOnly === true && batch.source !== OFFICE_SOURCE) {
+            send(res, 403, { acks: [], refusedBecause: 'not_office_work', reason: `Your sign-in here opens your own screens only, not ${batch.source} work. Nothing was taken.` }, cors);
+            return;
+          }
+          const judged = office.ownScreensOnly === true && office.person !== undefined ? judgeOwnScreenItems(batch.items, office.person.userId, OWN_SCREEN_WORK)
+            : officePerson === undefined ? undefined : judgeOfficeItems(batch.items, officePerson, input.forwardedPermissionsOf?.(officePerson) ?? null);
           try {
             // OB-259: with the office gate on, the person who signed in to the office screens — never a till's sign-in.
             const verifiedPerson = office.person ?? verifiedPersonOf(req);
