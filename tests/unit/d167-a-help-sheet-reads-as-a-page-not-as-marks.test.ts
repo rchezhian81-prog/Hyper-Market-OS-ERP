@@ -38,7 +38,7 @@ describe('D-167: a help sheet reads as a page', () => {
 
   it('a step that runs on to the next line stays one step; an empty sheet is no blocks', () => {
     const [ol] = sheetBlocks('1. Open the page\n   and press Go.\n2. Wait.');
-    expect((ol as { items: unknown[] }).items).toHaveLength(2);
+    expect((ol as unknown as { items: unknown[] }).items).toHaveLength(2);
     expect(sheetBlocks('')).toEqual([]);
   });
 });
