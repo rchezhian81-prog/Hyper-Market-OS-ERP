@@ -24,7 +24,8 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Cause:** Today (the owner's and manager's home) refreshes itself every 10 s on the store computer (60 s elsewhere) and redraws the menu each time; the redraw brought the current page's link — Today, the first one — back into view, so the list jumped to the top.
 - **Fix:** `apps/web-erp/web/sre-chrome.js` brings the page's link into view on the page's first drawing only; every later redraw keeps the list where the person scrolled it. Test `tests/e2e/d159-the-menu-stays-where-it-was-scrolled.e2e.ts` (browser, the store PC's 1366×768 screen): failed first (10,010 → 46), passes after; opening a page still shows its link (D-068).
 - **Owner, in the store (after the next update):** open Today, open "More", scroll the menu down and wait 30 seconds — it stays where you left it.
-## New OpenSSL security fixes: the server images now take them when built (D-163, 2 Dec 2026)
+## New security fixes: OpenSSL in the server images (D-163) and cross-spawn in the development tools (D-166), 2 Dec 2026
+- **D-166:** a CRITICAL advisory in `cross-spawn` (reached only through the development tool eslint) failed the dependency gate; raised to the fixed 7.1.x by an override — the audit reports no high or critical.
 - **What happened:** the security scan (QG-03 / QG-06) failed every pull request on 2 Dec: two HIGH OpenSSL advisories (CVE-2026-107494, CVE-2026-124709) in the Node base image used for the head-office and store-edge images. Not caused by any change of ours.
 - **Fix:** `infra/docker/api.Dockerfile` and `edge.Dockerfile` run `apk upgrade --no-cache` in the runtime stage, so each image is built with the base system's latest security fixes. Proved by the CI image scan.
 - **Owner, in the store:** nothing. The store PC's own Windows software is not built from these images.
