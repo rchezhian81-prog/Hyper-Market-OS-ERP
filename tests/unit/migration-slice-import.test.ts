@@ -38,8 +38,8 @@ const barcodes = [
 const staged = () => stageSlice({ department: DEPT, files: { 'tax-classes.csv': tax, 'products.csv': products, 'prices.csv': prices, 'barcodes.csv': barcodes } });
 
 describe('the templates', () => {
-  it('there are exactly four — products, barcodes, tax classes and prices — and each downloads as its header line alone', () => {
-    expect([...SLICE_FILES].sort()).toEqual(['barcodes.csv', 'prices.csv', 'products.csv', 'tax-classes.csv']);
+  it('there are exactly five — products, barcodes, tax classes, prices and (OB-940) the opening stock — and each downloads as its header line alone', () => {
+    expect([...SLICE_FILES].sort()).toEqual(['barcodes.csv', 'opening-stock.csv', 'prices.csv', 'products.csv', 'tax-classes.csv']);
     for (const f of SLICE_FILES) {
       expect(sliceTemplateCsv(f)).toBe(`${SLICE_TEMPLATES[f].columns.join(',')}\n`);
       for (const r of SLICE_TEMPLATES[f].required) expect(SLICE_TEMPLATES[f].columns).toContain(r);

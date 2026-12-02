@@ -792,11 +792,31 @@ When the GO is written:
      rest wait. The prepare step says how many are loaded with facts still to read. Then publish the price list
      (Part 24).
    - **Download** any time: all items, the gaps, or the facts still to read, as Excel files.
+   - **The opening stock (OB-940, your decision of 2 Dec 2026, "opening stock A").** On the **evening the side-by-side
+     run starts, after the last bill**, take Bpal's **Stock Report → Stock Summary → Product Summary**, with the **To
+     Date = that day**, press **Export**, choose **Excel** (report D on the export sheet). Choose it **together with** the
+     other reports and press **Read the files**: the page knows it by its columns (Item Id, Qty, Amount, MRP, Selling).
+     - Under the items, **Opening stock** shows the day the stock is true at (the report's To Date), the lines, pieces,
+       kg and value at cost, and whether the lines **add up exactly to the report's total row** — if it says a
+       difference, check the report in Bpal before loading.
+     - Each line goes in **with its item**: when the item is ready, its stock goes into the next load; while the item
+       still has a gap, its stock **waits**. The same item at two prices (two MRPs) is two lines — both load, each with
+       its MRP; stock at an MRP different from the item's price is marked for the buyer to check on the receipt.
+     - **Set aside, with the reason** (never dropped): an item not in the EANCODE/HSN/purchase reports, an item left
+       out of the load, tobacco/medicines/gold, a zero or negative Qty, a number that cannot be read, an Amount with no
+       Qty. They are on the list (**Show: Set aside**) and in **Download what was set aside**.
+     - **Money:** the value ("Amount") is kept **to the paisa**. When one piece's cost does not divide into whole paise
+       (23 for ₹2,021.71 is ₹87.90 and a bit), the page shows ₹87.90 "rounded" and says so; the stock is still booked at
+       exactly ₹2,021.71.
+     - The store manager sees **Opening stock in this load: … line(s) · … pieces · … kg · value ₹… · as at …** on the
+       load before he presses **Accept**. Loading writes ONE opening goods receipt for the store; pressing Load again
+       changes nothing.
+     - **Download the opening stock lines (Excel)** gives every line with its place and reason.
 
    (Without the page, the same rules run as a command: `pnpm run migration:from-bpal`, docs\runbooks\real-data-load.md.)
 
    (Any other old system: on the migration screen ("The figures" → "Templates for the first department") download the
-   four templates and fill them from its export, into one folder, for example `C:\SRE-slice`, with its `slice.json`.)
+   templates (four, and a fifth for the opening stock, OB-940) and fill them from its export, into one folder, for example `C:\SRE-slice`, with its `slice.json`.)
 2. **Seal the exported files** (MG-02). The old ERP's own backup must have been **restored and checked** first; say on
    which day. The person who took the export seals it, in their own name:
    ```

@@ -164,12 +164,12 @@ describe.skipIf(!HAVE_BROWSER)('the migration screen runs a parallel-run day —
       expect(items[1]!.payload).toMatchObject({ businessDate: DAY, enteredBy: 'u-recon', explanations: [{ area: 'payments', wrongSide: 'legacy' }] });
       expect(items[2]!.payload).toMatchObject({ businessDate: DAY, signedBy: 'u-recon' });
 
-      // The witness figures and the four templates are on "The figures" tab — icons beside their words.
+      // The witness figures and the five templates (OB-940 added opening stock) are on "The figures" tab — icons beside their words.
       await page.click('#tab-figures');
       expect(await page.textContent('#witness-summary')).toMatch(/2 \/ 3/);
       expect(await page.textContent('#witness-list')).toMatch(/1,204 lines counted/);
       expect(await page.textContent('#witness-list')).toMatch(/NOT PROVED YET/);
-      expect(await page.locator('#templates-list button').count()).toBe(4);
+      expect(await page.locator('#templates-list button').count()).toBe(5);
       expect(await page.locator('#template-products svg.sre-icon').count()).toBe(1);
       const [download] = await Promise.all([page.waitForEvent('download'), page.click('#template-products')]);
       expect(download.suggestedFilename()).toBe('products.csv');

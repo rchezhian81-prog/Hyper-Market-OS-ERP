@@ -22,15 +22,17 @@
 //
 // Pure and deterministic: no I/O, no clock. The digest uses an injected hasher (the CLI passes SHA-256).
 
-import { cell, moneyToMinor, percentToBps, inferBarcodeKind, list } from './load-csv';
-import { validateBundle, type BarcodeKind, type ExtractBundle, type ExtractProduct, type ExtractTaxRate } from './load';
+import { cell, moneyToMinor, percentToBps, inferBarcodeKind, list, quantityToMinor } from './load-csv';
+import { validateBundle, type BarcodeKind, type ExtractBundle, type ExtractProduct, type ExtractStockRow, type ExtractTaxRate } from './load';
+import { exactCost } from './bpal-stock-report';
 import { validateProduct, CategoryNotFoundError, labelFactsMayFollowInCategory, missingLabelFacts, type Category, type LabelFactKey, type ProductRecord, type RegulatedKind } from '../../product/src/product';
 import { simpleHasher, type Hasher } from './discovery';
 
 // ── The templates ────────────────────────────────────────────────────────────────────────────────────
 
-export type SliceFile = 'products.csv' | 'barcodes.csv' | 'tax-classes.csv' | 'prices.csv';
-export const SLICE_FILES: readonly SliceFile[] = Object.freeze(['tax-classes.csv', 'products.csv', 'prices.csv', 'barcodes.csv']);
+export type SliceFile = 'products.csv' | 'barcodes.csv' | 'tax-classes.csv' | 'prices.csv' | 'opening-stock.csv';
+/** OB-940: `opening-stock.csv` is optional — the opening stock of the slice's own items, from the old ERP's Stock Report. */
+export const SLICE_FILES: readonly SliceFile[] = Object.freeze(['tax-classes.csv', 'products.csv', 'prices.csv', 'barcodes.csv', 'opening-stock.csv']);
 
 export interface SliceTemplate {
   readonly file: SliceFile;
@@ -96,6 +98,21 @@ export const SLICE_TEMPLATES: Readonly<Record<SliceFile, SliceTemplate>> = Objec
       item_code: 'An item code in products.csv. One row per barcode; an item may have several.',
       barcode: 'The code printed on the pack.',
       kind: 'Optional: ean, upc, gtin, internal, case or embedded. Blank means worked out from the code.',
+    },
+  },
+  'opening-stock.csv': {
+    file: 'opening-stock.csv',
+    columns: ['item_code', 'quantity', 'uom', 'value', 'mrp', 'selling_price', 'report_line', 'as_at'],
+    required: ['item_code', 'quantity', 'uom', 'value', 'as_at'],
+    help: {
+      item_code: 'An item code in products.csv. One row per line of the old ERP\'s Stock Report — an item held at two prices has two rows.',
+      quantity: 'The quantity on hand in the item\'s own unit (pieces whole; kg up to three decimals).',
+      uom: 'The item\'s unit, as in products.csv.',
+      value: 'The value at cost in rupees with paise (the report\'s Amount). Kept to the paisa: the cost each is worked out from it, never the other way round.',
+      mrp: 'Optional: the MRP printed on this stock.',
+      selling_price: 'Optional: the selling price the old ERP held this stock at (for the record).',
+      report_line: 'Optional: the line of the old ERP\'s report this row came from.',
+      as_at: 'The day the stock is true at (the report\'s To Date), YYYY-MM-DD — the same on every row.',
     },
   },
 }) as Readonly<Record<SliceFile, SliceTemplate>>;
@@ -184,7 +201,7 @@ export function readSliceFile(file: SliceFile, text: string): ReadSliceFile {
 export type SliceExceptionCode =
   | 'unreadable_line' | 'missing_value' | 'bad_value' | 'duplicate' | 'outside_the_department'
   | 'no_tax_class' | 'no_price' | 'unknown_item' | 'depends_on_a_quarantined_row' | 'price_above_mrp'
-  | 'product_rules' | 'barcode_on_two_items';
+  | 'product_rules' | 'barcode_on_two_items' | 'unit_differs';
 
 /** One quarantined row — the §34.1 reject/quarantine line. Its disposition is always "quarantined": it is not sent. */
 export interface SliceException {
@@ -211,7 +228,8 @@ export interface StagedSlice {
   readonly department?: SliceDepartment;
   /** Every department the slice names — one for a single-department slice. */
   readonly departments: readonly SliceDepartment[];
-  /** The bundle the loader will send — the STAGED rows only. Suppliers, customers and stock are never in a slice. */
+  /** The bundle the loader will send — the STAGED rows only. Suppliers and customers are never in a slice; opening stock only
+   *  for the slice's own items (OB-940). */
   readonly bundle: ExtractBundle;
   /** Every quarantined row, in file order, file by file. Never pruned. */
   readonly exceptions: readonly SliceException[];
@@ -225,6 +243,8 @@ export interface StagedSlice {
    * until filled. Not exceptions (nothing is held back for them); the acceptor reads them beside the exception list.
    */
   readonly factsToRead: readonly { readonly line: number; readonly itemId: string; readonly facts: readonly LabelFactKey[] }[];
+  /** OB-940: the day the staged opening stock is true at (opening-stock.csv's as_at) — absent when no stock is staged. */
+  readonly openingStockAsAt?: string;
 }
 
 const REGULATED: readonly RegulatedKind[] = ['food', 'packed', 'weighed', 'age_restricted', 'drug', 'hazardous'];
@@ -269,6 +289,7 @@ export function stageSlice(input: {
   const counts: Record<SliceFile, { rows: number; staged: number; quarantined: number }> = {
     'tax-classes.csv': { rows: 0, staged: 0, quarantined: 0 }, 'products.csv': { rows: 0, staged: 0, quarantined: 0 },
     'prices.csv': { rows: 0, staged: 0, quarantined: 0 }, 'barcodes.csv': { rows: 0, staged: 0, quarantined: 0 },
+    'opening-stock.csv': { rows: 0, staged: 0, quarantined: 0 },
   };
   const headerProblems: string[] = [];
   const read: Partial<Record<SliceFile, ReadSliceFile>> = {};
@@ -475,10 +496,46 @@ export function stageSlice(input: {
   const products: ExtractProduct[] = [...drafts.entries()]
     .sort((a, b) => a[1].line - b[1].line)
     .map(([id, d]) => ({ ...d.product, barcodes: barcodesFor.get(id) ?? [], ...prices.get(id)! }));
+
+  // ── opening stock (OB-940) — only for a STAGED item, in its own unit, its value kept to the paisa ─────────────────
+  const openingStock: ExtractStockRow[] = [];
+  let asAt: string | undefined;
+  const stockLines = new Set<number>();
+  for (const r of rowsOf('opening-stock.csv')) {
+    if (unreadable('opening-stock.csv', r)) continue;
+    const id = cell(r.row, 'item_code');
+    if (id === undefined) { quarantine('opening-stock.csv', r.line, '', 'missing_value', 'the item code is blank', 'item_code'); continue; }
+    const q = (code: SliceExceptionCode, reason: string, column?: string): void => quarantine('opening-stock.csv', r.line, id, code, reason, column);
+    const day = cell(r.row, 'as_at');
+    if (day === undefined || !isDate(day)) { q(day === undefined ? 'missing_value' : 'bad_value', `the as-at day ${day === undefined ? 'is blank' : `"${day}" is not a real date in YYYY-MM-DD`}`, 'as_at'); continue; }
+    if (asAt !== undefined && day !== asAt) { q('bad_value', `the as-at day ${day} differs from ${asAt} on the rows before — one opening stock is true at one day`, 'as_at'); continue; }
+    const product = drafts.get(id);
+    if (product === undefined) {
+      q(productLine.has(id) ? 'depends_on_a_quarantined_row' : 'unknown_item', productLine.has(id) ? `item ${id} did not stage, so its opening stock is held back with it` : `item ${id} is not in products.csv`, 'item_code');
+      continue;
+    }
+    const uom = cell(r.row, 'uom');
+    if (uom === undefined || uom.toLowerCase() !== product.product.baseUom.toLowerCase()) { q('unit_differs', `the unit "${uom ?? ''}" is not the item's own unit (${product.product.baseUom}) — the stock is counted in the unit the item is sold in`, 'uom'); continue; }
+    const quantityMinor = quantityToMinor(cell(r.row, 'quantity'), uom);
+    if (quantityMinor === undefined || quantityMinor <= 0) { q('bad_value', `the quantity "${cell(r.row, 'quantity') ?? ''}" is not a quantity above zero in ${uom} (pieces whole, kg to the gram)`, 'quantity'); continue; }
+    const value = moneyToMinor(cell(r.row, 'value'));
+    if (value === undefined || value <= 0) { q('bad_value', `the value "${cell(r.row, 'value') ?? ''}" is not an amount in rupees above zero — a cost is never loaded as zero`, 'value'); continue; }
+    const mrpText = cell(r.row, 'mrp');
+    const mrp = mrpText === undefined ? undefined : moneyToMinor(mrpText);
+    if (mrpText !== undefined && (mrp === undefined || mrp <= 0)) { q('bad_value', `the MRP "${mrpText}" is not an amount in rupees above zero`, 'mrp'); continue; }
+    const lineText = cell(r.row, 'report_line');
+    const reportLine = lineText === undefined ? r.line : Number(lineText);
+    if (!Number.isSafeInteger(reportLine) || reportLine <= 0 || stockLines.has(reportLine)) { q(stockLines.has(reportLine) ? 'duplicate' : 'bad_value', stockLines.has(reportLine) ? `report line ${reportLine} is given twice — it would be counted twice` : `report line "${lineText}" is not a line number`, 'report_line'); continue; }
+    stockLines.add(reportLine);
+    // MONEY (OB-940): the value is the report's, to the paisa; the cost is worked out from it — "so much for so many".
+    const cost = exactCost(value, quantityMinor, uom);
+    asAt = day;
+    openingStock.push({ productId: id, quantityMinor, uom, unitCostMinor: cost.minor, ...(cost.per === undefined ? {} : { unitCostPer: cost.per }), ...(mrp === undefined ? {} : { mrpMinor: mrp }), reportLine });
+  }
   // Only the tax classes a staged product uses are sent — and every one the file listed is accounted for.
   const bundle: ExtractBundle = {
     categories: depts.map((d) => ({ categoryId: d.categoryId, name: d.name, parentId: null, ...(d.regulated === undefined ? {} : { regulated: d.regulated }) })),
-    taxRates, products, suppliers: [], customers: [], openingStock: [],
+    taxRates, products, suppliers: [], customers: [], openingStock,
   };
 
   // Belt and braces: the bulk loader's own whole-bundle check must find nothing in what was staged. If it ever does,
@@ -493,6 +550,7 @@ export function stageSlice(input: {
   counts['products.csv'].staged = products.length;
   counts['prices.csv'].staged = products.length;
   counts['barcodes.csv'].staged = products.reduce((n, p) => n + p.barcodes.length, 0);
+  counts['opening-stock.csv'].staged = openingStock.length;
   // A row can only be staged or quarantined. Products are the one file where the count can differ (a later
   // dependent quarantine re-uses the product's own line), so the arithmetic is said, never assumed.
   // A single-department slice's digest is what it always was; a several-department slice binds the whole list.
@@ -502,7 +560,7 @@ export function stageSlice(input: {
     .filter((d) => d.product.labelFactsFollow === true)
     .map((d) => ({ line: d.line, itemId: d.product.productId, facts: missingLabelFacts(d.product) }))
     .filter((f) => f.facts.length > 0);
-  return { ...(input.department === undefined ? {} : { department: input.department }), departments: depts, bundle, exceptions, counts, digest, headerProblems, factsToRead };
+  return { ...(input.department === undefined ? {} : { department: input.department }), departments: depts, bundle, exceptions, counts, digest, headerProblems, factsToRead, ...(asAt === undefined ? {} : { openingStockAsAt: asAt }) };
 }
 
 /** The exception list as a CSV the acceptor reads — one quarantined row per line, with its reason. */

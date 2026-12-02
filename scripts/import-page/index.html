@@ -55,12 +55,17 @@
   .pager { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .lines { font: 13px/1.45 Consolas, monospace; background: #f7f8f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px; max-height: 260px; overflow: auto; white-space: pre-wrap; }
   [hidden] { display: none !important; }
+  /* OB-940: the opening stock from the old system's Stock Report */
+  .stock-line { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; background: #fff; }
+  .stock-line .what { font-weight: 600; overflow-wrap: anywhere; } .stock-line .nums { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .stock-line.set_aside { border-left: 4px solid var(--bad); } .stock-line.waiting { border-left: 4px solid var(--warn); } .stock-line.ready, .stock-line.loaded { border-left: 4px solid var(--ok); }
+  .stock-line .why { font-size: 14px; }
 </style>
 </head>
 <body>
 <header>
   <h1>Import from the old system</h1>
-  <div class="who"><span id="who"></span><button id="signout" class="small" hidden>Sign out</button></div>
+  <div class="who"><button id="lang" class="small" type="button" lang="ta">தமிழ்</button><span id="who"></span><button id="signout" class="small" hidden>Sign out</button></div>
 </header>
 <main>
   <div id="msg" class="msg" hidden role="status" aria-live="polite"></div>
@@ -79,7 +84,7 @@
   <!-- 2. Imports -->
   <section id="start" hidden>
     <h2>Read the old system's reports</h2>
-    <p class="muted">Export the reports from the old system to Excel (.xlsx), for <b>every department</b> — the whole store is loaded (OB-800): the barcode report (EANCODE), the HSN report and the Product wise Detail Report (all its 3-month files for the last 12 months). The printed sheet "Bpal full load — what to export" lists them. Then choose <b>all of them together</b> below — hold Ctrl and click each. The page works out which file is which by itself. They are read on this computer and kept here; nothing is sent to the internet.</p>
+    <p class="muted">Export the reports from the old system to Excel (.xlsx), for <b>every department</b> — the whole store is loaded (OB-800): the barcode report (EANCODE), the HSN report and the Product wise Detail Report (all its 3-month files for the last 12 months) — and, on the evening the side-by-side run starts after the last bill, the <b>Stock Report</b> (Stock Summary → Product Summary) for the opening stock. The printed sheet "Bpal full load — what to export" lists them. Then choose <b>all of them together</b> below — hold Ctrl and click each. The page works out which file is which by itself. They are read on this computer and kept here; nothing is sent to the internet.</p>
     <form id="read-form" class="row">
       <label>The old system's Excel files — all of them, together <input id="f-all" type="file" accept=".xlsx,.xls" multiple required /></label>
       <p class="muted" id="backup-known" hidden></p>
@@ -108,6 +113,22 @@
     <div class="pager"><button id="prev" class="small">Previous</button><span id="page"></span><button id="next" class="small">Next</button></div>
   </section>
 
+  <!-- 3b. Opening stock (OB-940) -->
+  <section id="stock" hidden>
+    <h2 id="stock-title"></h2>
+    <p id="stock-when"></p>
+    <p class="muted" id="stock-take"></p>
+    <div class="tiles" id="stock-tiles"></div>
+    <p id="stock-agree" class="msg"></p>
+    <p class="muted" id="stock-rounded" hidden></p>
+    <div class="row">
+      <label><span id="stock-show-label"></span> <select id="stock-show"></select></label>
+      <button id="dl-stock" class="small" type="button"></button>
+    </div>
+    <div id="stock-lines" class="items"></div>
+    <div class="pager"><button id="stock-prev" class="small" type="button"></button><span id="stock-page"></span><button id="stock-next" class="small" type="button"></button></div>
+  </section>
+
   <!-- 4. Loads -->
   <section id="loads" hidden>
     <h2>Load the ready items</h2>
@@ -134,6 +155,72 @@ const deptName = (it) => (it.department ? (current.departmentNames[it.department
 const SLABS = [0, 0.25, 3, 5, 12, 18, 28, 40];
 let me = null; let current = null; let view = 'gap:any'; let page = 0;
 
+// ── OB-940: the opening stock part, in English and Tamil (one language at a time) ──────────────────────────────────
+let lang = 'en';
+try { if (localStorage.getItem('sre-import-lang') === 'ta') lang = 'ta'; } catch { /* the page works without it */ }
+const inr = (p) => { const neg = p < 0; const a = Math.abs(p); const w = String(Math.floor(a / 100)); const f = String(a % 100).padStart(2, '0'); const l3 = w.slice(-3); const r = w.slice(0, -3); return `${neg ? '-' : ''}₹${r === '' ? l3 : `${r.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${l3}`}.${f}`; };
+const qtyText = (m) => { const w = Math.floor(Math.abs(m) / 1000); const f = String(Math.abs(m) % 1000).padStart(3, '0').replace(/0+$/, ''); return `${m < 0 ? '-' : ''}${w}${f === '' ? '' : `.${f}`}`; };
+const SW = {
+  en: {
+    title: 'Opening stock — from the old system\'s Stock Report', asAt: (d, from) => `The stock is as at ${d} (the report's To Date${from ? `; From Date ${from}` : ''}).`,
+    take: 'Take this report on the evening the side-by-side run starts, after the last bill.',
+    none: 'This import was read without a Stock Report, so it carries no opening stock. To load the opening stock, choose the Stock Report (Stock Summary → Product Summary) together with the other reports and read them again.',
+    tiles: { all: 'Lines in the report', ready: 'Go into the next load', waiting: 'Wait for their item', loaded: 'Loaded', set_aside: 'Set aside' },
+    figs: (f) => [f.pcs ? `${f.pcs} pieces` : '', f.kgGrams ? `${qtyText(f.kgGrams)} kg` : '', f.otherMilli ? `${qtyText(f.otherMilli)} as the report counts` : '', `value ${inr(f.valueMinor)}`].filter(Boolean).join(' · '),
+    agree: (s) => (s.reportTotal && s.reportTotal.amountMinor !== undefined
+      ? (s.agrees ? `The lines add up to ${inr(s.readValueMinor)} — exactly the report's total row.` : `The lines add up to ${inr(s.readValueMinor)}, but the report's total row says ${inr(s.reportTotal.amountMinor)}: a difference of ${inr(Math.abs(s.differenceMinor))}. Check the report in the old system before loading.`)
+      : `The report has no total row to agree with: its lines add up to ${inr(s.readValueMinor)}.`) + (s.unreadAmounts ? ` ${s.unreadAmounts} line(s) whose Amount could not be read are not in that figure.` : ''),
+    rounded: (n) => `${n} line(s): the cost of one does not divide into whole paise, so it is shown rounded — each line's value is kept to the paisa, exactly as the report gives it.`,
+    show: 'Show', shows: { set_aside: 'Set aside', waiting: 'Waiting for their item', ready: 'Going into the next load', loaded: 'Loaded', all: 'All lines' },
+    download: 'Download the opening stock lines (Excel)', prev: 'Previous', next: 'Next', page: (a, b) => `Page ${a} of ${b}`,
+    line: (l) => [`Line ${l.line}`, `item ${l.itemId}`, l.mrpMinor !== undefined ? `MRP ${inr(l.mrpMinor)}` : '', l.sellMinor !== undefined ? `selling ${inr(l.sellMinor)}` : '', l.qtyMilli !== undefined ? `Qty ${qtyText(l.qtyMilli)}${l.uom === 'kg' ? ' kg' : l.uom === 'pcs' ? ' pieces' : ''}` : '', l.amountMinor !== undefined ? `value ${inr(l.amountMinor)}` : '', l.eachMinor !== undefined ? `cost each ${inr(l.eachMinor)}${l.roundingWords ? ' (rounded)' : ''}` : ''].filter(Boolean).join(' · '),
+    status: { ready: 'Goes into the next load', waiting: 'Waits for its item', loaded: 'Loaded', set_aside: 'Set aside' },
+    why: (l) => l.reason,
+    inLoad: (st) => `Opening stock in this load: ${st.lines} line(s) · ${SW.en.figs(st)} at cost · as at ${st.asAt}.${st.roundedLines ? ` ${st.roundedLines} line(s) show the cost of one rounded; the value is kept to the paisa.` : ''}`,
+    lines: (n) => `${n} line(s).`,
+  },
+  ta: {
+    title: 'தொடக்க இருப்பு — பழைய முறையின் இருப்பு அறிக்கையிலிருந்து', asAt: (d, from) => `இது ${d} அன்றைய இருப்பு (அறிக்கையின் To Date${from ? `; From Date ${from}` : ''}).`,
+    take: 'இரண்டு முறைகளும் இணையாக ஓடத் தொடங்கும் நாளின் மாலை, கடைசி பில்லுக்குப் பிறகு இந்த அறிக்கையை எடுக்கவும்.',
+    none: 'இந்த இறக்குமதி இருப்பு அறிக்கை இல்லாமல் படிக்கப்பட்டது; அதனால் இதில் தொடக்க இருப்பு இல்லை. தொடக்க இருப்பை ஏற்ற, இருப்பு அறிக்கையை (Stock Summary → Product Summary) மற்ற அறிக்கைகளுடன் சேர்த்துத் தேர்ந்தெடுத்து மீண்டும் படிக்கவும்.',
+    tiles: { all: 'அறிக்கையின் வரிகள்', ready: 'அடுத்த ஏற்றத்தில் செல்பவை', waiting: 'பொருளுக்காகக் காத்திருப்பவை', loaded: 'ஏற்றப்பட்டவை', set_aside: 'ஒதுக்கி வைக்கப்பட்டவை' },
+    figs: (f) => [f.pcs ? `${f.pcs} துண்டுகள்` : '', f.kgGrams ? `${qtyText(f.kgGrams)} கிலோ` : '', f.otherMilli ? `${qtyText(f.otherMilli)} (அறிக்கையின் அளவு)` : '', `மதிப்பு ${inr(f.valueMinor)}`].filter(Boolean).join(' · '),
+    agree: (s) => (s.reportTotal && s.reportTotal.amountMinor !== undefined
+      ? (s.agrees ? `வரிகளின் கூட்டுத்தொகை ${inr(s.readValueMinor)} — அறிக்கையின் மொத்த வரிக்குச் சரியாகச் சமம்.` : `வரிகளின் கூட்டுத்தொகை ${inr(s.readValueMinor)}, ஆனால் அறிக்கையின் மொத்த வரி ${inr(s.reportTotal.amountMinor)} என்கிறது: வேறுபாடு ${inr(Math.abs(s.differenceMinor))}. ஏற்றுவதற்கு முன் பழைய முறையில் அறிக்கையைச் சரிபார்க்கவும்.`)
+      : `அறிக்கையில் ஒப்பிட மொத்த வரி இல்லை: அதன் வரிகளின் கூட்டுத்தொகை ${inr(s.readValueMinor)}.`) + (s.unreadAmounts ? ` தொகையைப் படிக்க முடியாத ${s.unreadAmounts} வரிகள் அந்தக் கூட்டுத்தொகையில் இல்லை.` : ''),
+    rounded: (n) => `${n} வரிகளில் ஒன்றின் அடக்க விலை முழு காசுகளாகப் பிரியாது; அது சுற்றிக் காட்டப்படுகிறது — ஒவ்வொரு வரியின் மதிப்பும் அறிக்கை சொல்வது போலவே காசு வரை சரியாக வைக்கப்படுகிறது.`,
+    show: 'காட்டு', shows: { set_aside: 'ஒதுக்கி வைக்கப்பட்டவை', waiting: 'பொருளுக்காகக் காத்திருப்பவை', ready: 'அடுத்த ஏற்றத்தில் செல்பவை', loaded: 'ஏற்றப்பட்டவை', all: 'அனைத்து வரிகளும்' },
+    download: 'தொடக்க இருப்பு வரிகளைப் பதிவிறக்கு (Excel)', prev: 'முந்தையது', next: 'அடுத்தது', page: (a, b) => `பக்கம் ${a} / ${b}`,
+    line: (l) => [`வரி ${l.line}`, `பொருள் ${l.itemId}`, l.mrpMinor !== undefined ? `MRP ${inr(l.mrpMinor)}` : '', l.sellMinor !== undefined ? `விற்பனை ${inr(l.sellMinor)}` : '', l.qtyMilli !== undefined ? `அளவு ${qtyText(l.qtyMilli)}${l.uom === 'kg' ? ' கிலோ' : l.uom === 'pcs' ? ' துண்டுகள்' : ''}` : '', l.amountMinor !== undefined ? `மதிப்பு ${inr(l.amountMinor)}` : '', l.eachMinor !== undefined ? `ஒன்றின் அடக்கம் ${inr(l.eachMinor)}${l.roundingWords ? ' (சுற்றியது)' : ''}` : ''].filter(Boolean).join(' · '),
+    status: { ready: 'அடுத்த ஏற்றத்தில் செல்லும்', waiting: 'பொருளுக்காகக் காத்திருக்கிறது', loaded: 'ஏற்றப்பட்டது', set_aside: 'ஒதுக்கி வைக்கப்பட்டது' },
+    why: (l) => ({
+      not_in_the_reports: `பொருள் ${l.itemId} பார்கோடு (EANCODE), HSN அல்லது கொள்முதல் அறிக்கையில் இல்லை; அதனால் அதன் இருப்பு ஏற்றப்படாது.`,
+      left_out_of_the_load: `பொருள் ${l.itemId} ஏற்றத்திலிருந்து விலக்கப்பட்டுள்ளது; அதன் இருப்பு ஏற்றப்படாது (இருப்பை ஏற்ற, பொருளை மீண்டும் சேர்க்கவும்).`,
+      set_up_elsewhere: `பொருள் ${l.itemId} பொருட்கள் பக்கத்தில் அமைக்கப்படுகிறது (புகையிலை, மருந்து, தங்கம் பழைய முறையிலிருந்து ஏற்றப்படுவதில்லை); அதன் இருப்பும் இங்கிருந்து ஏற்றப்படாது.`,
+      part_quantity_in_pieces: `அளவு ${qtyText(l.qtyMilli || 0)} ஒரு பகுதி, ஆனால் பொருள் ${l.itemId} துண்டுகளாக விற்கப்படுகிறது — எடைக்கு விற்கப்பட்டால் "தளர்வாக விற்பனை" (எடை) எனக் குறிக்கவும்; இல்லையெனில் பழைய முறையில் எண்ணிக்கையைத் திருத்தவும்.`,
+      item_waiting: `பொருள் ${l.itemId}-க்காகக் காத்திருக்கிறது: இந்தப் பக்கத்தில் சரிசெய்ய வேண்டியவை உள்ளன — பொருளுடன் அதன் இருப்பும் ஏறும்.`,
+      no_item_id: 'இந்த வரியில் பொருள் எண் (Item Id) இல்லை; எந்தப் பொருளும் இந்த இருப்பை எடுக்க முடியாது.',
+      qty_unreadable: 'அளவை (Qty) எண்ணாகப் படிக்க முடியவில்லை.',
+      qty_not_above_zero: 'அளவு பூஜ்யம் அல்லது அதற்குக் குறைவு — பூஜ்யத்துக்கு மேலான இருப்பு மட்டுமே தொடங்கும்; பழைய முறையில் திருத்தவும்.',
+      amount_without_qty: 'தொகை (Amount) உள்ளது, அளவு (Qty) இல்லை — அளவில்லாத மதிப்பு இருப்பு அல்ல.',
+      amount_unreadable: 'தொகையை (Amount) ரூபாய், காசுகளாகப் படிக்க முடியவில்லை — மதிப்பு ஒருபோதும் ஊகிக்கப்படாது.',
+      amount_not_above_zero: 'தொகை பூஜ்யம் அல்லது அதற்குக் குறைவு — பழைய முறையில் இந்த இருப்புக்கு அடக்க விலை இல்லை; பூஜ்ய அடக்க விலை ஒருபோதும் ஏற்றப்படாது.',
+      mrp_unreadable: 'MRP-ஐ ரூபாய், காசுகளாகப் படிக்க முடியவில்லை.',
+      selling_unreadable: 'விற்பனை விலையை ரூபாய், காசுகளாகப் படிக்க முடியவில்லை.',
+    }[l.code] || l.reason),
+    inLoad: (st) => `இந்த ஏற்றத்தில் தொடக்க இருப்பு: ${st.lines} வரிகள் · ${SW.ta.figs(st)} (அடக்க விலையில்) · ${st.asAt} அன்றைய இருப்பு.${st.roundedLines ? ` ${st.roundedLines} வரிகளில் ஒன்றின் அடக்க விலை சுற்றிக் காட்டப்படுகிறது; மதிப்பு காசு வரை சரியாக வைக்கப்படுகிறது.` : ''}`,
+    lines: (n) => `${n} வரிகள்.`,
+  },
+};
+const sw = () => SW[lang];
+let stockShow = 'set_aside'; let stockPage = 0;
+function setLang(next) {
+  lang = next; try { localStorage.setItem('sre-import-lang', lang); } catch { /* fine */ }
+  $('lang').textContent = lang === 'en' ? 'தமிழ்' : 'English'; $('lang').lang = lang === 'en' ? 'ta' : 'en';
+  $('stock').lang = lang;
+  if (current) { drawStock(); drawLoads(); }
+}
+
 function say(text, tone = 'info') { const m = $('msg'); m.textContent = text; m.className = `msg ${tone}`; m.hidden = false; m.scrollIntoView({ block: 'nearest' }); }
 function quiet() { $('msg').hidden = true; }
 function showLines(lines) { const l = $('lines'); l.textContent = (lines || []).join('\n'); l.hidden = !lines || lines.length === 0; }
@@ -149,7 +236,7 @@ async function api(method, path, body) {
 }
 const run = (fn) => async (e) => { if (e) e.preventDefault(); quiet(); try { await fn(e); } catch (err) { say(err.message, 'bad'); if (err.lines && err.lines.length) showLines(err.lines); } };
 
-function signedOut() { me = null; current = null; $('who').textContent = ''; $('signout').hidden = true; for (const id of ['start', 'work', 'loads']) $(id).hidden = true; $('signin').hidden = false; }
+function signedOut() { me = null; current = null; $('who').textContent = ''; $('signout').hidden = true; for (const id of ['start', 'work', 'stock', 'loads']) $(id).hidden = true; $('signin').hidden = false; }
 function signedIn(userId) { me = userId; $('who').textContent = `Signed in: ${userId}`; $('signout').hidden = false; $('signin').hidden = true; }
 
 $('signin-form').addEventListener('submit', run(async () => {
@@ -159,7 +246,7 @@ $('signin-form').addEventListener('submit', run(async () => {
 $('signout').addEventListener('click', run(async () => { await api('POST', '/session/end', {}); signedOut(); say('Signed out.', 'good'); }));
 
 async function showImports() {
-  $('work').hidden = true; $('loads').hidden = true; $('start').hidden = false; current = null;
+  $('work').hidden = true; $('stock').hidden = true; $('loads').hidden = true; $('start').hidden = false; current = null;
   const r = await api('GET', '/api/imports');
   const box = $('imports'); box.replaceChildren();
   // MG-02: the backup check day is asked once, then remembered (the newest import's), with a way to give a newer one.
@@ -188,7 +275,7 @@ $('read-form').addEventListener('submit', run(async () => {
   const files = []; for (const f of $('f-all').files) files.push({ name: f.name, base64: await asBase64(f) });
   say('Reading the files… this takes up to a minute for big files.', 'info');
   const r = await api('POST', '/api/imports', { files, ...($('backup-label').hidden || $('backup-on').value === '' ? {} : { backupRestoredOn: $('backup-on').value }) });
-  say(`Read: ${r.items} items, every department. Barcodes: ${r.files.barcodes.length} file(s) · HSN: ${r.files.hsn.length} file(s) · prices: ${r.purchaseFiles} file(s), ${r.purchaseRows} rows, from ${r.purchasesFrom || '?'} to ${r.purchasesTo || '?'}.`, 'good');
+  say(`Read: ${r.items} items, every department. Barcodes: ${r.files.barcodes.length} file(s) · HSN: ${r.files.hsn.length} file(s) · prices: ${r.purchaseFiles} file(s), ${r.purchaseRows} rows, from ${r.purchasesFrom || '?'} to ${r.purchasesTo || '?'}.${r.stock ? ` Opening stock: ${r.stock.file}, ${r.stock.lines} line(s), as at ${r.stock.asAt}.` : ' No Stock Report was chosen, so no opening stock.'}`, 'good');
   await openImport(r.importId);
 }));
 $('back').addEventListener('click', run(showImports));
@@ -200,8 +287,54 @@ async function openImport(importId) {
   const rec = current.record;
   $('work-sub').textContent = `Read by ${rec.recordedBy} on ${String(rec.recordedAt).slice(0, 10)} · rates from ${rec.ratesFrom} · old system's backup checked ${rec.backupRestoredOn} · ${current.fixes} fix(es) so far` + (current.finance ? ' · you are signed in as Finance: you fix GST rates.' : '');
   if (current.finance && view === 'gap:any') view = 'gap:tax';
-  drawTiles(); drawItems(); drawLoads();
+  drawTiles(); drawItems(); drawStock(); drawLoads();
 }
+
+// OB-940: the opening stock — its day, its figures against the report's own total, and every line with its place.
+function drawStock() {
+  const box = $('stock'); box.hidden = !current; if (!current) return;
+  const w = sw(); const st = current.stock;
+  $('stock-title').textContent = w.title; $('stock-take').textContent = w.take;
+  $('stock-show-label').textContent = w.show; $('dl-stock').textContent = w.download; $('stock-prev').textContent = w.prev; $('stock-next').textContent = w.next;
+  const parts = ['stock-tiles', 'stock-agree', 'stock-show', 'dl-stock', 'stock-lines', 'stock-prev', 'stock-next', 'stock-page'];
+  if (!st) {
+    $('stock-when').textContent = w.none; $('stock-rounded').hidden = true;
+    for (const id of parts) $(id).hidden = true; $('stock-show-label').parentElement.hidden = true;
+    return;
+  }
+  for (const id of parts) $(id).hidden = false; $('stock-show-label').parentElement.hidden = false;
+  $('stock-when').textContent = w.asAt(st.asAt, st.fromDate);
+  const s = st.summary; const t = $('stock-tiles'); t.replaceChildren();
+  const tile = (key, label, f, tone) => { const b = document.createElement('button'); b.type = 'button'; b.className = `tile ${tone || ''} ${stockShow === key ? 'on' : ''}`; b.dataset.status = key; b.innerHTML = '<span class="k"></span><span class="v"></span><span class="k"></span>'; b.children[0].textContent = label; b.children[1].textContent = f.lines; b.children[2].textContent = w.figs(f); b.addEventListener('click', () => { stockShow = key; stockPage = 0; drawStock(); }); t.append(b); };
+  const all = ['loaded', 'ready', 'waiting', 'set_aside'].reduce((a, k) => ({ lines: a.lines + s.byStatus[k].lines, pcs: a.pcs + s.byStatus[k].pcs, kgGrams: a.kgGrams + s.byStatus[k].kgGrams, otherMilli: a.otherMilli + s.byStatus[k].otherMilli, valueMinor: a.valueMinor + s.byStatus[k].valueMinor }), { lines: 0, pcs: 0, kgGrams: 0, otherMilli: 0, valueMinor: 0 });
+  tile('all', w.tiles.all, all);
+  tile('ready', w.tiles.ready, s.byStatus.ready, 'good');
+  tile('waiting', w.tiles.waiting, s.byStatus.waiting, s.byStatus.waiting.lines > 0 ? 'later' : 'good');
+  tile('loaded', w.tiles.loaded, s.byStatus.loaded, 'good');
+  tile('set_aside', w.tiles.set_aside, s.byStatus.set_aside, s.byStatus.set_aside.lines > 0 ? 'bad' : 'good');
+  const agree = $('stock-agree'); agree.textContent = w.agree(s); agree.className = `msg ${s.agrees === false ? 'bad' : s.agrees ? 'good' : 'info'}`;
+  $('stock-rounded').hidden = !s.roundedLines; $('stock-rounded').textContent = s.roundedLines ? w.rounded(s.roundedLines) : '';
+  const sel = $('stock-show'); sel.replaceChildren(...['set_aside', 'waiting', 'ready', 'loaded', 'all'].map((k) => new Option(w.shows[k], k, false, k === stockShow)));
+  const lines = st.lines.filter((l) => stockShow === 'all' || l.status === stockShow);
+  const pages = Math.max(1, Math.ceil(lines.length / PAGE)); if (stockPage >= pages) stockPage = pages - 1;
+  $('stock-page').textContent = `${w.lines(lines.length)} ${w.page(stockPage + 1, pages)}`; $('stock-prev').disabled = stockPage === 0; $('stock-next').disabled = stockPage >= pages - 1;
+  const list = $('stock-lines'); list.replaceChildren();
+  for (const l of lines.slice(stockPage * PAGE, stockPage * PAGE + PAGE)) {
+    const card = document.createElement('div'); card.className = `stock-line ${l.status}`; card.dataset.line = String(l.line);
+    const what = document.createElement('div'); what.className = 'what'; what.textContent = `${l.name || '—'} — ${w.status[l.status]}`;
+    const nums = document.createElement('div'); nums.className = 'nums'; nums.textContent = w.line(l);
+    card.append(what, nums);
+    const why = l.status === 'set_aside' || l.status === 'waiting' ? w.why(l) : '';
+    if (why) card.append(Object.assign(document.createElement('div'), { className: 'why', textContent: why }));
+    if (l.roundingWords && lang === 'en') card.append(Object.assign(document.createElement('div'), { className: 'nums', textContent: l.roundingWords }));
+    list.append(card);
+  }
+}
+$('lang').addEventListener('click', () => setLang(lang === 'en' ? 'ta' : 'en'));
+$('stock-show').addEventListener('change', () => { stockShow = $('stock-show').value; stockPage = 0; drawStock(); });
+$('stock-prev').addEventListener('click', () => { if (stockPage > 0) { stockPage -= 1; drawStock(); } });
+$('stock-next').addEventListener('click', () => { stockPage += 1; drawStock(); });
+$('dl-stock').addEventListener('click', () => { location.href = `/api/imports/${encodeURIComponent(current.importId)}/export/stock.csv`; });
 async function refresh() { if (current) await openImport(current.importId); }
 
 function drawTiles() {
@@ -378,6 +511,8 @@ function drawLoads() {
   for (const l of [...current.loads].reverse()) {
     const card = document.createElement('div'); card.className = 'gap'; card.style.borderLeftColor = l.applied ? 'var(--ok)' : 'var(--warn)';
     card.append(Object.assign(document.createElement('p'), { textContent: `${l.loadId} — ${l.itemIds.length} item(s), prepared by ${l.preparedBy} on ${l.preparedAt.slice(0, 16).replace('T', ' ')} — ${l.applied ? 'LOADED' : 'waiting: a second person accepts, then it is loaded'}` }));
+    // OB-940 (MG-06): the second person reads the opening stock's figures here before accepting.
+    if (l.stock) card.append(Object.assign(document.createElement('p'), { className: 'load-stock', lang, textContent: sw().inLoad(l.stock) }));
     const dl = document.createElement('a'); dl.href = `/api/imports/${encodeURIComponent(current.importId)}/loads/${encodeURIComponent(l.loadId)}/exceptions.csv`; dl.textContent = 'Download what was set aside (Excel)'; card.append(dl);
     if (!l.applied) {
       const row = document.createElement('div'); row.className = 'row';
@@ -396,12 +531,13 @@ $('prepare-form').addEventListener('submit', run(async () => {
   say('Preparing: writing the files, sealing them and checking every row…', 'info');
   const r = await api('POST', `/api/imports/${encodeURIComponent(current.importId)}/prepare`, { pin: $('prep-pin').value });
   $('prep-pin').value = ''; showLines(r.lines);
-  say(`Prepared ${r.loadId} with ${r.items} item(s) — ${(r.departments || []).map((d) => `${d.name}: ${d.items}`).join(' · ')}${r.soldByWeight ? ` (${r.soldByWeight} sold by weight)` : ''}. Now a second person signs in on this page and accepts it.`, 'good'); await refresh();
+  say(`Prepared ${r.loadId} with ${r.items} item(s) — ${(r.departments || []).map((d) => `${d.name}: ${d.items}`).join(' · ')}${r.soldByWeight ? ` (${r.soldByWeight} sold by weight)` : ''}.${r.stock ? ` ${SW.en.inLoad(r.stock)}` : ''} Now a second person signs in on this page and accepts it.`, 'good'); await refresh();
 }));
 $('dl-items').addEventListener('click', () => { location.href = `/api/imports/${encodeURIComponent(current.importId)}/export/items.csv`; });
 $('dl-gaps').addEventListener('click', () => { location.href = `/api/imports/${encodeURIComponent(current.importId)}/export/gaps.csv`; });
 $('dl-facts').addEventListener('click', () => { location.href = `/api/imports/${encodeURIComponent(current.importId)}/export/facts-to-read.csv`; });
 
+setLang(lang);
 (async () => { try { const r = await api('GET', '/api/me'); signedIn(r.userId); await showImports(); } catch { signedOut(); } })();
 </script>
 </body>

@@ -63,7 +63,7 @@ export interface LoadView {
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const isCount = (v: unknown): boolean => isObj(v) && ['rows', 'staged', 'quarantined'].every((k) => Number.isInteger(v[k]) && (v[k] as number) >= 0);
-const FILES = new Set(['products.csv', 'barcodes.csv', 'tax-classes.csv', 'prices.csv']);
+const FILES = new Set(['products.csv', 'barcodes.csv', 'tax-classes.csv', 'prices.csv', 'opening-stock.csv']); // OB-940: opening stock too
 
 function isSliceException(v: unknown): v is SliceException {
   return isObj(v) && typeof v['file'] === 'string' && FILES.has(v['file']) && Number.isInteger(v['line'])
