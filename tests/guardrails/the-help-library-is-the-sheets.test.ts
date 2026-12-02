@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { BUILT_IN_SOPS } from '../../packages/workforce/src/sop-library.generated';
 
 // M25-FR-04 · OB-320: the help library and the role curriculum are built from the shop's OWN SOP sheets (docs/sop). A
@@ -13,7 +13,12 @@ describe('guardrail: the built-in help library is the SOP sheets, word for word'
   });
 
   it('each built-in sheet carries both languages, its own "For:" line and the roles that line names', () => {
-    expect(BUILT_IN_SOPS.map((s) => s.sopId)).toEqual(['SOP-01', 'SOP-02', 'SOP-03', 'SOP-04']);
+    // Every sheet in docs/sop is in the library, in order (SOP-01..04 and the role user guides of 2 Dec 2026), each once.
+    const onDisk = readdirSync('docs/sop').filter((f) => /^sop-\d+-.+\.en\.md$/.test(f)).sort()
+      .map((f) => /\*\*Sheet id:\*\*\s*(SOP-\d+)/.exec(readFileSync(`docs/sop/${f}`, 'utf8'))![1]);
+    expect(BUILT_IN_SOPS.map((s) => s.sopId)).toEqual(onDisk);
+    expect(onDisk.slice(0, 4)).toEqual(['SOP-01', 'SOP-02', 'SOP-03', 'SOP-04']);
+    expect(new Set(onDisk).size).toBe(onDisk.length);
     for (const s of BUILT_IN_SOPS) {
       expect(s.bodyEn, s.sopId).toBe(readFileSync(s.sourceFiles[0]!, 'utf8'));
       expect(s.bodyTa, s.sopId).toBe(readFileSync(s.sourceFiles[1]!, 'utf8'));
