@@ -1114,6 +1114,11 @@ feature"; print the English, the Tamil is kept marked not yet checked):
 | 12. Buying: requisitions, quotes, orders, suppliers, budget | `docs\sop\sop-12-buying.en.md` | `docs\sop\sop-12-buying.ta.md` |
 | 13. The picker handheld | `docs\sop\sop-13-picker.en.md` | `docs\sop\sop-13-picker.ta.md` |
 | 14. The delivery driver's phone | `docs\sop\sop-14-delivery-driver.en.md` | `docs\sop\sop-14-delivery-driver.ta.md` |
+| 15. The accountant and the chartered accountant: user guide | `docs\sop\sop-15-accountant-guide.en.md` | `docs\sop\sop-15-accountant-guide.ta.md` |
+| 16. The owner: user guide, part 1 (signing in, the daily work) | `docs\sop\sop-16-owner-guide-daily.en.md` | `docs\sop\sop-16-owner-guide-daily.ta.md` |
+| 17. The owner: user guide, part 2 (the shop's screens) | `docs\sop\sop-17-owner-guide-shop-screens.en.md` | `docs\sop\sop-17-owner-guide-shop-screens.ta.md` |
+| 18. The owner: user guide, part 3 (money, staff, checks, set-up, systems) | `docs\sop\sop-18-owner-guide-office-screens.en.md` | `docs\sop\sop-18-owner-guide-office-screens.ta.md` |
+| 19. The platform administrator and the security reviewer | `docs\sop\sop-19-it-and-security-roles.en.md` | `docs\sop\sop-19-it-and-security-roles.ta.md` |
 
 **Morning, before opening (you):**
 1. Switch the PC on if it is off, and sign in to **your** account. Docker, this copy and the till start by themselves

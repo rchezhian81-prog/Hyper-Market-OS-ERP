@@ -36,6 +36,15 @@ const ROLES_FROM_FOR_LINE = {
   'SOP-12': ['purchase_user', 'purchase_approver'], // "the Purchase user and the Purchase approver, every working day"
   'SOP-13': ['picker'], // "the Picker, for every wave of online orders handed to them"
   'SOP-14': ['delivery_driver'], // "the Delivery driver, for every route handed to them"
+  // SOP-15 and SOP-19 also speak to the chartered accountant, the platform administrator and the security reviewer, but
+  // none of those roles opens "Help and procedures", and a role listed here joins the QG-09 adoption gate — where a role
+  // nobody on the staff list holds stays HOLD for good (an outside CA, IT person or reviewer is not on the staff list). So
+  // these two sheets are read as the roles that open Help and are on the staff list: the accountant, and the owner.
+  'SOP-15': ['accountant'], // "the accountant (Parts A to D) and the chartered accountant (Part E)"
+  'SOP-16': ['owner'], // "the owner" — user guide part 1: signing in and the daily work
+  'SOP-17': ['owner'], // "the owner" — user guide part 2: the shop's screens
+  'SOP-18': ['owner'], // "the owner" — user guide part 3: money, staff, checks, set-up and systems
+  'SOP-19': ['owner'], // "the platform administrator (Part A), the security reviewer (Part B), and the owner who names them"
 };
 /** The owner guide's parts that are the owner's own set-up and routine (docs/sop/README.md: "Parts 12–30"), and after. */
 const OWNER_GUIDE_FROM_PART = 12;

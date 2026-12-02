@@ -49,6 +49,26 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, in the store:** (1) as the owner, open **Help and procedures** → **For managers** → **The shop's own sheets**: SOP-10 to SOP-14 show **Not published** — press **Publish** on each (only after the decision below); (2) print the English sheets for the receiver, the warehouse person, the buyer, the approver, the picker and the driver, and walk each through their sheet on the real screen; (3) on **Training and adoption**, approve each new role's list (the adoption gate reads "not proven" until you do).
 - **Owner decision needed (security — who may read what):** the six roles (Receiver / QC, Warehouse user, Purchase user, Purchase approver, Picker, Delivery driver) cannot open **Help and procedures** nor acknowledge a sheet: their roles do not hold the help-reading and acknowledging words the cashier holds. A) Add those two words to the six roles through Users & roles (two-person change) — recommended; the guide then appears on each person's own Help page. B) Keep the roles as they are; the guides are printed and read on paper only, and are not published (publishing them would hold the adoption gate, since nobody in those roles could acknowledge them). C) Decide per role.
 - **Found while writing (not fixed, for a later batch):** the Purchase user's Buying → Reorder says "Your role cannot read stock." although the role sets reorder settings; the picker and the driver are refused at the office front door with "This PIN opens the till only…" (their pay and rota pages need an office sign-in).
+## User guides — office (2 Dec 2026)
+- **Done (owner, 2 Dec: "prepare the user guide and operation guide for each requirement and feature"):** five sheets in
+  `docs/sop/`, English and Tamil (Tamil marked "not yet checked by a Tamil reader"): **SOP-15** the accountant and the
+  chartered accountant; **SOP-16** the owner, part 1 (signing in and the seven daily screens, quality gates, old system
+  checks, users and roles, prices, settings, outside and remote access — the store-PC set-up is linked to the owner guide's
+  parts, not repeated); **SOP-17** the owner, part 2 (every shop screen under More); **SOP-18** the owner, part 3 (money,
+  staff, checks, set-up, systems, device screens); **SOP-19** the platform administrator and the security reviewer. Every
+  screen each role may open is covered (accountant 47/47, chartered accountant 5/5, owner 173/173, platform administrator
+  21/21, security reviewer 11/11), with the real on-screen words, checked by opening every screen as each role in a real
+  browser on the office test shop. They are on the Help and procedures library (`scripts/sync-sop-library.mjs`), listed in
+  `docs/sop/README.md` and in the owner guide's Part 30 table.
+- **Decided (reversible):** SOP-15 is proposed to the accountant only and SOP-19 to the owner only — the chartered
+  accountant, the platform administrator and the security reviewer cannot open Help and procedures, and a role given a
+  sheet joins the QG-09 adoption gate, where a role nobody on the staff list holds stays HOLD for good.
+- **Owner, in the store:** 1. Open **Help and procedures** → **For managers → The shop's own sheets** and press
+  **Publish** beside SOP-15 to SOP-19. 2. Sign in as the accountant: **Help and procedures** shows SOP-15; read it and
+  print it. 3. As the owner, SOP-16 to SOP-19 are on your own Help page; print them. 4. On **Training and adoption**,
+  approve the accountant's proposed list (SOP-15) — QG-09 now judges the accountant's role too.
+- **Not done:** the Tamil sheets need a Tamil reader. The chartered accountant, platform administrator and security
+  reviewer cannot read their part on screen (their roles do not open Help) — print SOP-15 Part E and SOP-19 for them.
 
 ## The office menu no longer jumps to the top while scrolling (D-159, 1 Dec 2026)
 - **Owner (1 Dec 2026):** "office pages menu, while scrolling down it's automatically coming to the top of the panel."

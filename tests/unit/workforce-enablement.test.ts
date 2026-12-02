@@ -80,6 +80,11 @@ describe('the role curriculum is proposed from the shop\'s own sheets (OB-320)',
     // The cashier's guide (SOP-05, SOP-06) and the store manager's (SOP-06 to SOP-09) are on their own role's list.
     expect(p.get('cashier')!.map((i) => i.source)).toEqual(expect.arrayContaining(['SOP-05', 'SOP-06']));
     expect(p.get('store_manager')!.map((i) => i.source)).toEqual(expect.arrayContaining(['SOP-06', 'SOP-07', 'SOP-08', 'SOP-09']));
+    // The office user guides land on the roles their "For:" line names.
+    expect(p.get('accountant')!.map((i) => i.source)).toEqual(['SOP-15']);
+    expect(p.get('owner')!.map((i) => i.source)).toEqual(expect.arrayContaining(['SOP-16', 'SOP-17', 'SOP-18', 'SOP-19']));
+    // …never on a role that cannot open Help and is not on the staff list (it would hold QG-09 for good).
+    for (const role of ['chartered_accountant', 'platform_admin', 'security_reviewer']) expect(p.has(role), role).toBe(false);
     expect(p.get('owner')!.filter((i) => i.source.startsWith('owner-guide:')).length).toBe(OWNER_GUIDE_PARTS.length);
     expect(OWNER_GUIDE_PARTS[0]).toEqual({ part: 12, title: 'Give the store system a fixed share of memory (OB-247)' });
   });

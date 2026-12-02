@@ -60,9 +60,10 @@ describe.each(backings)('the adoption gate names who is not ready (QG-09) — on
     expect([brOne.scope, brOne.mismatches.map((m) => [m.kind, m.userId])]).toEqual([['br-1'], [['leaver_still_has_access', 'u-left'], ['branch_outside_assignment', 'u-mgr'], ['assignment_without_grant', 'u-new']]]);
     await employee('u-new', 'Devi', ['opener']); // Devi is not a cashier after all — her duty is opening only
     // The roles the role user guides name (2 Dec 2026: stock, buying, picker, driver …) — one person holds them all here.
-    const GUIDE_ROLES = [...new Set(BUILT_IN_SOPS.flatMap((x) => x.forRoles))].filter((r) => !['cashier', 'owner', 'store_manager'].includes(r)).sort();
+    const GUIDE_ROLES = [...new Set(BUILT_IN_SOPS.flatMap((x) => x.forRoles))].filter((r) => !['cashier', 'owner', 'store_manager', 'accountant'].includes(r)).sort();
     const firstSheetOf = (roleId: string): string => BUILT_IN_SOPS.find((x) => x.forRoles.includes(roleId))!.sopId;
     if (GUIDE_ROLES.length > 0) await employee('u-guides', 'Ezhil', GUIDE_ROLES);
+    await employee('u-acct', 'Esha', ['accountant']); // the accountant's own user guide (SOP-15) proposes the accountant's list
 
     // ── the curriculum: proposed from the sheets; NOT PROVEN until the owner approves ──
     const cur = (await ok(call('GET', '/v1/hr/workforce/curriculum', 'u-mgr'), 'curriculum')).body as { roles: { roleId: string; proposed: { itemId: string }[]; approved: unknown }[] };
@@ -76,6 +77,11 @@ describe.each(backings)('the adoption gate names who is not ready (QG-09) — on
       expect([r.proposed.map((i) => i.itemId), r.approved], r.roleId).toEqual([BUILT_IN_SOPS.filter((x) => x.forRoles.includes(r.roleId)).map((x) => x.sopId), null]);
     }
     expect(cur.roles.find((r) => r.roleId === 'owner')!.proposed.some((i) => i.itemId === 'owner-guide-30')).toBe(true);
+    // The office user guides (SOP-15..19) are proposed to the roles their "For:" line names.
+    const proposedTo = (roleId: string): string[] => cur.roles.find((r) => r.roleId === roleId)?.proposed.map((i) => i.itemId) ?? [];
+    expect(proposedTo('accountant')).toEqual(expect.arrayContaining(['SOP-15']));
+    expect(proposedTo('owner')).toEqual(expect.arrayContaining(['SOP-16', 'SOP-17', 'SOP-18', 'SOP-19']));
+    expect(cur.roles.some((r) => ['chartered_accountant', 'platform_admin', 'security_reviewer'].includes(r.roleId))).toBe(false);
     expect((await ok(call('GET', '/v1/hr/workforce/adoption-gate', 'u-mgr'), 'gate')).body).toMatchObject({ gate: 'QG-09', verdict: 'NOT_PROVEN' });
     expect((await call('GET', '/v1/hr/workforce/adoption-gate', 'u-cash')).status).toBe(403);
     const item = (itemId: string) => ({ itemId, title: itemId, source: itemId });
@@ -86,6 +92,7 @@ describe.each(backings)('the adoption gate names who is not ready (QG-09) — on
     await ok(call('POST', '/v1/hr/workforce/curriculum/store_manager', 'u-owner', { items: [item('SOP-01')] }), 'manager list');
     await ok(call('POST', '/v1/hr/workforce/curriculum/owner', 'u-owner', { items: [item('SOP-03')] }), 'owner list');
     for (const r of GUIDE_ROLES) await ok(call('POST', `/v1/hr/workforce/curriculum/${r}`, 'u-owner', { items: [item(firstSheetOf(r))] }), `${r} list`);
+    await ok(call('POST', '/v1/hr/workforce/curriculum/accountant', 'u-owner', { items: [item('SOP-15')] }), 'accountant list');
 
     // ── SOPs: publish the shop's own sheets, with their words ──
     expect((await call('POST', '/v1/hr/workforce/help/built-in/SOP-01/publish', 'u-cash', {})).status).toBe(403);
@@ -98,6 +105,7 @@ describe.each(backings)('the adoption gate names who is not ready (QG-09) — on
     const hold = (await ok(call('GET', '/v1/hr/workforce/adoption-gate', 'u-owner'), 'gate')).body as { verdict: string; roles: { roleId: string; verdict: string; gaps: { employeeId: string; notCompetent: string[]; notAcknowledged: string[] }[] }[]; why: string[]; floorSupport: { complete: boolean } };
     expect(hold.verdict).toBe('HOLD');
     expect(hold.roles.map((r) => [r.roleId, r.verdict, r.gaps.map((g) => [g.employeeId, g.notCompetent, g.notAcknowledged])])).toEqual([
+      ['accountant', 'HOLD', [['u-acct', ['SOP-15'], []]]],
       ['cashier', 'HOLD', [['u-cash', ['SOP-04'], ['SOP-01', 'SOP-04']]]],
       ['owner', 'HOLD', [['u-owner', ['SOP-03'], ['SOP-03', 'SOP-04']]]],
       ['store_manager', 'HOLD', [['u-mgr', ['SOP-01'], ['SOP-01']]]],
@@ -129,6 +137,7 @@ describe.each(backings)('the adoption gate names who is not ready (QG-09) — on
     expect(codeOf(await call('POST', '/v1/hr/workforce/training/T-3/completion', 'u-owner', {}))).toBe('trainee_cannot_record_own_training');
     await ok(call('POST', '/v1/hr/workforce/training/T-3/completion', 'u-mgr2', {}), 'complete T-3');
     await ok(call('POST', '/v1/hr/workforce/training/T-3/competency', 'u-mgr', { outcome: 'competent' }), 'competent T-3');
+    await train('T-4', 'u-acct', 'SOP-15', 'u-mgr2', 'u-owner');
 
     // ── SOP acknowledgements: for myself, the current version only; from the store computer, the person re-checked ──
     expect(codeOf(await call('POST', '/v1/hr/workforce/sops/SOP-01/acknowledge', 'u-cash', { version: 0 }))).toBe('not_the_current_version');
@@ -154,10 +163,10 @@ describe.each(backings)('the adoption gate names who is not ready (QG-09) — on
 
     h = harness(h); // ── COLD RESTART ──
     const go = (await ok(call('GET', '/v1/hr/workforce/adoption-gate', 'u-owner'), 'gate')).body as { verdict: string; why: string[]; roles: { verdict: string }[]; floorSupport: { complete: boolean; departments: { championName: string }[] } };
-    expect([go.verdict, go.why, go.roles.map((r) => r.verdict), go.floorSupport.complete, go.floorSupport.departments[0]!.championName]).toEqual(['GO', [], Array(3 + GUIDE_ROLES.length).fill('GO'), true, 'Asha']);
+    expect([go.verdict, go.why, go.roles.map((r) => r.verdict), go.floorSupport.complete, go.floorSupport.departments[0]!.championName]).toEqual(['GO', [], Array(4 + GUIDE_ROLES.length).fill('GO'), true, 'Asha']);
     // Every act was sealed with its maker.
     const trail = (await ok(call('GET', '/v1/audit/trail', 'u-owner', undefined, { action: 'workforce.competency.signed' }), 'trail')).body as { matches: { actorId: string; objectId: string; after: Record<string, string> }[] };
-    expect(trail.matches.map((m) => [m.actorId, m.objectId, m.after['outcome']]).filter((x) => !String(x[1]).startsWith('T-G'))).toEqual([['u-mgr2', 'T-1', 'not_yet'], ['u-mgr2', 'T-1', 'competent'], ['u-owner', 'T-2', 'competent'], ['u-mgr', 'T-3', 'competent']]);
+    expect(trail.matches.map((m) => [m.actorId, m.objectId, m.after['outcome']]).filter((x) => !String(x[1]).startsWith('T-G'))).toEqual([['u-mgr2', 'T-1', 'not_yet'], ['u-mgr2', 'T-1', 'competent'], ['u-owner', 'T-2', 'competent'], ['u-mgr', 'T-3', 'competent'], ['u-owner', 'T-4', 'competent']]);
     expect(trail.matches.filter((m) => m.objectId.startsWith('T-G')).every((m) => m.actorId === 'u-owner' && m.after['outcome'] === 'competent')).toBe(true);
 
     // A new version of a sheet's role list re-opens the gate: the owner adds SOP-04 for the store manager.
