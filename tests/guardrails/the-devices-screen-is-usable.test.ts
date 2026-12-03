@@ -103,7 +103,10 @@ describe('the fleet view defers to the model and uses no browser dialogs', () =>
   const VIEW = readFileSync('apps/web-erp/web/fleet.js', 'utf8');
 
   it('never calls alert / confirm / prompt', () => {
-    expect(/\b(alert|confirm|prompt)\s*\(/.test(VIEW)).toBe(false);
+    // The browser's own dialogs, bare or on window — the chrome's confirm SHEET (`sreOffice.confirm`, C1 · D-171) is a page
+    // sheet, not a browser dialog, and is the house way to ask before an act.
+    expect(/(^|[^.\w$]|window\.)(alert|confirm|prompt)\s*\(/m.test(VIEW)).toBe(false);
+    expect(/\bo\.confirm\(/.test(VIEW)).toBe(true);
   });
 
   it('renders from the bundled session rather than re-deciding health', () => {

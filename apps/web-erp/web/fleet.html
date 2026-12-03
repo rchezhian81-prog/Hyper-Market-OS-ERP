@@ -79,6 +79,13 @@
       .reg-form label { display:grid; gap:4px; font-size:14px; font-weight:600; flex:1 1 180px; }
       .reg-form input, .reg-form select { font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); min-height:48px; min-width:0; box-sizing:border-box; }
       section.vx[hidden] { display:none; }
+      /* C1 · D-171: the enrolment code, big and readable; shown once. */
+      section.enrol { display:grid; gap:8px; background:var(--panel); border-radius:12px; padding:14px 16px; border-left:6px solid var(--info); }
+      section.enrol[hidden], .enrol-said[hidden], .enrol-shown[hidden] { display:none; }
+      .enrol-shown { display:grid; gap:6px; } .enrol-shown h2 { margin:0; }
+      .enrol-said { margin:0; font-weight:600; color:var(--danger-text); }
+      .enrol-device, .enrol-until { margin:0; color:var(--muted); font-size:15px; }
+      .enrol-code { margin:4px 0; font:700 28px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing:.08em; overflow-wrap:anywhere; user-select:all; }
     </style>
   </head>
   <body>
@@ -112,6 +119,19 @@
         <span class="count attention" id="attention-count"></span>
         <button class="filter" id="filter" type="button" aria-pressed="false"></button>
       </div>
+
+      <!-- C1 · D-171 · OB-947: a handheld's one-time enrolment code, shown once, in this page's memory only (never stored). -->
+      <section class="enrol" id="enrol" role="status" aria-live="polite" hidden>
+        <p class="enrol-said" id="enrol-said" hidden></p>
+        <div class="enrol-shown" id="enrol-shown" hidden>
+          <h2 id="enrol-h"></h2>
+          <p class="lead" id="enrol-lead"></p>
+          <p class="enrol-device" id="enrol-device"></p>
+          <p class="enrol-code" id="enrol-code" translate="no"></p>
+          <p class="enrol-until" id="enrol-until"></p>
+          <button class="sre-btn sre-btn-primary" id="enrol-hide" type="button"></button>
+        </div>
+      </section>
 
       <ul class="rows" id="rows" aria-label="Registered devices"></ul>
       <p class="state" id="state" hidden><span class="icon" id="state-icon" aria-hidden="true"></span><span id="state-text"></span></p>

@@ -87222,6 +87222,9 @@
         "x-permission": "platform.device.manage",
         "x-entitlement": null,
         "x-idempotent": true,
+        "x-shown-once": [
+          "code"
+        ],
         "parameters": [
           {
             "name": "deviceId",

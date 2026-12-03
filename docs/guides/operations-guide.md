@@ -365,8 +365,13 @@ It talks to the store PC over **https** on the **staff wifi** only.
 1. The store PC's handheld door must be open (done once at install; it prints a **fingerprint** to write down).
 2. Register the device at head office: **Tills & devices → Register a till or device** (**Device id**, **Kind**
    **Handheld** or **Phone**, **Name people will see**, **Store**) → **Register it** → **Send now**.
-3. Head office issues a one-time enrolment code for that device (a person holding device management; today this is done
-   by the administrator, not from a screen — see the source).
+3. Give it its one-time enrolment code: on **Tills & devices**, on the handheld's row press **Give an enrolment code**,
+   read the sheet, press **Make the code** (the owner, the store manager or the platform administrator — whoever manages
+   devices). The code shows **once**, with **Works once, until …** (a day). Type it on the handheld in step 5 straight
+   away, then press **Done — hide the code**. Leaving or reloading the page loses it; nothing keeps it (head office keeps
+   only its fingerprint, and records who made it). Lost it, or it ran out? Make a new one — it replaces the old. With no
+   internet the page says **Head office cannot be reached, so no code was made**: wait for the line. A till, a printer, a
+   blocked or retired device has no button.
 4. On the **store PC itself**, open `http://127.0.0.1:8091/handheld-seal/`: scan its QR code on the handheld (or copy
    **authority.crt** by cable), install it on the phone as a CA certificate, and check the phone shows the **same
    fingerprint** as the store PC. **If it differs, stop and remove it.**

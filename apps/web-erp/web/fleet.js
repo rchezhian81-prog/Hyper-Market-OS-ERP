@@ -169,7 +169,8 @@ function rowNode(d) {
   li.append(meta);
 
   const actions = d.actions ?? [];
-  if (actions.length > 0) {
+  const offersCode = enrolPort !== undefined && enrolPort.offers(d.deviceId);
+  if (actions.length > 0 || offersCode) {
     const bar = document.createElement('div');
     bar.className = 'actions';
     for (const a of actions) {
@@ -182,6 +183,7 @@ function rowNode(d) {
       bar.append(btn);
       if (a.note) { const n = document.createElement('span'); n.className = 'act-note'; n.textContent = a.note; bar.append(n); }
     }
+    if (offersCode) bar.append(enrolButton(d));
     li.append(bar);
   }
 
@@ -341,7 +343,84 @@ function paintVx() {
   el('vx-rows').replaceChildren(...v.rows.map((r) => vxRowNode(r, v.labels)));
 }
 
-el('lang').addEventListener('click', () => { lang = lang === 'en' ? 'ta' : 'en'; document.documentElement.lang = lang; if (pendingAction !== null) closeSheet(); paint(); paintVx(); });
+// ── C1 · D-171 · OB-947: give a handheld its one-time enrolment code ────────────────────────────────────────────────────
+// A person who already holds the device-management word presses "Give an enrolment code" on a registered handheld's (or
+// phone's) row, confirms on the chrome's confirm sheet, and sees the code ONCE with its expiry. The bundled port
+// (window.fleetEnrolment, apps/web-erp/src/fleet-enrolment-code.ts) asks head office's own route as this person — this file
+// never calls the network. The code is a secret: it lives only in `shown` below while it is on screen; it is never written to
+// the browser's storage, the outbox or the address, and leaving the page, "Done" or a new press wipes it. Not queued: with no
+// internet the page says no code was made.
+const enrolPort = real === undefined ? undefined : window.fleetEnrolment;
+/** The code on screen: { deviceId, label, code, expiresAt } — this page's memory only, never stored; null when none. */
+let shown = null;
+/** The last refusal, re-worded when the language changes: { label, result }; null when none. */
+let enrolRefused = null;
+let enrolBusy = false;
+const enrolOffice = () => (window.sreOffice && typeof window.sreOffice.confirm === 'function' ? Promise.resolve(window.sreOffice) : new Promise((resolve) => document.addEventListener('sre:chrome', () => resolve(window.sreOffice), { once: true })));
+
+function enrolButton(d) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'act act-enrol sre-btn';
+  btn.id = `enrol-${d.deviceId}`;
+  btn.dataset.device = d.deviceId;
+  btn.textContent = enrolPort.word(lang, 'button');
+  btn.disabled = enrolBusy;
+  btn.addEventListener('click', () => { void enrolFor(d); });
+  return btn;
+}
+
+async function enrolFor(d) {
+  if (enrolPort === undefined || enrolBusy) return;
+  forgetCode();
+  const pair = (key, values) => ({ en: enrolPort.word('en', key, values), ta: enrolPort.word('ta', key, values) });
+  const o = await enrolOffice();
+  const answer = await o.confirm({ title: pair('confirmTitle', { label: d.label }), detail: pair('confirmDetail'), authority: pair('authority'), confirmLabel: pair('confirmLabel'), tone: 'primary' });
+  if (!answer.ok) return; // Go back, Escape or leaving the page: nothing is asked
+  enrolBusy = true;
+  paintEnrol(); paint();
+  let r;
+  try { r = await enrolPort.issue(d.deviceId); } catch { r = { state: 'unreachable' }; }
+  enrolBusy = false;
+  if (r.state === 'issued') shown = { deviceId: r.deviceId, label: d.label, code: r.code, expiresAt: r.expiresAt };
+  else enrolRefused = { label: d.label, result: r };
+  paintEnrol(); paint();
+  if (shown !== null) el('enrol-hide').focus();
+}
+
+/** Wipe the code from the page — "Done", a new press, or leaving. */
+function forgetCode() {
+  shown = null; enrolRefused = null;
+  el('enrol-code').textContent = '';
+  paintEnrol();
+}
+
+function paintEnrol() {
+  if (enrolPort === undefined) { el('enrol').hidden = true; return; }
+  const said = enrolBusy ? enrolPort.word(lang, 'making') : enrolRefused === null ? '' : enrolPort.refusal(lang, enrolRefused.result) ?? '';
+  el('enrol-said').hidden = said === '';
+  el('enrol-said').textContent = said;
+  el('enrol-said').className = enrolBusy ? 'enrol-said enrol-busy' : 'enrol-said';
+  el('enrol-shown').hidden = shown === null;
+  if (shown !== null) {
+    el('enrol-h').textContent = enrolPort.word(lang, 'heading', { label: shown.label });
+    el('enrol-lead').textContent = enrolPort.word(lang, 'lead');
+    el('enrol-device').textContent = enrolPort.word(lang, 'deviceId', { id: shown.deviceId });
+    el('enrol-code').textContent = shown.code;
+    el('enrol-until').textContent = enrolPort.word(lang, 'worksUntil', { when: enrolPort.expiry(lang, shown.expiresAt) });
+    el('enrol-hide').textContent = enrolPort.word(lang, 'hide');
+  } else {
+    el('enrol-code').textContent = '';
+  }
+  el('enrol').hidden = said === '' && shown === null;
+}
+
+el('enrol-hide').addEventListener('click', forgetCode);
+// Leaving the page (or the browser keeping it in its back-forward memory) wipes the code: it is never shown again.
+window.addEventListener('pagehide', forgetCode);
+// ── end C1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+el('lang').addEventListener('click', () => { lang = lang === 'en' ? 'ta' : 'en'; document.documentElement.lang = lang; if (pendingAction !== null) closeSheet(); paint(); paintVx(); paintEnrol(); });
 el('filter').addEventListener('click', () => { attentionOnly = !attentionOnly; paint(); });
 el('sheet-confirm').addEventListener('click', confirmSheet);
 // Round 4c: register a till or device — queued in the outbox like every fleet change, sent on "Send now".
