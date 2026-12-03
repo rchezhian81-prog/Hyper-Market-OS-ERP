@@ -19,6 +19,37 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Option C — an owner button to go back to the previous version after an update (D-172, OB-948, 3 Dec 2026)
+Owner, in writing (3 Dec 2026): "Start option C … one pull request per fix, merge when green". Branch
+`claude/c2-update-go-back` (no pull request yet).
+- **Done (D-172):** the store PC's **Software update** page has a part **Go back to the previous version**. The owner
+  presses **Go back to <version>**; a confirm sheet names both versions ("Go back from version … to version …?") and
+  what happens; his own PIN; **Yes, go back to …**. The request goes into the same file as an update request and the
+  same 5-minute updater takes it and goes the same safe way as its automatic undo: every till closed (asked twice), a
+  backup first, the running version kept too, the earlier one put back and checked — and the running one put back by
+  itself if anything fails. The page then says **Went back**, **Going back did not work — the version you had was put
+  back by itself**, **Going back was not started** (why), or the red **GOING BACK FAILED …**. English and Tamil.
+- **Never risks data:** refused, with no button and plain words, when no earlier version is kept whole, or when the
+  shop's data has moved on in a way the earlier version cannot read (the rollback drill's own rule). Owner only (the
+  store manager is refused even holding the setup word); written down before the answer, every refusal too.
+- **Tests:** unit (pretend Windows: both halves, put back on failure, 9 refusals, the second half's re-checks; the page's
+  decisions and words), integration on the real till service, browser (English and Tamil). All new tests failed first
+  on main. The real Windows step (services, robocopy, setup) is tested on the pretend Windows, as the updater's own
+  tests are — not on a real Windows here.
+- **Decided under OB-801:** OB-948 (the request in the same file; the page reads `status\go-back.json` written by the
+  store-computer tool; the version confirmed must still be the one; the licence in reduced mode refuses it as it
+  refuses an update).
+- **Owner, in the store (after the next update):**
+  1. Open SRE Office → About → **Software update**, sign in with your own PIN. Under **Go back to the previous version**
+     it should name the version you had before (or say there is none yet, before the first update from this page).
+  2. Do NOT press it unless the new version misbehaves. If you ever do: close every till, plug in the backup drive,
+     press **Go back to …**, check both version numbers on the sheet, type your PIN, press **Yes, go back to …**, and
+     watch the page for 5–10 minutes until it says **Went back**.
+- **Owner decision needed (security/licence, batched):** in licence reduced mode, should going back be allowed? A keep
+  it refused, as an update is (built); B allow going back even in reduced mode (it installs nothing new).
+- **Not done:** the SOP sheets (SOP-16, SOP-18) do not describe updates (SOP-16 points to the store-computer guide), so
+  no sheet changed; the clean-Windows CI job (step 3f) does not drive going back yet.
+
 ## Owner's access decisions, part 2 (OB-945, OB-946, 3 Dec 2026)
 Owner, in writing: **"picker A, approver A"**. Branch `claude/owner-access-decisions-2` (no pull request yet).
 - **OB-945 — the picker's and the driver's PIN at the store computer (done, D-170):** read as the whole question (picker

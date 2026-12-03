@@ -55,7 +55,7 @@ import { bodyAsTheApiReadsIt, officeCallKey, sealOfficeCall } from '../../../pac
 import { peopleFrom } from './screen-navigation';
 import { HANDHELD_SEAL_PATHS, handheldSealPage, handheldSealPanel, type HandheldSealSource } from './handheld-seal'; // OB-424
 import { ABOUT_PATH, aboutPage, type AboutFacts } from './about-page'; // CR-01 step 2d (OI-03)
-import { OWNER_ROLE, UPDATE_PATHS, openShiftsAnswer, requestUpdate, updatePage, type UpdateDeps, type UpdateProgressView } from './update-page'; // CR-01 step 3c/3d (OI-05)
+import { OWNER_ROLE, UPDATE_PATHS, openShiftsAnswer, requestGoBack, requestUpdate, updatePage, type UpdateDeps, type UpdateProgressView } from './update-page'; // CR-01 step 3c/3d (OI-05) · D-172 going back
 import { LICENCE_PATHS, LICENCE_POST_MAX_BYTES, licenceNotice, licencePage, requestLicenceLoad, withLicenceNotice, type LicenceDeps } from './licence-page'; // CR-01 step 5 (OI-10)
 import { PRIVILEGE_BODY_MAX_BYTES, PRIVILEGE_PATHS, officeUsersView, privilegeAct, privilegeDoorOf, type PrivilegeDeps } from './office-privilege'; // CR-01 step 4a/4b-1 (OI-06 · ADR-0033)
 import {
@@ -558,6 +558,8 @@ export async function startScreenServer(input: {
     /** CR-01 step 3d: the updater's latest word, and the time of a request still waiting for it. */
     readonly progress?: () => UpdateProgressView | undefined;
     readonly waitingSince?: () => string | undefined;
+    /** D-172 · OB-948: what the waiting request asks for — an update or going back. */
+    readonly waitingFor?: () => 'update' | 'go-back' | undefined;
   };
   /**
    * CR-01 step 5 (OI-10 · OB-710): the Licence screen (/licence/) — the licence's standing, terms and history, the request
@@ -725,21 +727,28 @@ export async function startScreenServer(input: {
     }
     const snap = input.snapshot();
     const session = await office.check(officeTokenOf(req.headers['cookie']));
-    if (path !== UPDATE_PATHS.request) {
+    if (path !== UPDATE_PATHS.request && path !== UPDATE_PATHS.goBack) {
       req.resume();
       if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, 'text/plain; charset=utf-8', 'this page is only read; the request is sent from it'); return; }
       if (!session.ok) { page(res, 401, signInPage({ storeName: storeNameNow(), next: UPDATE_PATHS.page, problem: session.refusedBecause }), session.refusedBecause === 'not_signed_in' ? undefined : officeCookie(undefined)); return; }
       const isOwner = (rolesAtThisStore(session.userId, snap.pack) ?? []).includes(OWNER_ROLE);
-      page(res, 200, updatePage({ check: update.deps.check(), isOwner, displayName: displayNameIn(snap.pack, session.userId), openShifts: await update.deps.openShifts(), updaterPending: update.updaterPending(), progress: update.progress?.(), waitingSince: update.waitingSince?.() }));
+      page(res, 200, updatePage({
+        check: update.deps.check(), isOwner, displayName: displayNameIn(snap.pack, session.userId), openShifts: await update.deps.openShifts(), updaterPending: update.updaterPending(), progress: update.progress?.(), waitingSince: update.waitingSince?.(),
+        // D-172 · OB-948: the Go back part — only on a box that knows what can be gone back to.
+        ...(update.deps.goBack === undefined ? {} : { goBack: update.deps.goBack(), running: update.deps.running?.() ?? null, waitingFor: update.waitingFor?.() }),
+      }));
       return;
     }
     if (req.method !== 'POST') { req.resume(); json(res, 405, { ok: false, refusedBecause: 'wrong_method', en: 'Send with POST.', ta: '' }); return; }
     if (!sameOrigin(req)) { req.resume(); json(res, 403, { ok: false, refusedBecause: 'not_from_this_screen', en: 'Refused: not from a page this store computer served. Nothing was requested.', ta: '' }); return; }
     if (!/^application\/json\b/.test(String(req.headers['content-type'] ?? ''))) { req.resume(); json(res, 415, { ok: false, refusedBecause: 'not_json', en: 'Send JSON.', ta: '' }); return; }
     const raw = await readBody(req, 4 * 1024);
-    let pin: unknown;
-    try { pin = raw === null ? undefined : (JSON.parse(raw) as { pin?: unknown }).pin; } catch { pin = undefined; }
-    const answer = await requestUpdate({ ...update.deps, rolesOf: (userId) => rolesAtThisStore(userId, snap.pack) }, session.ok ? { userId: session.userId } : null, pin);
+    let body: { pin?: unknown; version?: unknown } = {};
+    try { body = raw === null ? {} : (JSON.parse(raw) as typeof body) ?? {}; } catch { body = {}; }
+    const deps = { ...update.deps, rolesOf: (userId: string) => rolesAtThisStore(userId, snap.pack) };
+    const who = session.ok ? { userId: session.userId } : null;
+    // D-172 · OB-948: going back is the same door, the same rules, its own decision.
+    const answer = path === UPDATE_PATHS.goBack ? await requestGoBack(deps, who, body?.pin, body?.version) : await requestUpdate(deps, who, body?.pin);
     const status = answer.ok ? 200
       : answer.refusedBecause === 'not_signed_in' ? 401
         : answer.refusedBecause === 'not_the_owner' || answer.refusedBecause === 'pin_not_confirmed' ? 403
@@ -1105,7 +1114,7 @@ export async function startScreenServer(input: {
         return;
       }
       // CR-01 step 3c (OI-05): the Software update page and the owner's request — routed before the read-only rule.
-      if (input.update !== undefined && (doorPath === UPDATE_PATHS.page || doorPath === UPDATE_PATHS.page.slice(0, -1) || doorPath === UPDATE_PATHS.request || doorPath === UPDATE_PATHS.openShifts)) {
+      if (input.update !== undefined && (doorPath === UPDATE_PATHS.page || doorPath === UPDATE_PATHS.page.slice(0, -1) || doorPath === UPDATE_PATHS.request || doorPath === UPDATE_PATHS.goBack || doorPath === UPDATE_PATHS.openShifts)) {
         await updateDoor(req, res, doorPath, input.update);
         return;
       }

@@ -246,9 +246,30 @@ cannot be installed**, **Could not check for a new version**, or **This PC has n
 
 **How to go back.** If anything fails during an update, the old version is **put back by itself** and the page says so.
 The previous version is kept whole on the PC (`C:\Program Files\SRE Retail OS kept\<version>`), and the **rollback
-drill** (pilot gate G9) proves it can be put back on the same data. There is **no button** to go back after an update
-that says **Updated**: if the new version misbehaves, use Sheet 1 (old till only) and call (topic 14) — do not try it
-yourself. The shop's data is never rolled back; only the program is.
+drill** (pilot gate G9) proves it can be put back on the same data. The shop's data is never rolled back; only the
+program is.
+
+**Going back after an update that said Updated (owner only, D-172).** If the new version misbehaves, the same
+**Software update** page has a part **Go back to the previous version**:
+1. Plug in the backup drive; close every till.
+2. Open **Software update**, sign in with your own PIN. Press **Go back to 1.0.…** (the version kept at the last update).
+3. A sheet opens: **Go back from version … to version …?** It says every till must be closed, a backup is taken first,
+   only the program changes and the newer version stays kept. Type your PIN and press **Yes, go back to …** (or
+   **Cancel**).
+4. Within 5 minutes the store PC does it the same safe way as its automatic undo: it backs up, keeps the newer version
+   too, puts the earlier one back, checks it — and puts the newer one back by itself if anything fails. The till pauses
+   for a few minutes.
+5. The page ends with one of: **Went back** (nothing to do; the newer version is offered again as an update when you are
+   ready) · **Going back did not work — the version you had was put back by itself** (send a photo) · **Going back was
+   not started** (it says why; nothing was changed) · **GOING BACK FAILED AND THE VERSION YOU HAD COULD NOT BE PUT BACK**
+   (red — call for help now).
+
+The page offers **no button**, and says why, when: **There is no earlier version kept on this PC** (before the first
+update) · **Version … cannot be put back: the shop's data has moved on in a way it cannot read** (the new version changed
+the database in a way the earlier one does not know — going back is refused so no data is at risk; use Sheet 1 and call,
+topic 14) · **This PC has not yet looked for an earlier version** (it looks at every update and every check). It waits
+for the same reasons as an update (an open till, no backup drive, a request older than 60 minutes, the licence in
+reduced mode), and only the owner may do it.
 
 **The rollback drill (G9), once, with you watching.** Every till closed, the backup drive in, the backup passphrase at
 hand: `store-computer drill --by "Your Name" --to E:\sre-real` (changes nothing), then the same with `--run`; after
