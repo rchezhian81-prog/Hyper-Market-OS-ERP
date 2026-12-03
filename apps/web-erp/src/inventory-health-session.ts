@@ -135,7 +135,7 @@ export const STOCK_HEALTH_COPY: BilingualCopy<CopyKey> = {
     staleShell: 'No connection to the store computer. This page is what it was last told, at', sampleData: 'Sample data — this is not your shop.',
   },
   ta: {
-    title: 'சரக்கு நலன்', langName: 'English',
+    title: 'சரக்கு நிலை', langName: 'English',
     lead: 'உங்கள் சரக்கில் முடங்கியுள்ள பணத்தின் நலன் — உண்மையான ஒரே சரக்குப் பதிவிலிருந்து வாசிக்கப்படுகிறது. இங்கே எதுவும் மாற்றப்படவில்லை. கவனம் தேவைப்படுவது மேலே; தலைப்பு எண்கள் கீழே, ஒவ்வொன்றும் அது உண்மையாக இருந்த நேரத்துடன்.',
     signalsHeading: 'கவனம் தேவைப்படுவது', kpisHeading: 'எண்கள்', asOfLabel: 'நிலவரம்', refresh: 'புதுப்பி',
     sigHealthy: 'சரக்கு நன்றாக உள்ளது — துரத்த எதுவும் இல்லை.',

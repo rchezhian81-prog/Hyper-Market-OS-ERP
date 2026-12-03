@@ -23,7 +23,7 @@ function sampleSession() {
       sampleData: 'Sample data — this is not your shop.', nobodyNamed: '',
     },
     ta: {
-      title: 'இறக்குமதி & ஏற்றுமதி', langName: 'English', lead: 'மாதிரிக் காட்சி. உங்கள் சொந்தத் தரவுடன் வேலை செய்ய கடை கணினியை இணைக்கவும்.',
+      title: 'தரவு இறக்கம் மற்றும் ஏற்றம்', langName: 'English', lead: 'மாதிரிக் காட்சி. உங்கள் சொந்தத் தரவுடன் வேலை செய்ய கடை கணினியை இணைக்கவும்.',
       exportHeading: 'தரவை வெளியே எடு', exportLead: 'ஒவ்வொரு ஏற்றுமதியும் பதிவு செய்யப்படும்; உணர்திறன் நெடுவரிசைகள் அனுமதி இருந்தால் மட்டுமே காட்டப்படும்.', exportBtn: 'ஏற்றுமதி', sensitiveTag: 'உணர்திறன்', noExport: 'ஏற்றுமதி செய்ய அனுமதி இல்லை.',
       recentHeading: 'சமீபத்திய ஏற்றுமதிகள்', recentEmpty: 'இதுவரை இல்லை.', rowsLabel: 'வரிசைகள்', redactedLabel: 'மறைக்கப்பட்டவை',
       importHeading: 'தரவை உள்ளே கொண்டு வா', importLead: 'கோப்பைச் சரிபார்த்து, அனுமதி கேட்டு, இரண்டாம் நபர் (நீங்கள் அல்ல) அனுமதித்ததும் ஏற்றுங்கள்.', templateLabel: 'எதை ஏற்றுகிறீர்கள்', fileLabel: 'கோப்பு', filePlaceholder: 'sku,name,price', totalLabel: 'அறிவிக்கப்பட்ட மொத்தம் (பைசா)', validateBtn: 'கோப்பைச் சரிபார்',

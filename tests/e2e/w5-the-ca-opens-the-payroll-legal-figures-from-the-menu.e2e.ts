@@ -72,7 +72,7 @@ describe.skipIf(!HAVE_BROWSER)('OB-684: the CA fills the payroll legal figures o
       for (const entry of kept.local) { expect(entry).toMatch(/^sre\.rail\./); expect(entry).not.toMatch(/overtime|200|confirmed|CA synthetic/i); }
       await p.page.click('#lang');
       await says(p.page, '#page-h', /^ஊதியச் சட்ட எண்கள்$/);
-      await says(p.page, '#pl-legal h3', /^தணிக்கையாளரின் சட்ட எண்கள்$/);
+      await says(p.page, '#pl-legal h3', /^பட்டயக் கணக்காளரின் சட்ட எண்கள்$/);
       expect(p.errors).toEqual([]);
     } finally { await p.close(); }
     // Head office's own record: the CA filled it.

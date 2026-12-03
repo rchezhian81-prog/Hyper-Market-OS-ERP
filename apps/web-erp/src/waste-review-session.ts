@@ -79,7 +79,7 @@ export const WASTE_REVIEW_COPY: BilingualCopy<CopyKey> = {
     staleShell: 'No connection to the store computer. This page is what it was last told, at', sampleData: 'Sample data — this is not your shop.',
   },
   ta: {
-    title: 'கழிவு & நீக்கம்', langName: 'English',
+    title: 'வீணானவை மற்றும் தள்ளுபடி', langName: 'English',
     lead: 'கடந்த 30 நாட்களில் இழப்பாக என்ன வெளியேறியது, வகை மற்றும் மதிப்பின்படி. வேறு நாட்களுக்கு, கீழே உள்ள “முந்தைய தள்ளுபடிகள்” பகுதியைப் பயன்படுத்தவும். இரண்டாவது நபரின் ஒப்புதல் தேவைப்படும் அளவு பெரிய இழப்புகள் முதலில். நீக்கத்தைப் பதிவு செய்வது ஒப்புதல் அளிக்கும் இடத்தில் செய்யப்படும், இங்கு அல்ல.',
     lossWastage: 'கழிவு', lossDamage: 'சேதம்', lossExpiry: 'காலாவதி', lossDonation: 'நன்கொடை', lossDestruction: 'அழிப்பு',
     neededApproval: 'ஒப்புதல் தேவைப்பட்டது', evidenceOnFile: 'ஆதாரம் உள்ளது', noEvidence: 'ஆதாரம் இல்லை',

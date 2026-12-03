@@ -75,7 +75,7 @@ export const COMPLIANCE_REGISTERS_COPY = {
     refused: 'Head office refused:', unreachable: 'Head office cannot be reached — nothing was read or saved. Try again: the same record is sent, never a second one.', reading: 'Asking head office…', asAt: 'as at',
   },
   ta: {
-    title: 'உரிமங்கள், கட்டுப்பாடுகள் மற்றும் கண்டறிதல்கள்',
+    title: 'உரிமங்கள், கட்டுப்பாடுகள், கண்டறிதல்கள்',
     lead: 'கடையின் உரிமங்களும் சான்றிதழ்களும் ஒவ்வொன்றையும் புதுப்பிக்க வேண்டிய நபருடன், இடர்களைக் கட்டுப்படுத்தும் கட்டுப்பாடுகளும் அவற்றைச் சரிபார்த்தவர்களும், மக்கள் எழுப்பும் பாதுகாப்புக் கண்டறிதல்களும். இங்கே எதுவும் நீக்கப்படாது: இனி பொருந்தாத உரிமம் அதன் காரணத்துடன் மூடப்பட்டு பதிவில் இருக்கும்.',
     tabLicences: 'உரிமங்களும் சான்றிதழ்களும்', tabControls: 'கட்டுப்பாடுகளும் சரிபார்ப்புகளும்', tabFindings: 'மக்கள் எழுப்பும் கண்டறிதல்கள்',
     licencesH: 'உரிமங்களும் சான்றிதழ்களும்', alertsH: 'கவனம் தேவை', gapsH: 'ஆய்வாளரிடம் காட்ட எதுவும் கோப்பில் இல்லை', registerH: 'பதிவேடு',

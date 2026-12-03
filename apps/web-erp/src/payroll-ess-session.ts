@@ -81,7 +81,7 @@ export const PAYROLL_ESS_COPY: BilingualCopy<EssCopyKey> = {
     rOffline: 'You are offline — you cannot export until you are back online.', rNeedsReauth: 'Confirm your identity (MFA) again before exporting.',
   },
   ta: {
-    title: 'எனது ஊதியச் சீட்டு', langName: 'English',
+    title: 'என் சம்பளச் சீட்டு', langName: 'English',
     lead: 'உங்கள் சொந்த ஊதியச் சீட்டு, நீங்கள் விலகினால் உங்கள் இறுதித் தீர்வு. இதை நீங்கள் மட்டுமே பார்க்க முடியும் — இது இந்தச் சாதனத்தில் சேமிக்கப்படவில்லை.',
     demoBanner: 'மாதிரித் தகவல் — உண்மையான ஊதியம் அல்ல', offlineBanner: 'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். உங்கள் ஊதியச் சீட்டு இந்தச் சாதனத்தில் சேமிக்கப்படவில்லை; பார்க்க இணைக்கவும், ஆஃப்லைனில் ஏற்றுமதி செய்ய முடியாது.',
     earningsTitle: 'நீங்கள் சம்பாதித்தது', gross: 'மொத்த ஊதியம்', deductionsTitle: 'உங்களிடமிருந்து பிடித்தம்', totalDeductions: 'மொத்தப் பிடித்தம்', net: 'நிகர ஊதியம்',

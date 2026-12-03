@@ -69,7 +69,7 @@ describe.skipIf(!existsSync(CHROMIUM))('W5 pay checks and the committee register
       await says(s.page, '#ps-fig-status', /^Saved on head office\.$/);
       expect(s.writes).toEqual(['POST /v1/hr/payroll/legal-settings/overtimeMultiplierPercent', 'POST /v1/hr/payroll/legal-settings/overtimeMultiplierPercent']);
       await s.page.click('#lang');
-      await says(s.page, '#ps-legal h3', /^தணிக்கையாளரின் சட்ட எண்கள்$/);
+      await says(s.page, '#ps-legal h3', /^பட்டயக் கணக்காளரின் சட்ட எண்கள்$/);
       expect(s.errors).toEqual([]);
     } finally { await s.close(); }
   }, 120_000);
