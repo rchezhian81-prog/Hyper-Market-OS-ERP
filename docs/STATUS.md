@@ -44,6 +44,28 @@ Owner, in writing (3 Dec 2026): "Start option C … decide the small things your
      the code is not shown again.
   4. Publish the changed sheets SOP-18 and SOP-19 again on **Help and procedures → The shop's own sheets**.
 - **Owner decision needed:** none.
+## Option C — product recall instructions name the real menu (D-173, 3 Dec 2026)
+Owner, in writing (3 Dec): "Start option C: fix the four small problems found while writing the guides". Part 3. Branch
+`claude/c3-recall-menu-name` (no pull request yet). Documents and a guardrail only; no screen changed.
+- **Done (D-173):** `docs/runbooks/product-recall.md` said "Quality → Lot trace → Export" — no such menu, screen or button.
+  It now walks the two real screens, **Waste, expiry & returns → Recalls & trace** and **Waste, expiry & returns →
+  Expiry & recalls**, with their real buttons: **Start the recall** (and the confirm sheet), **What this store's tills
+  refuse now**, **Trace** → **A batch → who bought it (forward)** → **Download to Excel**, **What the shop cannot say
+  (gaps)**, **Call list** → **Phoned — tick**, **SMS notices**, **Close this recall** (Got back, Destroyed). Three other
+  untrue lines corrected: a "Compliance" role does not start a recall (the owner and the store manager do); the
+  system refuses to close a recall with stock still out only on **Expiry & recalls** (Recalls & trace asks for the
+  evidence only); "reconciled: false" is now the screen's own words (a gap: more left than ever arrived). Added: what the
+  screens say with the internet down, and **Withdraw — started by mistake**. Operations guide topic 13 likewise.
+- **Guardrail:** `tests/guardrails/runbook-menu-paths-name-real-screens.test.ts` — any bold "Group → Screen" path in a
+  runbook, guide or English sheet must name a real screen of that menu group (paths into Windows, GitHub or Bpal are
+  left alone); every bold arrow path in the recall runbook must be a real menu path or words the recall screens show.
+  Failed 1 of 3 before the fix, passes 3 of 3 after.
+- **Decided under OB-801:** none needed.
+- **Owner, in the store:** 1. Print the new `docs/runbooks/product-recall.md` and keep it with the operations guide.
+  2. Practise once with a made-up batch on the demo copy (not the real shop): open **Waste, expiry & returns →
+  Recalls & trace**, press **Trace**, choose **A batch → who bought it (forward)**, type any batch you received and
+  press **Trace** — the list and **Download to Excel** appear. Do not start a recall on the real shop to practise.
+- **Owner decision needed:** none. **Blocked:** nothing.
 
 ## Owner's access decisions, part 2 (OB-945, OB-946, 3 Dec 2026)
 Owner, in writing: **"picker A, approver A"**. Branch `claude/owner-access-decisions-2` (no pull request yet).
