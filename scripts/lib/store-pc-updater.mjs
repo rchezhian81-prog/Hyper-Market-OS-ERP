@@ -28,6 +28,18 @@
 //      over the program folder exactly, the old `setup` run (services re-made, started, READY), the same checks again.
 //      The outcome — UPDATED · PUT BACK · NOT PUT BACK (a person is needed) — is written down and shown on the page.
 //
+// ── Going back to the previous version (D-172 · OB-948) ──────────────────────────────────────────────────────────
+// After an update that said UPDATED, the owner may ask on the same page to go back to the version kept at that update.
+// The request (update-request.json, kind sre-store-pc-go-back-request-v1) is taken exactly like an update request, and
+// goes the SAME safe way as the automatic undo above: the same checks (made within the hour, the owner named, no till
+// shift open — asked twice), an encrypted backup first, the running version kept whole too (the way back from going
+// back), then from that kept copy: the services stopped, the kept previous version put back over the program folder, its
+// own `setup`, the same checks. Any failure puts the running version back by itself. REFUSED, with nothing changed, when
+// no earlier version is kept whole on this PC, or when the shop's data has moved on in a way the earlier version cannot
+// read (its database steps are not the first steps of the running version's — the rollback drill's own rule). The
+// automatic undo goes back even then (the shop must not stay down); a button never does. status\go-back.json tells the
+// page what can be gone back to; the updater decides again for itself — the page's word is a wish, as above.
+//
 // ── What is never touched ──────────────────────────────────────────────────────────────────────────────────────────
 // The shop's DATA is never rolled back, copied over or deleted (hard rule #2: ledgers are append-only; the project's own
 // rollback rule, docs/runbooks/rollback-drill.md: "nothing is ever restored over the live database"). Putting the old
@@ -89,6 +101,11 @@ export const SPARE_BYTES = 512 * 1024 ** 2;
 export const SETUP_WAIT_MS = 60 * 60_000;
 export const TILL_ANSWER_WAIT_MS = 2 * 60_000;
 export const OPEN_SHIFTS_PATH = '/update/open-shifts';
+/** D-172 · OB-948: the owner's "Go back" request, left by the page in the same file as an update request. */
+export const GO_BACK_REQUEST_KIND = 'sre-store-pc-go-back-request-v1';
+/** status\go-back.json: what the page may offer to go back to (replaced whole; the updater decides again for itself). */
+export const GO_BACK_FILE = 'go-back.json';
+export const GO_BACK_KIND = 'sre-store-pc-go-back-v1';
 
 const SHA256 = /^[0-9a-f]{64}$/;
 const COMMIT = /^[0-9a-f]{40}$/;
@@ -126,6 +143,60 @@ export function updaterPaths(deps, L) {
     nodeOf: (root) => p.join(root, 'runtime', 'node', 'node.exe'),
     toolOf: (root) => p.join(root, 'scripts', 'store-computer.mjs'),
   };
+}
+
+/** The kept copies' folder beside a program folder (…\SRE Retail OS kept). */
+export function keptRootOf(deps, app) {
+  const p = pathFor(deps.platform);
+  return p.join(p.dirname(app), KEPT_FOLDER);
+}
+
+/** An installed release folder's version, or undefined (release.json, its own Node and the tool must be there). */
+export function installedVersion(deps, folder) {
+  const P = updaterPaths(deps, { dataRoot: '', statusDir: '', runDir: '' });
+  const v = readJson(deps.fs, pathFor(deps.platform).join(folder, RELEASE_MARKER))?.version;
+  if (!isReleaseVersion(v) || !deps.fs.existsSync(P.nodeOf(folder)) || !deps.fs.existsSync(P.toolOf(folder))) return undefined;
+  return v;
+}
+
+/** The newest kept copy older than `current` (…\SRE Retail OS kept\<version>) beside `app` (default: this release), or undefined. */
+export function newestKeptBefore(deps, current, app = deps.repoRoot) {
+  const p = pathFor(deps.platform);
+  const root = keptRootOf(deps, app);
+  if (!deps.fs.existsSync(root)) return undefined;
+  const found = deps.fs.readdirSync(root).map(String)
+    .filter((n) => isReleaseVersion(n) && compareVersions(n, current) < 0 && installedVersion(deps, p.join(root, n)) === n)
+    .sort((a, b) => compareVersions(b, a));
+  return found.length === 0 ? undefined : p.join(root, found[0]);
+}
+
+/**
+ * D-172 · OB-948: may the owner go back from the release in `app`, and to which version? { state, running, previous,
+ * said, problems }: 'available' — an earlier version is kept whole and can run on the shop's data as it is now;
+ * 'not-safe' — one is kept, but its database steps are not the first steps of the running version's (the data has moved
+ * on in a way it cannot read); 'none' — nothing earlier is kept.
+ */
+export function goBackState(deps, app) {
+  const running = installedVersion(deps, app) ?? null;
+  if (running === null) return { state: 'none', running, previous: null, said: `${app} is not an installed release`, problems: [] };
+  const kept = newestKeptBefore(deps, running, app);
+  if (kept === undefined) return { state: 'none', running, previous: null, said: 'no earlier version is kept on this PC', problems: [] };
+  const previous = installedVersion(deps, kept);
+  const problems = migrationProblems(migrationsOf(deps.fs, deps.platform, kept), migrationsOf(deps.fs, deps.platform, app));
+  if (problems.length > 0) return { state: 'not-safe', running, previous, said: `version ${previous} cannot read the shop's data as version ${running} has left it: ${problems.join('; ')}`, problems };
+  return { state: 'available', running, previous, said: `version ${previous} is kept whole on this PC and can run on the shop's data as it is now`, problems: [] };
+}
+
+/** Keep goBackState for the page (status\go-back.json, replaced whole). Never fatal: the page then offers nothing. */
+export function writeGoBackState(deps, L, app = deps.repoRoot) {
+  try {
+    const st = goBackState(deps, app);
+    const file = pathFor(deps.platform).join(L.statusDir, GO_BACK_FILE);
+    deps.fs.mkdirSync(L.statusDir, { recursive: true });
+    deps.fs.writeFileSync(`${file}.tmp`, `${JSON.stringify({ kind: GO_BACK_KIND, checkedAt: deps.now().toISOString(), ...st }, null, 2)}\n`, { encoding: 'utf8', mode: 0o644 });
+    deps.fs.renameSync(`${file}.tmp`, file);
+    return st;
+  } catch { return undefined; }
 }
 
 // ── Writing it down (P-08 · OB-719 · hard rule #6) ───────────────────────────────────────────────────────────────────
@@ -242,6 +313,7 @@ export function registerUpdater(deps, L) {
     fs.mkdirSync(L.statusDir, { recursive: true });
     fs.writeFileSync(P.markFile, `${JSON.stringify({ kind: 'sre-store-pc-updater-v1', task: UPDATER_TASK, everyMinutes: UPDATER_EVERY_MINUTES, setAt: deps.now().toISOString() }, null, 2)}\n`, 'utf8');
   } catch { /* the task is there; the page only says it is not set up */ }
+  writeGoBackState(deps, L);
   say(`The updater is set up: the task "${UPDATER_TASK}" looks every ${UPDATER_EVERY_MINUTES} minutes for an update the owner asked for on the Software update page, and does nothing otherwise.`);
   return true;
 }
@@ -318,6 +390,22 @@ export function checkRequest(r, runningVersion, now) {
   return { request: r };
 }
 
+/** D-172 · OB-948: the owner's "Go back" request as the page left it, checked. { request } or { refuse }. */
+export function checkGoBackRequest(r, runningVersion, now) {
+  if (r === null || typeof r !== 'object' || r.kind !== GO_BACK_REQUEST_KIND) return { refuse: 'the request is not one this PC understands' };
+  if (!isReleaseVersion(r.version)) return { refuse: 'the request does not name the version to go back to' };
+  if (typeof r.requestedBy !== 'string' || r.requestedBy.trim() === '') return { refuse: 'the request does not say who made it' };
+  const at = Date.parse(String(r.requestedAt ?? ''));
+  if (!Number.isFinite(at)) return { refuse: 'the request does not say when it was made' };
+  const age = now.getTime() - at;
+  if (age > REQUEST_MAX_AGE_MS) return { refuse: `the request was made at ${r.requestedAt}, more than ${REQUEST_MAX_AGE_MS / 60_000} minutes ago — press Go back again when the shop is ready` };
+  if (age < -5 * 60_000) return { refuse: `the request is dated in the future (${r.requestedAt}) — this PC's clock may be wrong` };
+  if (!isReleaseVersion(runningVersion)) return { refuse: 'the running version is not known' };
+  if (compareVersions(r.version, runningVersion) >= 0) return { refuse: `version ${r.version} is not older than the running ${runningVersion}` };
+  if (typeof r.from === 'string' && r.from !== runningVersion) return { refuse: `the request was made while version ${r.from} ran; this PC now runs ${runningVersion} — press Go back again` };
+  return { request: r };
+}
+
 /** `apply-update` (and, with `install`, its second half). 0 nothing to do or done · 1 not done (said why) · 2 refused. */
 export async function applyUpdate(deps, opts = {}) {
   if (opts.install !== undefined) return installUpdate(deps, opts.install);
@@ -347,9 +435,10 @@ async function takeAndPrepare(deps, L, P, requestFile) {
   const running = releaseInfo(deps)?.version ?? null;
   const raw = readJson(fs, requestFile);
   const version = isReleaseVersion(raw?.version) ? raw.version : 'unknown';
-  const id = `${stampOf(at)}-${version}`;
+  const back = raw?.kind === GO_BACK_REQUEST_KIND;
+  const id = `${stampOf(at)}-${back ? 'back-to-' : ''}${version}`;
   const W = p.join(P.updatesDir, id);
-  const base = { updateId: id, version, from: running, requestedBy: typeof raw?.requestedBy === 'string' ? raw.requestedBy : null };
+  const base = { updateId: id, version, from: running, requestedBy: typeof raw?.requestedBy === 'string' ? raw.requestedBy : null, ...(back ? { act: 'go-back' } : {}) };
   const j = journal(deps, L, base);
 
   // 1 — Taken: moved into its own folder, so it is acted on once only, and kept.
@@ -364,10 +453,11 @@ async function takeAndPrepare(deps, L, P, requestFile) {
   const refuse = (given, extra = {}) => {
     const why = String(given).replace(/[.\s]+$/, '');
     try { j.step('checks', `refused: ${why}`, extra); } catch { /* said below */ }
-    j.progress('refused', `The update to ${version} was not started: ${why}. Nothing was changed.`);
+    j.progress('refused', `${back ? `Going back to version ${version}` : `The update to ${version}`} was not started: ${why}. Nothing was changed.`);
     say(`NOT STARTED — ${why}. Nothing was changed.`);
     return 2;
   };
+  if (back) return prepareGoBack(deps, L, P, W, j, raw, running, at, refuse, base);
   const checked = checkRequest(raw, running, at);
   if (checked.refuse !== undefined) return refuse(checked.refuse);
   const req = checked.request;
@@ -478,6 +568,95 @@ async function takeAndPrepare(deps, L, P, requestFile) {
   return 0;
 }
 
+// ── D-172 · OB-948: the first half of going back — the same checks, backup and keeping as an update ─────────────────
+
+async function prepareGoBack(deps, L, P, W, j, raw, running, at, refuse, base) {
+  const { say, fs } = deps;
+  const p = pathFor(deps.platform);
+  const checked = checkGoBackRequest(raw, running, at);
+  if (checked.refuse !== undefined) return refuse(checked.refuse);
+  const req = checked.request;
+  j.progress('working', `Checking going back to version ${req.version} (asked for by ${req.requestedBy} at ${req.requestedAt}).`, { stepNow: 'checks' });
+
+  // Things that would make the earlier version's setup refuse, said before anything is touched (as for an update).
+  const { settings } = loadSettings(deps);
+  if (settings === undefined) return refuse('this PC\'s settings cannot be read');
+  const docker = dockerCopyState(deps, L, true);
+  if (typeof docker === 'object') return refuse(docker.refuse);
+  if (docker !== 'none') return refuse('this shop still has its data in Docker — the move to Windows services must be finished first (run SRE-Setup.exe)');
+  if (serviceState(deps, SERVICES.database) === 'missing') return refuse('the shop\'s Windows services are not installed on this PC');
+  if (!fs.existsSync(P.nodeOf(P.app)) || !fs.existsSync(p.join(P.app, RELEASE_MARKER))) return refuse(`${P.app} is not an installed release`);
+
+  // The version asked for must be kept WHOLE on this PC, and able to read the shop's data as the running one left it.
+  const target = P.keptOf(req.version);
+  if (installedVersion(deps, target) !== req.version) return refuse(`version ${req.version} is not kept whole on this PC (${target}), so there is nothing to go back to`);
+  const steps = migrationProblems(migrationsOf(fs, deps.platform, target), migrationsOf(fs, deps.platform, P.app));
+  if (steps.length > 0) {
+    return refuse(`the shop's data has moved on in a way version ${req.version} cannot read (${steps.join('; ')}), so going back is not safe — call for help if this version misbehaves`, { databaseSteps: steps });
+  }
+  j.step('checks', 'kept whole and can read the data', { target });
+
+  // OB-718: no till shift open, by the till's own word.
+  const shifts = await openShifts(deps, L);
+  if (shifts.unknown) return refuse('the till did not answer, so it is not known that every till shift is closed');
+  if (shifts.open.length > 0) return refuse(`a till shift is open (${shifts.open.join(', ')}) — close every till first, then press Go back again`);
+  j.step('shifts', 'none open');
+
+  // Room for keeping the running version too (the way back from going back), and some to spare on the data disk.
+  const appBytes = folderBytes(fs, p, P.app);
+  const freeApp = deps.freeDiskBytes(p.dirname(P.app));
+  if (freeApp < appBytes + SPARE_BYTES) return refuse(`there is not enough room on the program's disk to keep the running version (needs about ${Math.ceil((appBytes + SPARE_BYTES) / 1024 ** 2)} MB, ${Math.floor(freeApp / 1024 ** 2)} MB free)`);
+  if (deps.freeDiskBytes(L.dataRoot) < SPARE_BYTES) return refuse('there is not enough room on the data disk (512 MB are needed)');
+
+  // An encrypted backup first — the hourly backup's own method. No backup, no going back.
+  const schedule = readSchedule(deps, L);
+  if (schedule === undefined) return refuse('the automatic backup is not set up, so there is no backup drive to back up to first');
+  const driveRefusal = folderRefusal(deps, schedule.to);
+  if (driveRefusal !== undefined) return refuse(`the backup drive cannot be used: ${driveRefusal}`);
+  const ctx = ready({ ...deps, say: () => {} });
+  if (ctx.code !== undefined) return refuse('this PC\'s settings refused the backup');
+  const bkey = readBackupKey(deps, L).key;
+  j.progress('working', `Backing up before going back to version ${req.version}.`, { stepNow: 'backup' });
+  say(`Backing up everything to ${schedule.to} before anything changes…`);
+  const b = takeStoreBackup(deps, ctx, schedule.to, bkey);
+  recordBackupOutcome(deps, L, { kind: 'before-going-back', to: schedule.to, ...b });
+  if (!b.ok) return refuse(`the backup before going back did not work: ${b.problem}`);
+  j.step('backup', 'done', { backupId: b.manifest.backupId, to: schedule.to });
+  say(`BACKUP DONE — ${b.manifest.backupId}.`);
+
+  // The running release kept whole too: the way back if going back does not work, and an update again later.
+  const kept = P.keptOf(running);
+  const m = mirror(deps, P.app, kept);
+  const keptRel = readJson(fs, p.join(kept, RELEASE_MARKER));
+  if (!m.ok || keptRel?.version !== running || !fs.existsSync(P.nodeOf(kept)) || !fs.existsSync(P.toolOf(kept))) {
+    return refuse(`the running version could not be kept beside the program (${m.ok ? 'the copy is not complete' : m.said})`);
+  }
+  j.step('keep', 'running version kept', { kept });
+  say(`KEPT — the running version ${running} is copied to ${kept}: it is the way back if going back does not work.`);
+
+  // The second half, from that kept copy, as its own task (the program folder is replaced under it).
+  const plan = { kind: 'sre-store-pc-update-plan-v1', mode: 'go-back', ...base, version: req.version, target, app: P.app, kept, backupId: b.manifest.backupId, requestedAt: req.requestedAt };
+  fs.writeFileSync(p.join(W, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`, 'utf8');
+  const tasks = tasksFor(deps, L);
+  const keptNode = P.nodeOf(kept);
+  const keptTool = P.toolOf(kept);
+  if (/['"]/.test(`${keptNode}${keptTool}${W}`)) return refuse('a folder name has a quote mark in it, which a task cannot carry safely');
+  const root = String(deps.env.SystemRoot || deps.env.windir || 'C:\\Windows');
+  const xml = systemTaskXml({
+    description: `SRE Retail OS: goes back from version ${running} to the kept version ${req.version}, and puts ${running} back by itself if anything fails. Made for one request by "${UPDATER_TASK}". D-172.`,
+    command: p.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    args: `-NoProfile -NonInteractive -WindowStyle Hidden -Command "& '${keptNode}' '${keptTool}' apply-update --install '${W}'; exit $LASTEXITCODE"`,
+    workingDir: kept, timeLimit: 'PT3H',
+  });
+  const reg = tasks?.register(INSTALL_TASK, xml);
+  const go = reg?.ok ? tasks.run?.(INSTALL_TASK) : undefined;
+  if (!reg?.ok || !go?.ok) return refuse(`Windows did not start going back (${reg?.said ?? go?.said ?? 'no task scheduler'})`);
+  j.step('handed-over', 'going back started', { task: INSTALL_TASK });
+  j.progress('working', `Going back to version ${req.version}. The till pauses for a few minutes; version ${running} comes back by itself if anything fails.`, { stepNow: 'install' });
+  say(`STARTED — going back to version ${req.version}, by the task "${INSTALL_TASK}". The till pauses for a few minutes.`);
+  return 0;
+}
+
 // ── The second half: install, check, and put the old version back by itself on any failure ───────────────────────────
 
 async function installUpdate(deps, W) {
@@ -488,18 +667,21 @@ async function installUpdate(deps, W) {
   const plan = readJson(fs, p.join(String(W), 'plan.json'));
   if (plan?.kind !== 'sre-store-pc-update-plan-v1') { say(`REFUSED — ${W} holds no update plan. Nothing was changed.`); return 2; }
   const P = { ...updaterPaths(deps, L), app: plan.app };
-  const base = { updateId: plan.updateId, version: plan.version, from: plan.from, requestedBy: plan.requestedBy };
+  const back = plan.mode === 'go-back';
+  const base = { updateId: plan.updateId, version: plan.version, from: plan.from, requestedBy: plan.requestedBy, ...(back ? { act: 'go-back' } : {}) };
   const j = journal(deps, L, base);
+  const what = back ? `Going back to version ${plan.version}` : `The update to ${plan.version}`;
 
   // 7 — Once more, right before anything stops: no till shift open; the downloaded file is still the signed one.
   const shifts = await openShifts(deps, L);
   if (shifts.unknown || shifts.open.length > 0) {
     const why = shifts.unknown ? 'the till did not answer, so it is not known that every till shift is closed' : `a till shift was opened (${shifts.open.join(', ')})`;
     j.step('shifts', `refused: ${why}`);
-    j.progress('refused', `The update to ${plan.version} was not started: ${why}. Nothing was changed.`);
+    j.progress('refused', `${what} was not started: ${why}. Nothing was changed.`);
     say(`NOT STARTED — ${why}. Nothing was changed.`);
     return 2;
   }
+  if (back) return goBackHalf(deps, L, P, plan, j);
   if (!fs.existsSync(plan.setupFile) || sha256File(fs, plan.setupFile) !== plan.sha256) {
     j.step('download', 'refused: the setup program changed on disk after it was checked');
     j.progress('refused', `The update to ${plan.version} was not started: the downloaded setup program is no longer the signed one. Nothing was changed.`);
@@ -527,6 +709,7 @@ async function installUpdate(deps, W) {
     // Best effort: without the internet the check says so, and the page still shows "Updated" from the line below.
     deps.spawn(P.nodeOf(P.app), [P.toolOf(P.app), 'check-update'], { cwd: P.app, env: deps.env, timeout: 2 * 60_000 });
     j.progress('updated', `Updated to version ${plan.version}. Every check passed.`, { stepNow: 'done', backupId: plan.backupId });
+    writeGoBackState(deps, L, P.app);
     say(`UPDATED — this PC now runs version ${plan.version}. Every check passed. The backup taken first is ${plan.backupId}; the old version ${plan.from} is kept in ${plan.kept}.`);
     return 0;
   }
@@ -540,6 +723,48 @@ async function installUpdate(deps, W) {
   say(`PUTTING VERSION ${plan.from} BACK, by itself. The shop's data is not touched.`);
   if (steps.length > 0) say(`  WARNING — ${steps.join('; ')}. The old version is put back all the same (the shop must not stay down); the checks below say whether it works.`);
   await putBack(deps, L, P, plan, j, steps);
+  return 1;
+}
+
+/** D-172 · OB-948: the second half of going back — the kept earlier version over the program, its own setup, the checks. */
+async function goBackHalf(deps, L, P, plan, j) {
+  const { say, fs } = deps;
+  // Once more, right before anything stops: the earlier version still kept whole and still able to read the data.
+  const steps = installedVersion(deps, plan.target) !== plan.version ? [`version ${plan.version} is no longer kept whole in ${plan.target}`]
+    : migrationProblems(migrationsOf(fs, deps.platform, plan.target), migrationsOf(fs, deps.platform, P.app));
+  if (steps.length > 0) {
+    const why = steps.join('; ');
+    j.step('checks', `refused: ${why}`);
+    j.progress('refused', `Going back to version ${plan.version} was not started: ${why}. Nothing was changed.`);
+    say(`NOT STARTED — ${why}. Nothing was changed.`);
+    return 2;
+  }
+  j.step('go-back', 'started');
+  say(`Going back to version ${plan.version} (the services stop, the kept version is put over the program, the services start again)…`);
+  await stopServices(deps);
+  let failure;
+  const m = mirror(deps, plan.target, P.app);
+  if (!m.ok) failure = `the kept version ${plan.target} could not be put over ${P.app} (${m.said})`;
+  else {
+    j.step('go-back', 'program put back', { from: plan.target });
+    const setup = deps.spawn(P.nodeOf(P.app), [P.toolOf(P.app), 'setup'], { cwd: P.app, env: deps.env, timeout: SETUP_WAIT_MS });
+    failure = ran(setup) ? await theChecks(deps, L, P, plan.version) : `version ${plan.version}'s own setup did not finish (${firstLine(setup)})`;
+  }
+  if (failure === undefined) {
+    j.step('checks', 'passed');
+    // The page's "what the last check found" asked again by the program now running (it offers the newer version again).
+    deps.spawn(P.nodeOf(P.app), [P.toolOf(P.app), 'check-update'], { cwd: P.app, env: deps.env, timeout: 2 * 60_000 });
+    writeGoBackState(deps, L, P.app);
+    j.progress('gone-back', `This PC runs version ${plan.version} again. Every check passed. The shop's data was not touched. Version ${plan.from} stays kept in ${plan.kept}; the page offers it again as an update when you are ready.`, { stepNow: 'done', backupId: plan.backupId });
+    say(`WENT BACK — this PC runs version ${plan.version} again. Every check passed. The backup taken first is ${plan.backupId}; version ${plan.from} is kept in ${plan.kept}.`);
+    return 0;
+  }
+  j.step('go-back', `failed: ${failure}`);
+  j.progress('working', `Going back to version ${plan.version} did not work (${failure}). Putting version ${plan.from} back…`, { stepNow: 'rollback' });
+  say(`NOT GONE BACK — ${failure}.`);
+  say(`PUTTING VERSION ${plan.from} BACK, by itself. The shop's data is not touched.`);
+  await putBack(deps, L, P, plan, j, []);
+  writeGoBackState(deps, L, P.app);
   return 1;
 }
 
@@ -563,7 +788,7 @@ async function putBack(deps, L, P, plan, j, steps) {
   const m = mirror(deps, plan.kept, P.app);
   const fail = (why) => {
     j.step('rollback', `FAILED: ${why}`);
-    j.progress('rollback-failed', `The update to ${plan.version} did not work, and version ${plan.from} could NOT be put back by itself: ${why}. The till may not work. Call for help now; the backup taken first is ${plan.backupId}.`, { stepNow: 'rollback', backupId: plan.backupId });
+    j.progress('rollback-failed', `${plan.mode === 'go-back' ? `Going back to version ${plan.version}` : `The update to ${plan.version}`} did not work, and version ${plan.from} could NOT be put back by itself: ${why}. The till may not work. Call for help now; the backup taken first is ${plan.backupId}.`, { stepNow: 'rollback', backupId: plan.backupId });
     say(`NOT PUT BACK — ${why}.`);
     say(`  A PERSON IS NEEDED NOW. Restart the PC; if the till does not come back, run ${p.join(plan.kept, 'runtime', 'node', 'node.exe')} "${p.join(plan.kept, 'scripts', 'store-computer.mjs')}" setup as administrator, and send me a photo of this screen. The backup taken first is ${plan.backupId}.`);
     return 'failed';
@@ -576,7 +801,7 @@ async function putBack(deps, L, P, plan, j, steps) {
   if (failure !== undefined) return fail(failure);
   j.step('rollback', 'put back and checked');
   const warn = steps.length === 0 ? '' : ' Its database steps differ from the new version\'s, so send a photo of this page today.';
-  j.progress('rolled-back', `The update to ${plan.version} did not work. Version ${plan.from} was put back by itself and every check passed. The shop's data was not touched.${warn} Nothing else needs doing now.`, { stepNow: 'done', backupId: plan.backupId, ...(steps.length === 0 ? {} : { databaseSteps: steps }) });
+  j.progress('rolled-back', `${plan.mode === 'go-back' ? `Going back to version ${plan.version}` : `The update to ${plan.version}`} did not work. Version ${plan.from} was put back by itself and every check passed. The shop's data was not touched.${warn} Nothing else needs doing now.`, { stepNow: 'done', backupId: plan.backupId, ...(steps.length === 0 ? {} : { databaseSteps: steps }) });
   say(`PUT BACK — version ${plan.from} runs again, and every check passed. The shop's data was not touched. The backup taken first is ${plan.backupId}.`);
   return 'put-back';
 }

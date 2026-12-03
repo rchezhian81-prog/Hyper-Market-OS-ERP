@@ -5,7 +5,7 @@
     "register": "docs/registers/sp10-staff-uat.md",
     "scope": "docs/evidence/TEST-SCOPE.md"
   },
-  "testFiles": 2610,
+  "testFiles": 2611,
   "sessions": {
     "total": 0,
     "pass": 0,
@@ -6548,10 +6548,10 @@
       "id": "MG-02",
       "label": "E2E_VERIFIED",
       "counts": {
-        "unit": 8,
-        "integration": 6,
+        "unit": 7,
+        "integration": 5,
         "realDb": 3,
-        "browser": 2,
+        "browser": 1,
         "connected": 1,
         "device": 0,
         "uat": 0
@@ -6563,14 +6563,12 @@
           "tests/unit/migration-load-command.test.ts",
           "tests/unit/migration-load.test.ts",
           "tests/unit/migration-preservation-route.test.ts",
-          "tests/unit/ob950-the-import-page-checks-everything-by-itself.test.ts",
           "tests/unit/u6-the-old-system-page-loads-the-delta-once.test.ts",
           "tests/unit/w4-the-old-system-checks-load-steps-session.test.ts"
         ],
         "integration": [
           "tests/integration/backup-is-one-moment.test.ts",
           "tests/integration/migration-pipeline.test.ts",
-          "tests/integration/ob950-the-import-page-checks-everything-by-itself.test.ts",
           "tests/integration/the-old-shop-arrives-whole.test.ts",
           "tests/integration/the-owner-seals-the-export-and-writes-the-parallel-run-terms.test.ts",
           "tests/integration/we-get-it-out-ourselves.test.ts"
@@ -6581,7 +6579,6 @@
           "tests/integration/we-get-it-out-ourselves.test.ts"
         ],
         "browser": [
-          "tests/e2e/ob950-the-import-page-checks-everything-by-itself.e2e.ts",
           "tests/e2e/w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts"
         ],
         "connected": [
@@ -6693,7 +6690,7 @@
       "label": "E2E_VERIFIED",
       "counts": {
         "unit": 10,
-        "integration": 11,
+        "integration": 10,
         "realDb": 7,
         "browser": 2,
         "connected": 2,
@@ -6718,7 +6715,6 @@
           "tests/integration/history-and-open-orders-load.test.ts",
           "tests/integration/migration-load.test.ts",
           "tests/integration/ob940-the-import-page-loads-the-opening-stock-from-bpal.test.ts",
-          "tests/integration/ob950-the-import-page-checks-everything-by-itself.test.ts",
           "tests/integration/opening-load-at-store-volume.test.ts",
           "tests/integration/opening-state-loads.test.ts",
           "tests/integration/the-evening-check-loads-the-old-erps-files-and-signs-the-day.test.ts",
@@ -6753,8 +6749,8 @@
       "id": "MG-06",
       "label": "E2E_VERIFIED",
       "counts": {
-        "unit": 20,
-        "integration": 15,
+        "unit": 19,
+        "integration": 14,
         "realDb": 4,
         "browser": 2,
         "connected": 1,
@@ -6778,7 +6774,6 @@
           "tests/unit/migration-trial-reconcile-route.test.ts",
           "tests/unit/migration-verification-report.test.ts",
           "tests/unit/migration-witness-route.test.ts",
-          "tests/unit/ob950-the-import-page-checks-everything-by-itself.test.ts",
           "tests/unit/service-commerce.test.ts",
           "tests/unit/sync-http-transport.test.ts",
           "tests/unit/u6-the-old-system-page-loads-the-delta-once.test.ts",
@@ -6793,7 +6788,6 @@
           "tests/integration/migration-pipeline.test.ts",
           "tests/integration/migration-screen-through-the-api.test.ts",
           "tests/integration/ob940-the-import-page-loads-the-opening-stock-from-bpal.test.ts",
-          "tests/integration/ob950-the-import-page-checks-everything-by-itself.test.ts",
           "tests/integration/opening-state-loads.test.ts",
           "tests/integration/the-books-open-from-the-old-trial-balance.test.ts",
           "tests/integration/the-box-pulls-its-migration-register.test.ts",

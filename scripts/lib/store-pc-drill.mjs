@@ -37,10 +37,13 @@ import { DRILL_TARGETS } from './rollback-drill.mjs';
 import { dbSpawn } from './store-computer-db.mjs';
 import { refusedOnServer } from './store-computer-windows.mjs';
 import { SERVICES, serviceState } from './store-computer-services.mjs';
-import { RELEASE_MARKER, releaseInfo } from './store-computer-setup.mjs';
+import { releaseInfo } from './store-computer-setup.mjs';
 import { tasksFor } from './store-computer-schedule.mjs';
 import { compareVersions, isReleaseVersion } from './store-pc-update.mjs';
-import { mirror, openShifts, stopServices, systemTaskXml, theChecks, updaterPaths, SETUP_WAIT_MS } from './store-pc-updater.mjs';
+import { installedVersion, mirror, newestKeptBefore, openShifts, stopServices, systemTaskXml, theChecks, updaterPaths, SETUP_WAIT_MS } from './store-pc-updater.mjs';
+
+// Where the kept releases are, and which one is the newest older one, is the updater's own knowledge (D-172 uses it too).
+export { installedVersion, newestKeptBefore };
 
 export const DRILL_TASK = 'SRE\\Rollback drill';
 export const DRILL_DIR_PREFIX = 'drill-';
@@ -49,25 +52,6 @@ export const DRILL_KIND = 'store-computer-rollback-drill';
 
 const readJson = (fs, f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return undefined; } };
 const ran = (r) => r !== undefined && r.error === undefined && r.status === 0;
-
-/** An installed release folder's version, or undefined (release.json, its own Node and the tool must be there). */
-export function installedVersion(deps, folder) {
-  const p = pathFor(deps.platform);
-  const P = updaterPaths(deps, { dataRoot: '', statusDir: '', runDir: '' });
-  const v = readJson(deps.fs, p.join(folder, RELEASE_MARKER))?.version;
-  if (!isReleaseVersion(v) || !deps.fs.existsSync(P.nodeOf(folder)) || !deps.fs.existsSync(P.toolOf(folder))) return undefined;
-  return v;
-}
-
-/** The newest kept copy older than `current` (…\SRE Retail OS kept\<version>), or undefined. */
-export function newestKeptBefore(deps, current) {
-  const P = updaterPaths(deps, { dataRoot: '', statusDir: '', runDir: '' });
-  if (!deps.fs.existsSync(P.keptRoot)) return undefined;
-  const found = deps.fs.readdirSync(P.keptRoot).map(String)
-    .filter((n) => isReleaseVersion(n) && compareVersions(n, current) < 0 && installedVersion(deps, P.keptOf(n)) === n)
-    .sort((a, b) => compareVersions(b, a));
-  return found.length === 0 ? undefined : P.keptOf(found[0]);
-}
 
 /** The checks before anything changes (dry run and real run). { problems, plan }. */
 export function nativeDrillPlan(deps, ctx, opts) {

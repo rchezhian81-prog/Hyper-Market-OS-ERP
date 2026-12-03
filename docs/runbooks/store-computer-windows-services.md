@@ -162,6 +162,38 @@ and every refusal), `<data>\status\update-progress.json` (what the page shows).
 SRE-Setup.exe; `SRE\Software update - install` is made for each update. If the page says *the updater is not set up*,
 run SRE-Setup.exe once more as administrator.
 
+## Going back to the previous version after an update (D-172 · OB-948)
+
+**Who:** the owner only, with his own PIN, when every till shift is closed — the same rules as an update.
+
+1. Plug in the backup drive; close every till.
+2. **Software update** (`http://127.0.0.1:8091/update/`), signed in with your own PIN: press **Go back to <version>**.
+3. The confirm sheet names both versions (**Go back from version … to version …?**). Type your PIN; press **Yes, go back
+   to …** (or **Cancel**).
+4. Within 5 minutes the store computer starts by itself; the page says what it is doing. It ends with **Went back** ·
+   **Going back did not work — the version you had was put back by itself** · **Going back was not started** (why) ·
+   **GOING BACK FAILED AND THE VERSION YOU HAD COULD NOT BE PUT BACK** (red — call for help now; the backup is named).
+
+What happens (`scripts/lib/store-pc-updater.mjs`): the page leaves the request in the same file as an update request
+(`update-request.json`, kind `sre-store-pc-go-back-request-v1`); the same task takes and keeps it; it is checked (made
+within the hour, by a named person, for a version OLDER than the running one, made while this version ran); the earlier
+version must be kept whole in `C:\Program Files\SRE Retail OS kept\<version>` AND its database steps must be the first
+steps of the running version's (the rollback drill's rule) — otherwise **refused, nothing changed**; the till is asked
+whether any shift is open; an encrypted backup goes to the backup drive (no backup, no going back); the running version
+is kept whole too (the way back from going back); then the second task, run from that kept copy, asks the till again,
+stops the services, puts the earlier version over the program (robocopy /MIR), runs its own `setup` and the same checks.
+On any failure the running version is put back by itself, as after a failed update. Nothing is downloaded.
+
+**What the page offers** comes from `<data>\status\go-back.json`, written by `setup`, by every update and going back,
+and by `check-update`: **available** (a kept earlier version that can read the data), **not-safe** (kept, but its
+database steps differ — the page says the data has moved on and offers no button), or **none**. The page shows it only
+for the version this PC runs; the updater decides again for itself.
+
+**Never touched:** the shop's data. **Written down:** the same places as an update (`update-outcomes.log` with
+`"act":"go-back"`, `<data>\updates\<time>-back-to-<version>\`, `update-requests.log` with `go_back_request` lines,
+`update-progress.json`). Unlike the automatic undo (which goes back even when the database steps differ, because the
+shop must not stay down), the button never does.
+
 ## The rollback drill on Windows services (CR-01 step 3e, G9)
 
 **Who:** the store's IT person or the owner, as administrator, with the owner watching (UAT-53). **When:** a quiet time,

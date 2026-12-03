@@ -47,6 +47,36 @@ Owner, in writing: **"Make the Bpal Import page automatic (option A)"**. Branch 
 - **Owner decision needed:** none (see the report for one security note on the Accept wording).
 - **Not done:** the rest of the Import page (item tiles, item cards, the opening stock section's English messages) is not
   re-translated beyond what OB-940 already did.
+## Option C — an owner button to go back to the previous version after an update (D-172, OB-948, 3 Dec 2026)
+Owner, in writing (3 Dec 2026): "Start option C … one pull request per fix, merge when green". Branch
+`claude/c2-update-go-back` (no pull request yet).
+- **Done (D-172):** the store PC's **Software update** page has a part **Go back to the previous version**. The owner
+  presses **Go back to <version>**; a confirm sheet names both versions ("Go back from version … to version …?") and
+  what happens; his own PIN; **Yes, go back to …**. The request goes into the same file as an update request and the
+  same 5-minute updater takes it and goes the same safe way as its automatic undo: every till closed (asked twice), a
+  backup first, the running version kept too, the earlier one put back and checked — and the running one put back by
+  itself if anything fails. The page then says **Went back**, **Going back did not work — the version you had was put
+  back by itself**, **Going back was not started** (why), or the red **GOING BACK FAILED …**. English and Tamil.
+- **Never risks data:** refused, with no button and plain words, when no earlier version is kept whole, or when the
+  shop's data has moved on in a way the earlier version cannot read (the rollback drill's own rule). Owner only (the
+  store manager is refused even holding the setup word); written down before the answer, every refusal too.
+- **Tests:** unit (pretend Windows: both halves, put back on failure, 9 refusals, the second half's re-checks; the page's
+  decisions and words), integration on the real till service, browser (English and Tamil). All new tests failed first
+  on main. The real Windows step (services, robocopy, setup) is tested on the pretend Windows, as the updater's own
+  tests are — not on a real Windows here.
+- **Decided under OB-801:** OB-948 (the request in the same file; the page reads `status\go-back.json` written by the
+  store-computer tool; the version confirmed must still be the one; the licence in reduced mode refuses it as it
+  refuses an update).
+- **Owner, in the store (after the next update):**
+  1. Open SRE Office → About → **Software update**, sign in with your own PIN. Under **Go back to the previous version**
+     it should name the version you had before (or say there is none yet, before the first update from this page).
+  2. Do NOT press it unless the new version misbehaves. If you ever do: close every till, plug in the backup drive,
+     press **Go back to …**, check both version numbers on the sheet, type your PIN, press **Yes, go back to …**, and
+     watch the page for 5–10 minutes until it says **Went back**.
+- **Owner decision needed (security/licence, batched):** in licence reduced mode, should going back be allowed? A keep
+  it refused, as an update is (built); B allow going back even in reduced mode (it installs nothing new).
+- **Not done:** the SOP sheets (SOP-16, SOP-18) do not describe updates (SOP-16 points to the store-computer guide), so
+  no sheet changed; the clean-Windows CI job (step 3f) does not drive going back yet.
 ## Option C — Store setup follows the Tamil choice; two Tamil wording clashes (D-174, D-175, OB-949, 3 Dec 2026)
 Owner, in writing (3 Dec): "Start option C … one pull request per fix". Branch `claude/c4-tamil-setup-and-clashes` (no pull request yet).
 - **D-174 — Store setup opens in Tamil when Tamil was chosen (done):** the page reads head office before it draws, and
