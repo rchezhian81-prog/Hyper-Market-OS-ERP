@@ -26,6 +26,13 @@ program put back and its own setup run, checked; then this release put back and 
 `SRE\Rollback drill`, from the kept copy of this release. Read the outcome with `store-computer drill-result`; the record
 is written to the records folder and, read-only, to the backup drive. The database is never rolled back. See
 `docs/runbooks/store-computer-windows-services.md`, "The rollback drill on Windows services".
+
+**Going back for real, after an update (D-172 · OB-948):** the owner's **Go back to <version>** on the Software update
+page uses the same path as the drill's step 3 and the updater's automatic undo — the same kept copy, the same
+compatibility rule (the earlier version's database steps must be the first steps of the running one's; otherwise it is
+refused, and the page says the data has moved on), every till closed, a backup first, and the running version put back
+by itself if anything fails. It does not roll forward afterwards; the newer version is offered again as an update. See
+"Going back to the previous version after an update" in `store-computer-windows-services.md`.
 ---
 
 ## What the drill does, in order

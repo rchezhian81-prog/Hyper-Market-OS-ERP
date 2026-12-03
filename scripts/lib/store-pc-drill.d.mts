@@ -7,7 +7,7 @@ export declare const DRILL_STATE: 'drill.json';
 export declare const DRILL_KIND: 'store-computer-rollback-drill';
 
 export declare function installedVersion(deps: Deps, folder: string): string | undefined;
-export declare function newestKeptBefore(deps: Deps, current: string): string | undefined;
+export declare function newestKeptBefore(deps: Deps, current: string, app?: string): string | undefined;
 export declare function nativeDrillPlan(deps: Deps, ctx: unknown, opts: { to: string; previous?: string }): { problems: string[]; plan: Record<string, unknown> };
 export declare function nativeDrill(deps: Deps, ctx: unknown, opts: { by?: string; to?: string; previous?: string; run?: boolean; continue?: string }): Promise<number>;
 export declare function drillResult(deps: Deps, L: { records: string; dataRoot: string; statusDir: string; runDir: string }): number;

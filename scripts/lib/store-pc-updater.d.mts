@@ -29,3 +29,15 @@ export declare function registerUpdater(deps: Deps, L: Layout & Record<string, u
 export declare function checkRequest(r: unknown, runningVersion: string | null | undefined, now: Date): { request: Record<string, string> } | { refuse: string };
 export declare function updateApiBase(deps: Pick<Deps, 'env'>): string;
 export declare function applyUpdate(deps: Deps, opts?: { install?: string }): Promise<number>;
+
+// D-172 · OB-948: going back to the previous version, the same safe way as the automatic undo.
+export declare const GO_BACK_REQUEST_KIND: 'sre-store-pc-go-back-request-v1';
+export declare const GO_BACK_FILE: 'go-back.json';
+export declare const GO_BACK_KIND: 'sre-store-pc-go-back-v1';
+export interface GoBackState { state: 'available' | 'not-safe' | 'none'; running: string | null; previous: string | null; said: string; problems: string[] }
+export declare function keptRootOf(deps: Deps, app: string): string;
+export declare function installedVersion(deps: Deps, folder: string): string | undefined;
+export declare function newestKeptBefore(deps: Deps, current: string, app?: string): string | undefined;
+export declare function goBackState(deps: Deps, app: string): GoBackState;
+export declare function writeGoBackState(deps: Deps, L: Layout, app?: string): GoBackState | undefined;
+export declare function checkGoBackRequest(r: unknown, runningVersion: string | null | undefined, now: Date): { request: Record<string, string> } | { refuse: string };

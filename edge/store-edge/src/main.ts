@@ -155,7 +155,7 @@ import { releaseFrom, type AboutFacts } from './about-page'; // CR-01 step 2d (O
 import * as licenceFs from 'node:fs'; // CR-01 step 5 (OI-10): the licence folder, read and appended synchronously (small files)
 import * as licencePath from 'node:path';
 import { appendHistory, licenceNow, loadLicence, readHistory, requestFor, sellerKeys, LICENCE_DIR } from '../../../scripts/lib/store-licence.mjs';
-import { UPDATE_LOG, UPDATE_PROGRESS_FILE, UPDATE_REQUEST_FILE, UPDATER_MARK_FILE, readUpdateCheck, readUpdateProgress } from './update-page'; // CR-01 step 3c/3d (OI-05)
+import { GO_BACK_FILE, GO_BACK_REQUEST_KIND, UPDATE_LOG, UPDATE_PROGRESS_FILE, UPDATE_REQUEST_FILE, UPDATER_MARK_FILE, readGoBack, readUpdateCheck, readUpdateProgress } from './update-page'; // CR-01 step 3c/3d (OI-05) · D-172
 import { PRIVILEGE_LOG, privilegeSealKey, type PrivilegeDeps, type RelayAnswer } from './office-privilege'; // CR-01 step 4a (OI-06 · ADR-0033)
 import { randomUUID as newPrivilegeRequestId } from 'node:crypto';
 import { appendTillCredential } from './till-pin-command'; // CR-01 step 4b-2 (OB-734)
@@ -2436,6 +2436,12 @@ export async function startEdge(
       await rename(`${file}.tmp`, file);
     },
     now: () => new Date().toISOString(),
+    // D-172 · OB-948: what the store-computer tool found can be gone back to (status\go-back.json), the version this PC
+    // runs (release.json; else what the last check said), and whether a request already waits or an update runs.
+    goBack: () => readGoBack((() => { try { return updateCheckFile === undefined ? undefined : readFileSync(join(dirname(updateCheckFile), GO_BACK_FILE), 'utf8'); } catch { return undefined; } })()),
+    running: () => aboutFacts.release ?? null,
+    busy: () => existsSync(join(settings['EDGE_DATA_DIR']!, UPDATE_REQUEST_FILE))
+      || readUpdateProgress((() => { try { return updateCheckFile === undefined ? undefined : readFileSync(join(dirname(updateCheckFile), UPDATE_PROGRESS_FILE), 'utf8'); } catch { return undefined; } })())?.state === 'working',
   };
   // CR-01 step 4a (OI-06 · ADR-0033 · OB-731 "A" · OB-732 "B"): on this PC, with the office PIN on and NO head-office link, a
   // person signed in to the office screens may ask for a role or approve one — their PIN typed again, checked by the till's
@@ -2528,6 +2534,12 @@ export async function startEdge(
           try {
             const r = JSON.parse(readFileSync(join(settings['EDGE_DATA_DIR']!, UPDATE_REQUEST_FILE), 'utf8')) as { requestedAt?: unknown };
             return typeof r.requestedAt === 'string' ? r.requestedAt : undefined;
+          } catch { return undefined; }
+        },
+        waitingFor: () => {
+          try {
+            const r = JSON.parse(readFileSync(join(settings['EDGE_DATA_DIR']!, UPDATE_REQUEST_FILE), 'utf8')) as { kind?: unknown };
+            return r.kind === GO_BACK_REQUEST_KIND ? 'go-back' as const : 'update' as const;
           } catch { return undefined; }
         },
       },

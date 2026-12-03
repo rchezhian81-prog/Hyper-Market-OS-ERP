@@ -55,7 +55,7 @@ import { installServices, removeServices, servicesStatus } from './store-compute
 import { driveChoices, firstRun, releaseInfo, writeShortcuts } from './store-computer-setup.mjs';
 import { databaseProblem, dbSpawn, readServicesMarker } from './store-computer-db.mjs';
 import { checkUpdateCommand, updateKeyCommand } from './store-pc-update-check.mjs';
-import { applyUpdate } from './store-pc-updater.mjs';
+import { applyUpdate, writeGoBackState } from './store-pc-updater.mjs';
 import { drillResult } from './store-pc-drill.mjs';
 import { licenceCommand } from './store-computer-licence.mjs';
 import { remoteAccessOff, remoteAccessOn, remoteAccessSetup, remoteAccessStatus } from './store-computer-remote.mjs'; // OB-840 · ADR-0035
@@ -1591,7 +1591,7 @@ export async function main(argv, given) {
     case 'autostart': return autostart(deps, { off: cl.off });
     case 'migrate-data-folder': return migrateDataFolder(deps, { dataDrive: cl.dataDrive });
     case 'update': return update(deps, { from: cl.from, to: cl.to });
-    case 'check-update': return checkUpdateCommand(deps, resolveLayout(deps));
+    case 'check-update': { const L = resolveLayout(deps); const code = await checkUpdateCommand(deps, L); if (deps.platform === 'win32' && L.mode === 'data-folder') writeGoBackState(deps, L); return code; } // D-172: what the page may offer to go back to
     case 'update-key': return updateKeyCommand(deps, resolveLayout(deps), { remove: cl.remove === true });
     case 'apply-update': return applyUpdate(deps, { install: cl.install });
     case 'import': return importPage(deps);
