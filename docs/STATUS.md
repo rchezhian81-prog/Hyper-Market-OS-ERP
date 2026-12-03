@@ -48,6 +48,30 @@ Owner, in writing (3 Dec): "Start option C … one pull request per fix". Branch
 - **A Tamil reader should still check** the chosen words (all Tamil sheets are still marked "not yet checked"). Noted
   for that reader, not changed: the security reviewer is said two ways on SOP-19; "write-off" in the Waste menu is
   தள்ளுபடி, a word also read as "discount".
+## Option C — a screen to give a handheld its enrolment code (D-171, OB-947, 3 Dec 2026)
+Owner, in writing (3 Dec 2026): "Start option C … decide the small things yourself under OB-801". Branch
+`claude/c1-handheld-enrolment-code` (no pull request yet).
+- **Done:** **Tills & devices** now has **Give an enrolment code** on each registered handheld's or phone's row, for a
+  person who already manages devices (owner, store manager, platform administrator). The shared confirm sheet comes first;
+  **Make the code** asks head office's existing route as that person; the code shows ONCE with **Works once, until …**
+  (a day), in English and Tamil; **Done — hide the code**, leaving or reloading wipes it; the page never stores it. No
+  internet: "Head office cannot be reached, so no code was made." Head office's rules are unchanged (who may, which
+  devices, one day, one-time use, a new code replaces the old) and the issue is on the audit trail without the code. Head
+  office's route now also keeps no copy of the code for a repeated request (`shownOnce`).
+- **Decided under OB-801:** OB-947 — the button on the existing page (not a new screen); asked directly, never queued; no
+  "how long" choice (the route's one day); the code in the page's memory only; the route's reply not kept for a replay.
+- **Guides:** operations guide topic 9, `in-store-install.md` Step 6 step 3, the demo runbook §4.4, SOP-19 (IT) and
+  SOP-18 (owner, office screens) in English and Tamil.
+- **Tests:** unit, integration (memory and real PostgreSQL with a cold restart) and a browser test on the real store
+  computer — see docs/traceability.md. Screens in English and Tamil kept with the batch.
+- **Owner, in the store (after the next update):**
+  1. Register a spare phone on **Tills & devices** (Register a till or device → kind **Phone** → **Register it** → **Send
+     now**).
+  2. On its row press **Give an enrolment code** → read the sheet → **Make the code**. A code of four groups of five
+     letters and digits shows, with the time it stops working (tomorrow, same time).
+  3. Enrol the phone with it (operations guide topic 9, steps 4–5), then press **Done — hide the code**. Reload the page:
+     the code is not shown again.
+  4. Publish the changed sheets SOP-18 and SOP-19 again on **Help and procedures → The shop's own sheets**.
 - **Owner decision needed:** none.
 ## Option C — product recall instructions name the real menu (D-173, 3 Dec 2026)
 Owner, in writing (3 Dec): "Start option C: fix the four small problems found while writing the guides". Part 3. Branch

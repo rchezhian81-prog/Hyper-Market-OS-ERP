@@ -23,7 +23,11 @@ works from the head-office sign-in, not at the store PC with a till PIN.
 5. **Tills & devices** — every till, scanner, scale and kiosk and its health. **Register a till or device**: type the
    **Device id (for a till, its lane id)**, choose the **Kind**, type **Name people will see** and the **Store**, press
    **Register it**, then **Send now**. Until an app version policy is set: **Head office has no app version policy yet,
-   so it cannot judge the devices.**
+   so it cannot judge the devices.** **Give an enrolment code** (on a registered handheld's or phone's row): press it,
+   read the sheet, press **Make the code**. The code shows once, with **Works once, until …** (a day). Type it on the
+   handheld at once (**Enrol this handheld** → device id and code), then press **Done — hide the code**. Leaving the page
+   loses it; a new code replaces the old one. With no internet it says **Head office cannot be reached, so no code was
+   made.**
 6. **Incidents & recovery drills** — **Record an incident** with a named owner for each follow-up, and record every
    recovery drill; a missed drill stays on the record. Close an incident in your own name.
 7. **Other screens under MORE:** **CERT-In reports and capacity**, **Operational alerts** (tick an alert as seen once you
