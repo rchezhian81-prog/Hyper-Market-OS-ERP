@@ -3117,8 +3117,8 @@
       "label": "E2E_VERIFIED",
       "counts": {
         "unit": 26,
-        "integration": 20,
-        "realDb": 4,
+        "integration": 21,
+        "realDb": 5,
         "browser": 7,
         "connected": 3,
         "device": 0,
@@ -3156,6 +3156,7 @@
         "integration": [
           "tests/integration/background-jobs.test.ts",
           "tests/integration/branch-scope-every-family.test.ts",
+          "tests/integration/c1-a-handheld-enrolment-code-is-shown-once-and-audited.test.ts",
           "tests/integration/config-rollback.test.ts",
           "tests/integration/licence-expiry.test.ts",
           "tests/integration/platform-device-enrolment.test.ts",
@@ -3177,6 +3178,7 @@
         ],
         "realDb": [
           "tests/integration/branch-scope-every-family.test.ts",
+          "tests/integration/c1-a-handheld-enrolment-code-is-shown-once-and-audited.test.ts",
           "tests/integration/support-and-remote-sessions-bind-the-sign-in.test.ts",
           "tests/integration/two-shops-one-system.test.ts",
           "tests/migration/tenants-register.test.ts"
@@ -3206,8 +3208,8 @@
       "label": "E2E_VERIFIED",
       "counts": {
         "unit": 12,
-        "integration": 19,
-        "realDb": 8,
+        "integration": 20,
+        "realDb": 9,
         "browser": 6,
         "connected": 2,
         "device": 0,
@@ -3235,6 +3237,7 @@
           "tests/integration/audit-trail-store.test.ts",
           "tests/integration/audit27-anonymous-refusals-are-counted-not-written-each.test.ts",
           "tests/integration/branch-scope-every-family.test.ts",
+          "tests/integration/c1-a-handheld-enrolment-code-is-shown-once-and-audited.test.ts",
           "tests/integration/compliance-obligation-lifecycle.test.ts",
           "tests/integration/compliance-obligations.test.ts",
           "tests/integration/concurrent-stock-cannot-be-spent-twice.test.ts",
@@ -3253,6 +3256,7 @@
           "tests/integration/a-credit-customers-gstin-files-their-invoices-in-gstr1-b2b.test.ts",
           "tests/integration/audit27-anonymous-refusals-are-counted-not-written-each.test.ts",
           "tests/integration/branch-scope-every-family.test.ts",
+          "tests/integration/c1-a-handheld-enrolment-code-is-shown-once-and-audited.test.ts",
           "tests/integration/concurrent-stock-cannot-be-spent-twice.test.ts",
           "tests/integration/old-till-cash-is-placed-once-and-head-office-records-decide.test.ts",
           "tests/integration/physical-to-system.test.ts",

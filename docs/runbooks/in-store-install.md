@@ -273,9 +273,17 @@ screen is served to a device that has not enrolled.
    kind `handheld` or `mobile`) — the same step every till goes through. The store setup the box pulls from head office carries
    the store's phones (`devices`) from the fleet register — with a code's fingerprint and expiry only, never the code —
    so nothing is copied by hand (PA-06 3b, 10 Oct 2026).
-3. **Issue the code** — `POST /v1/platform/devices/<deviceId>/enrolment` by a person holding
-   `platform.device.manage`. The answer holds the code ONCE (twenty letters and digits in four groups); head office
-   keeps only its fingerprint and the expiry (a day by default). The box has it after its next pull of the store setup.
+3. **Issue the code** — on the office screens (the store PC's, or head office's): **Tills & devices** → on the
+   handheld's row **Give an enrolment code** → read the sheet → **Make the code** (D-171 · OB-947). Only a person
+   holding `platform.device.manage` sees the button (the owner, the store manager, the platform administrator), and
+   head office checks it again; a till, a printer, a blocked or a retired device has none. The page shows the code ONCE
+   (twenty letters and digits in four groups) with **Works once, until …**; type it on the handheld in step 5 at once,
+   then press **Done — hide the code**. Leaving or reloading the page loses it. Head office keeps only its fingerprint and
+   the expiry (a day), seals the issue on the audit trail (`device.enrolment.issue`, who and which device — never the
+   code), and keeps no copy of the reply (a repeated request says the code was withheld). A new code replaces the old.
+   With no internet the page says no code was made — the code comes from head office, so wait for the line. The box has
+   it after its next pull of the store setup. (The same route, `POST /v1/platform/devices/<deviceId>/enrolment`, still
+   answers a technical caller.)
 4. **On the handheld, trust the store computer once (OB-422 · OB-424).** On the **store computer itself**, open
    **http://127.0.0.1:8091/handheld-seal/** (the store PC's own screen — signed in with your office PIN if the
    office PIN is on). The **Handheld seal · கைக்கருவி முத்திரை** page shows three things: a **QR code**, the **code to

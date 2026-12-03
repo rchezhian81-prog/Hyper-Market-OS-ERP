@@ -320,6 +320,7 @@ import type { DeviceChangeCommand } from './fleet-device-command';
 import { deviceChangeRequest, type FleetDeliveryPort } from './fleet-device-delivery';
 import { fleetVersionExceptionsPort, type FleetVersionExceptionsPort } from './fleet-version-exceptions'; // R10-A · OB-540
 import { fleetHealthPort, type FleetHealthPort } from './fleet-health-read'; // W6 · M33-FR-04
+import { fleetEnrolmentPort, type FleetEnrolmentPort } from './fleet-enrolment-code'; // C1 · D-171 · OB-947
 import {
   createProductPublishReviewSession, type ProductPublishReviewPorts, type ProductPublishReviewSession,
 } from './product-publish-review-session';
@@ -5947,6 +5948,8 @@ interface ManagerWindow {
   fleetVersionExceptions?: FleetVersionExceptionsPort;
   /** W6 · M33-FR-04: head office's fleet health, read through the store computer as this person. */
   fleetHealth?: FleetHealthPort;
+  /** C1 · D-171: give a handheld its one-time enrolment code (the code lives in the page's memory only). */
+  fleetEnrolment?: FleetEnrolmentPort;
   /** Where a device change (register/block/retire) queues for the sync agent — device-backed, survives a reload. */
   fleetOutbox?: SyncOutbox;
   productPublishReviewData?: ProductPublishReviewData;
@@ -7733,6 +7736,8 @@ if (browserWindow !== undefined) {
       ...(browserWindow.fleetData?.storeId === undefined ? {} : { storeId: browserWindow.fleetData.storeId }),
       onRead: (f) => { liveFleet = f; },
     });
+    // C1 · D-171 · OB-947: a registered handheld's one-time enrolment code, asked of head office's own route as this person.
+    browserWindow.fleetEnrolment = fleetEnrolmentPort({ permissions: browserWindow.fleetData?.permissions, rows: () => liveFleet?.devices ?? [] });
     // R10-A · OB-540: head office's register of handheld work on a barred build, read through the store computer as this person.
     browserWindow.fleetVersionExceptions = fleetVersionExceptionsPort(browserWindow.fleetData?.permissions, undefined, browserWindow.fleetData?.storeId);
   }

@@ -125,7 +125,9 @@ screen is for, when to use it, and the main steps.
 
 45. **Tills & devices**, **Weighing scales**, **Electronic shelf labels**, **Shelf labels and floor devices** — every
     till, scanner, scale and label and its health. A till whose scale stamp has run out sells nothing by weight. No label
-    or device maker is connected yet: those screens work through a stand-in.
+    or device maker is connected yet: those screens work through a stand-in. On **Tills & devices**, **Give an enrolment
+    code** on a handheld's row makes its one-time code (shown once, for a day; you or the store manager — whoever manages
+    devices).
 46. **Store computers** — which store computer each till's bill numbers belong to; moving a till to a replacement store
     computer needs your approval.
 47. **Connections** — whether Tally, the GST portal, card and UPI providers and WhatsApp last worked. **Your till keeps
