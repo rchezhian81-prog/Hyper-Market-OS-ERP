@@ -39,10 +39,10 @@ const menu = (current: string): Record<string, unknown> => ({
     { group: { en: 'Today', ta: 'இன்று' }, items: [{ id: 'dashboard', label: { en: 'Today', ta: 'இன்று' }, path: '/manager/', current: current === 'dashboard' }] },
     { group: { en: 'Buying & suppliers', ta: 'கொள்முதலும் விநியோகஸ்தர்களும்' }, items: [{ id: 'suppliers', label: { en: 'Suppliers', ta: 'விநியோகஸ்தர்கள்' }, path: '/suppliers/', current: current === 'suppliers' }] },
     { group: { en: 'Inventory & backstore', ta: 'சரக்கும் பின்கடையும்' }, items: [
-      { id: 'goods-receipt', label: { en: 'Goods receipt review', ta: 'சரக்கு பெறுதல் மதிப்பாய்வு' }, path: '/goods-receipt/', current: current === 'goods-receipt' },
+      { id: 'goods-receipt', label: { en: 'Goods receipt review', ta: 'சரக்கு வரவு ஆய்வு' }, path: '/goods-receipt/', current: current === 'goods-receipt' },
       { id: 'counts', label: { en: 'Stock counts', ta: 'சரக்கு எண்ணிக்கை' }, path: '/counts/', current: current === 'counts' },
     ] },
-    { group: { en: 'Finance & GST', ta: 'நிதியும் GST-யும்' }, items: [{ id: 'gst-returns', label: { en: 'GST returns', ta: 'GST வருமானங்கள்' }, path: '/gst-returns/', current: current === 'gst-returns' }] },
+    { group: { en: 'Finance & GST', ta: 'நிதியும் GST-யும்' }, items: [{ id: 'gst-returns', label: { en: 'GST returns', ta: 'GST ரிட்டர்ன்கள்' }, path: '/gst-returns/', current: current === 'gst-returns' }] },
   ],
 });
 const fig = (value: number, note: string): Record<string, unknown> => ({ known: true, value, note });

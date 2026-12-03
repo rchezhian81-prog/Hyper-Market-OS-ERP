@@ -28,7 +28,7 @@ export const GST_JOB_WORDS = Object.freeze({
     tdsLead: 'Income-tax TDS on supplier payments: the CA\'s list, challans and the 26Q.',
   }),
   ta: Object.freeze({
-    jobsLabel: 'எந்த வேலை', monthly: 'மாதாந்திர GST', yearly: 'ஆண்டு வருமானங்கள்', tds: 'TDS',
+    jobsLabel: 'எந்த வேலை', monthly: 'மாதாந்திர GST', yearly: 'ஆண்டு ரிட்டர்ன்கள்', tds: 'TDS',
     monthlyLead: 'மாதத்தின் தாக்கல்கள், கல்லாவுடன் GSTR-3B, GSTR-1 மற்றும் தலைகீழ் கட்டணம்.',
     yearlyLead: 'ஆண்டுக்கான GSTR-9, GSTR-9C மற்றும் மூன்றாண்டுச் சாளரம்.',
     tdsLead: 'சப்ளையர் செலுத்தல்களில் வருமான வரி TDS: CA-வின் பட்டியல், சலான்கள் மற்றும் 26Q.',

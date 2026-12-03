@@ -14,8 +14,8 @@ function sampleSession() {
     en: { title: 'GST returns', lead: 'Sample filing periods. Connect the store computer to see your own returns.', langName: 'தமிழ்', tcsLine: 'TCS (section 52): not applicable: own goods only',
       attentionCount: 'need attention', allClear: 'Every return is settled — nothing needs attention.',
       sampleData: 'Sample data — this is not your shop.', nobodyNamed: '' },
-    ta: { title: 'GST வருமானங்கள்', tcsLine: 'TCS (பிரிவு 52): பொருந்தாது: கடையின் சொந்தப் பொருட்கள் மட்டும்', lead: 'மாதிரி தாக்கல் காலங்கள். உங்கள் சொந்த வருமானங்களைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
-      attentionCount: 'கவனம் தேவை', allClear: 'ஒவ்வொரு வருமானமும் தீர்க்கப்பட்டது.',
+    ta: { title: 'GST ரிட்டர்ன்கள்', tcsLine: 'TCS (பிரிவு 52): பொருந்தாது: கடையின் சொந்தப் பொருட்கள் மட்டும்', lead: 'மாதிரி தாக்கல் காலங்கள். உங்கள் சொந்த ரிட்டர்ன்களைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
+      attentionCount: 'கவனம் தேவை', allClear: 'ஒவ்வொரு ரிட்டர்னும் தீர்க்கப்பட்டது.',
       sampleData: 'மாதிரித் தகவல் — இது உங்கள் கடை அல்ல.', nobodyNamed: '' },
   };
   const row = (period, tone, icon, statusLabel, actionLabel, needsAttention, arn) => ({

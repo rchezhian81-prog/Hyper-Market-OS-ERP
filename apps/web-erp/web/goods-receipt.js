@@ -51,7 +51,7 @@ function sampleSession() {
       discrepancyValueLabel: 'Value of the difference', unitsWord: 'units',
       sampleData: 'Sample data — this is not your shop.', },
     ta: {
-      title: 'சரக்கு பெறுதல் மதிப்பாய்வு', langName: 'English',
+      title: 'சரக்கு வரவு ஆய்வு', langName: 'English',
       lead: 'மாதிரி டெலிவரிகள். உங்கள் கடையின் பெறுதல்களைப் பார்க்க கடை கணினியை இணைக்கவும்.',
       listHeading: 'டெலிவரிகள்', asOfLabel: 'நிலவரம்', refresh: 'புதுப்பி',
       summaryDeliveries: 'டெலிவரிகள்', summaryNeedApproval: 'இரண்டாம் நபர் தேவை',
