@@ -132,7 +132,7 @@ export const SUB_EXCEPTION_INBOX_COPY: BilingualCopy<CopyKey> = {
     title: 'டெலிவரி விதிவிலக்குகள்', langName: 'English',
     lead: 'மாற்றுப் பொருள் வழங்கலால் நிலுவையில் விடப்பட்டவை — திருப்பித் தர வேண்டிய பணம், வசூலிக்க வேண்டிய சரிசெய்தல், வரம்பை மீறிய கட்டணம், குறைவாக எடுக்கப்பட்ட வரி — ஒவ்வொன்றும் அதற்குரிய வரிசைக்கு SLA கடிகாரத்துடன் அனுப்பப்படுகிறது. பெரிய தொகை முதலில். ஒன்றை உங்களுடையதாக்க கோருங்கள், வரிசைக்குத் திருப்பி விடுங்கள், அல்லது காரணத்துடனும் பதிவாகும் வார்த்தைகளுடனும் தீர்க்குங்கள். மாற்றத்தை முன்மொழிந்த பிக்கர் அதை ஒருபோதும் அங்கீகரிக்க மாட்டார்.',
     kindRefundDue: 'திருப்பித் தர வேண்டியது', kindCollectAdjustment: 'வசூலிக்க வேண்டிய சரிசெய்தல்', kindAboveCapCharge: 'வரம்பை மீறிய கட்டணம்', kindPolicyShortPick: 'குறைவாக எடுக்கப்பட்ட வரி',
-    queueFulfilmentSupervisor: 'நிறைவேற்று மேற்பார்வையாளர்', queueCustomerServiceDesk: 'வாடிக்கையாளர் சேவை மையம்', queueFinanceReconQueue: 'நிதி சரிபார்ப்பு', queueDutyManager: 'பணி மேலாளர்',
+    queueFulfilmentSupervisor: 'நிறைவேற்று மேற்பார்வையாளர்', queueCustomerServiceDesk: 'வாடிக்கையாளர் சேவை மேசை', queueFinanceReconQueue: 'நிதி சரிபார்ப்பு', queueDutyManager: 'பணி மேலாளர்',
     stateOpen: 'திறந்தது', stateInProgress: 'கையாளப்படுகிறது', stateBreached: 'SLA மீறப்பட்டது',
     openHeading: 'கையாள வேண்டியவை', openCount: 'கையாள வேண்டியவை', breachedCount: 'SLA கடந்தவை', atRiskLabel: 'ஆபத்தில் உள்ள தொகை', allClear: 'திறந்த டெலிவரி விதிவிலக்குகள் இல்லை — நிலுவையில் எதுவும் இல்லை.', queuesHeading: 'வரிசை வாரியாக',
     orderLabel: 'ஆர்டர்', lineLabel: 'வரி', queueLabel: 'வரிசை', heldByLabel: 'வைத்திருப்பவர்', heldByYou: 'நீங்கள்', inQueue: 'வரிசையில்', ageLabel: 'வயது', minutes: 'நிமி', proposedByLabel: 'முன்மொழிந்தவர்', reasonLabel: 'காரணம்',

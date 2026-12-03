@@ -78,6 +78,19 @@ const WORDS = {
   },
 };
 let lang = 'en';
+// D-174: the page reads head office before it draws (below), so its language switch is wired HERE, first — the chrome
+// presses it as the page opens to show the language last chosen on this device (OB-855), and a switch wired only after
+// head office answered missed that press and opened in English. Until the page is drawn a press only records the language;
+// the first paint then uses it.
+let drawn = false;
+el('lang').addEventListener('click', () => {
+  lang = lang === 'en' ? 'ta' : 'en';
+  document.documentElement.lang = lang;
+  if (liveKit !== null && !drawn) el('live-state').textContent = liveWords().reading;
+  if (!drawn) return;
+  paintChrome();
+  paintLiveState();
+});
 const t = (key) => WORDS[lang][key] ?? WORDS.en[key];
 // U3 (OB-699): a setup question is the product's own word — head office carries it in both languages; the Tamil shows on a Tamil screen.
 const questionWords = (item) => (lang === 'ta' && typeof item.questionTa === 'string' && item.questionTa !== '' ? item.questionTa : item.question);
@@ -583,13 +596,7 @@ function paintChrome() {
   renderDocumentNumbers();
 }
 
-el('lang').addEventListener('click', () => {
-  lang = lang === 'en' ? 'ta' : 'en';
-  document.documentElement.lang = lang;
-  paintChrome();
-  paintLiveState();
-});
-// The stale strip is its own concern, repainted in the reader's new language on a switch.
+// The language switch is wired at the top (D-174); the stale strip is repainted in the reader's new language on a switch.
 
 // Nothing is lost silently: warn before leaving with an unsaved edit.
 window.addEventListener('beforeunload', (e) => {
@@ -604,6 +611,7 @@ window.addEventListener('beforeunload', (e) => {
 el('sample').hidden = window.setupSession !== undefined || headOfficeDown;
 paintChrome();
 paintLiveState();
+drawn = true;
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {

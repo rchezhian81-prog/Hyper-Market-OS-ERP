@@ -274,7 +274,7 @@ export const DATA_IO_COPY: BilingualCopy<CopyKey> = {
     undoLostLink: 'No connection — nothing was undone. Try again.', undoAlready: 'This load has already been undone.',
   },
   ta: {
-    title: 'இறக்குமதி & ஏற்றுமதி', langName: 'English',
+    title: 'தரவு இறக்கம் மற்றும் ஏற்றம்', langName: 'English',
     lead: 'எந்த விரிதாளும் படிக்கக்கூடிய திறந்த வடிவத்தில் உங்கள் தரவை வெளியே எடுங்கள், அல்லது தரவை உள்ளே ஏற்றுங்கள் — வரிசை வரிசையாகச் சரிபார்க்கப்பட்டு, இரண்டாம் நபர் அனுமதித்தால் மட்டுமே பயன்படுத்தப்படும்.',
     nobodyNamed: 'இந்தத் திரையை யார் பயன்படுத்துகிறார்கள் என்று கடைக் கணினிக்குத் தெரியவில்லை.',
     staleShell: 'கடை கணினியுடன் இணைப்பு இல்லை. இந்தப் பக்கம் கடைசியாகச் சொல்லப்பட்டது:', sampleData: 'மாதிரித் தகவல் — இது உங்கள் கடை அல்ல.',

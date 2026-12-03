@@ -19,6 +19,35 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Option C — Store setup follows the Tamil choice; two Tamil wording clashes (D-174, D-175, OB-949, 3 Dec 2026)
+Owner, in writing (3 Dec): "Start option C … one pull request per fix". Branch `claude/c4-tamil-setup-and-clashes` (no pull request yet).
+- **D-174 — Store setup opens in Tamil when Tamil was chosen (done):** the page reads head office before it draws, and
+  wired its language button only afterwards, so the "open in the language last chosen" press was missed and the page
+  stayed English. The button is now wired first; while head office is being read the waiting sentence is already Tamil.
+  Its own button still switches both ways. Browser test with head office answering after 2.5 s: failed first, passes.
+- **D-175 — one Tamil name per screen and per thing (done, OB-949 decided under OB-801):**
+  1. 14 screens whose Tamil title differed from their Tamil menu label now carry the menu's word (the one every help
+     sheet uses): Data quality, Goods receipt review, Waste & write-off, Stock health, GST reconciliation, GST returns,
+     Payroll, My payslip, My self-service, Service desk, Refund exceptions, Licences controls and findings, Import &
+     export, Related parties and staff buying.
+  2. **Price lists:** "price list" is விலைப் பட்டியல் everywhere (Approvals and the business-customer desk said
+     விலைப்பட்டியல் — the product's word for an invoice).
+  3. **The chartered accountant (CA):** பட்டயக் கணக்காளர் everywhere — the payroll legal figures and working-time pages
+     said தணிக்கையாளர் (auditor), the staff schedule page said கணக்காளர் (accountant). The approval that gives the CA's role has one
+     Tamil name, the Platform screen's button "பட்டயக் கணக்காளர் பங்கைக் கொடு (IT பொறுப்பாளர் ஒப்புதல்)", on Approvals
+     and on SOP-19 (it said "a separate login for the CA").
+  4. **GST returns:** a GST return is ரிட்டர்ன் on its screens and SOP-15 (it was வருமானம், which reads as "income").
+  5. A guardrail keeps it so: every screen's Tamil title equals its Tamil menu label (149 screens judged), no "price list"
+     uses the invoice's word, no GST return is "income", no CA is called auditor or accountant, the CA approval has one name.
+- **Owner, in the store (after the next update):**
+  1. On the store computer press **தமிழ்** on Today, then open **Store setup**: it is in Tamil. Press **English**: it
+     switches back.
+  2. In Tamil, open **GST returns** and **My payslip** from the menu: the page's heading says the same words as the menu.
+  3. Publish SOP-15 and SOP-19 again on **Help and procedures → The shop's own sheets** (it says **The sheet has changed — publish
+     the new version**).
+- **A Tamil reader should still check** the chosen words (all Tamil sheets are still marked "not yet checked"). Noted
+  for that reader, not changed: the security reviewer is said two ways on SOP-19; "write-off" in the Waste menu is
+  தள்ளுபடி, a word also read as "discount".
 ## Option C — a screen to give a handheld its enrolment code (D-171, OB-947, 3 Dec 2026)
 Owner, in writing (3 Dec 2026): "Start option C … decide the small things yourself under OB-801". Branch
 `claude/c1-handheld-enrolment-code` (no pull request yet).

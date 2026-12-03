@@ -18,7 +18,7 @@ function sampleSession() {
       dismissBtn: 'Not a problem', reopenBtn: 'Bring back', reasonPlaceholder: 'Why is this not a problem?',
       dismissRecorded: 'Set aside.', dismissRefused: 'Could not save — a short reason is needed.', dismissLostLink: 'No connection — not saved. Try again.',
       sampleData: 'Sample data — this is not your shop.', nobodyNamed: '' },
-    ta: { title: 'தரக் கட்டுப்பாடு', lead: 'மாதிரிப் பரிந்துரைகள். உங்கள் சொந்தப் பொருட்களுக்கான கண்டுபிடிப்புகளைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
+    ta: { title: 'தரவுத் தரம்', lead: 'மாதிரிப் பரிந்துரைகள். உங்கள் சொந்தப் பொருட்களுக்கான கண்டுபிடிப்புகளைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
       openHeading: 'பார்க்க வேண்டியவை', dismissedHeading: 'ஒதுக்கப்பட்டவை', openCount: 'பார்க்க வேண்டியவை', dismissedCount: 'ஒதுக்கப்பட்டவை',
       affectsLabel: 'பாதிக்கிறது', dismissedByLabel: 'ஒதுக்கியவர்', reasonLabel: 'காரணம்', allClear: 'பார்க்க எதுவும் இல்லை — உங்கள் பொருள் பட்டியல் சுத்தமாக உள்ளது.',
       dismissBtn: 'சிக்கல் இல்லை', reopenBtn: 'மீண்டும் கொண்டுவா', reasonPlaceholder: 'இது ஏன் சிக்கல் இல்லை?',

@@ -42,8 +42,8 @@ function sampleSession() {
       signalsHeading: 'What needs attention', kpisHeading: 'The numbers', asOfLabel: 'As of', refresh: 'Refresh',
       sampleData: 'Sample data — this is not your shop.', },
     ta: {
-      title: 'சரக்கு நலன்', langName: 'English',
-      lead: 'மாதிரி சரக்கு நலன். உங்கள் கடையின் எண்களைப் பார்க்க கடை கணினியை இணைக்கவும்.',
+      title: 'சரக்கு நிலை', langName: 'English',
+      lead: 'மாதிரி சரக்கு நிலை. உங்கள் கடையின் எண்களைப் பார்க்க கடை கணினியை இணைக்கவும்.',
       signalsHeading: 'கவனம் தேவைப்படுவது', kpisHeading: 'எண்கள்', asOfLabel: 'நிலவரம்', refresh: 'புதுப்பி',
       sampleData: 'மாதிரித் தகவல் — இது உங்கள் கடை அல்ல.', },
   };
