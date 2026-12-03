@@ -50,7 +50,11 @@ describe.each(backings)('D-6 — food-safety checks are scheduled, corrected and
     const call = (method: 'GET' | 'POST', path: string, userId: string, body?: unknown, query?: Record<string, string>): Promise<Res> =>
       h.request({ method, path, userId, tenantId: T, ...(body === undefined ? {} : { body, idempotencyKey: `k-${n++}` }), ...(query === undefined ? {} : { query }) });
 
-    // The schedule is anchored to this hour, so the records the route stamps "now" fall in known slots.
+    // The schedule is anchored to this hour, so the records the route stamps "now" fall in known slots. D-177: a run that
+    // starts in the last minute of an hour waits for the next hour first — otherwise a record stamped after the hour turns
+    // falls outside the read below (it failed this way at 11:59:59 on 3 Dec 2026).
+    const left = HOUR - (Date.now() % HOUR);
+    if (left < 60_000) await new Promise((r) => setTimeout(r, left + 100));
     const H = Math.floor(Date.now() / HOUR) * HOUR;
     const at = (hours: number) => new Date(H + hours * HOUR).toISOString();
     const define = (id: string, body: Record<string, unknown>) => call('POST', `/v1/facilities/food-safety/checks/${id}`, 'u-owner', { branchId: 'BR1', assignedRole: 'store_manager', escalatesTo: 'u-owner', ...body });
@@ -124,5 +128,5 @@ describe.each(backings)('D-6 — food-safety checks are scheduled, corrected and
     expect(done[0]!.reason).toBe('Moved dairy to cold room 2; engineer called');
     const verify = (await call('GET', '/v1/audit/trail/verify', 'u-owner')).body as { intact: boolean };
     expect(verify.intact).toBe(true);
-  });
+  }, 120_000);
 });
