@@ -60,6 +60,23 @@
   .stock-line .what { font-weight: 600; overflow-wrap: anywhere; } .stock-line .nums { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .stock-line.set_aside { border-left: 4px solid var(--bad); } .stock-line.waiting { border-left: 4px solid var(--warn); } .stock-line.ready, .stock-line.loaded { border-left: 4px solid var(--ok); }
   .stock-line .why { font-size: 14px; }
+  /* OB-950: the one check panel — green "All checks passed", or the red lines first */
+  #checks { border-width: 2px; }
+  #checks.good { border-color: var(--ok); } #checks.bad { border-color: var(--bad); }
+  #checks-result { font-size: 20px; font-weight: 700; margin: 0; }
+  #checks.good #checks-result { color: var(--ok); } #checks.bad #checks-result { color: var(--bad); }
+  .check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .check { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; padding: 8px 10px; border-radius: 8px; border-left: 4px solid var(--line); background: #fafbfa; overflow-wrap: anywhere; }
+  .check .mark { font-weight: 700; font-size: 18px; line-height: 1.3; text-align: center; }
+  .check.pass { border-left-color: var(--ok); } .check.pass .mark { color: var(--ok); }
+  .check.fail { border-left-color: var(--bad); background: var(--bad-bg); color: var(--bad); } .check.fail .mark { color: var(--bad); }
+  .check.warn { border-left-color: var(--warn); background: var(--warn-bg); } .check.warn .mark { color: var(--warn); }
+  .check.info .mark { color: var(--muted); }
+  .check .act { grid-column: 2; justify-self: start; }
+  /* OB-950: the confirm sheet (never a browser dialog) */
+  .sheet { position: fixed; inset: 0; background: rgba(15, 25, 20, .45); display: grid; place-items: end center; padding: 16px; z-index: 10; }
+  .sheet-box { background: var(--panel); border-radius: 14px; padding: 18px 16px; width: min(560px, 100%); display: grid; gap: 12px; max-height: 90vh; overflow: auto; }
+  .sheet-buttons { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -69,6 +86,13 @@
 </header>
 <main>
   <div id="msg" class="msg" hidden role="status" aria-live="polite"></div>
+
+  <!-- OB-950: the one check panel — computed by the page's server from the rules it already had -->
+  <section id="checks" hidden aria-live="polite">
+    <h2 id="checks-title"></h2>
+    <p id="checks-result"></p>
+    <ul id="check-list" class="check-list"></ul>
+  </section>
 
   <!-- 1. Sign in -->
   <section id="signin">
@@ -86,11 +110,12 @@
     <h2>Read the old system's reports</h2>
     <p class="muted">Export the reports from the old system to Excel (.xlsx), for <b>every department</b> — the whole store is loaded (OB-800): the barcode report (EANCODE), the HSN report and the Product wise Detail Report (all its 3-month files for the last 12 months) — and, on the evening the side-by-side run starts after the last bill, the <b>Stock Report</b> (Stock Summary → Product Summary) for the opening stock. The printed sheet "Bpal full load — what to export" lists them. Then choose <b>all of them together</b> below — hold Ctrl and click each. The page works out which file is which by itself. They are read on this computer and kept here; nothing is sent to the internet.</p>
     <form id="read-form" class="row">
-      <label>The old system's Excel files — all of them, together <input id="f-all" type="file" accept=".xlsx,.xls" multiple required /></label>
+      <label><span id="f-all-label">The old system's Excel files — all of them, together</span> <input id="f-all" type="file" accept=".xlsx,.xls" multiple /></label>
       <p class="muted" id="backup-known" hidden></p>
       <label id="backup-label" hidden>First time only: the day the old system's backup was restored on another PC and checked <input id="backup-on" type="date" /></label>
-      <button class="primary" type="submit">Read the files</button>
+      <button type="submit" id="read-again" hidden>Read again</button>
     </form>
+    <p class="muted" id="read-how">The page reads and checks the files as soon as you choose them.</p>
     <h3>Imports already read</h3>
     <div id="imports" class="items"></div>
   </section>
@@ -137,10 +162,23 @@
       <label>Your till PIN <input id="prep-pin" type="password" inputmode="numeric" maxlength="6" required /></label>
       <button class="primary" type="submit" id="prepare-btn">Prepare a load</button>
     </form>
+    <p id="prepare-blocked" class="msg bad" hidden></p>
     <div id="load-list" class="items"></div>
     <div id="lines" class="lines" hidden></div>
   </section>
 </main>
+
+<!-- OB-950: the confirm sheet for Accept and Load — the person's own PIN, never a browser dialog -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <h2 id="sheet-title"></h2>
+    <p id="sheet-body"></p>
+    <label id="sheet-note-row"><span id="sheet-note-label"></span><textarea id="sheet-note"></textarea></label>
+    <label><span id="sheet-pin-label"></span><input id="sheet-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" /></label>
+    <p id="sheet-msg" class="msg bad" hidden role="alert"></p>
+    <div class="sheet-buttons"><button id="sheet-cancel" type="button"></button><button id="sheet-ok" class="primary" type="button"></button></div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -213,11 +251,77 @@ const SW = {
   },
 };
 const sw = () => SW[lang];
+// ── OB-950: the check panel, the file chooser, the load cards and the confirm sheet, in English and Tamil ─────────────
+const CW = {
+  en: {
+    title: 'Checks on these files', reading: 'Reading and checking the files… this takes up to a minute for big files.',
+    fileLabel: 'The old system\'s Excel files — all of them, together', how: 'The page reads and checks the files as soon as you choose them.', readAgain: 'Read again',
+    download: 'Download the opening stock lines (Excel)', fixFirst: 'Fix the red lines in the checks above first — Prepare opens when no line is red.',
+    prepared: (l) => `${l.loadId} — ${l.itemIds.length} item(s), prepared by ${l.preparedBy} on ${l.preparedAt.slice(0, 16).replace('T', ' ')}`,
+    loaded: 'LOADED', waitingAccept: 'Waiting: a second person signs in on this page and presses Accept.',
+    accepted: (by, prep) => `Accepted by ${by}. ${prep} now signs in and presses Load.`,
+    checkedWhen: (c) => `Checks when it was prepared: ${c.headline} (${c.lines} line(s), kept with the load).`,
+    setAside: 'Download what was set aside (Excel)', accept: 'Accept', load: 'Load',
+    acceptTitle: (l) => `Accept load ${l.loadId}?`,
+    acceptBody: (l, p) => `You read the check panel: ${p}. Your Accept records it, line by line, in your name. Then ${l.preparedBy} loads it.`,
+    loadTitle: (l) => `Load ${l.loadId} now?`, loadBody: 'It goes into the system once; pressing Load again changes nothing.',
+    note: 'Anything to add (not needed)', pin: 'Your till PIN', cancel: 'Cancel',
+    openWaiting: (w) => `Load ${w.loadId}, prepared by ${w.preparedBy}, waits for a second person's Accept. Read the checks, then press Accept.`,
+    openToLoad: (w) => `Load ${w.loadId} is accepted by ${w.acceptedBy}. Press Load.`,
+    acceptedMsg: (r) => `Accepted. ${r.preparedBy} now signs in and presses Load.`,
+    loadedMsg: 'Loaded. Publish the price list to the till next (owner guide Part 24).',
+  },
+  ta: {
+    title: 'இந்தக் கோப்புகளின் சோதனைகள்', reading: 'கோப்புகள் படிக்கப்பட்டுச் சரிபார்க்கப்படுகின்றன… பெரிய கோப்புகளுக்கு ஒரு நிமிடம் வரை ஆகும்.',
+    fileLabel: 'பழைய முறையின் Excel கோப்புகள் — அனைத்தும், ஒன்றாக', how: 'கோப்புகளைத் தேர்ந்தெடுத்ததும் இந்தப் பக்கம் அவற்றைப் படித்துச் சரிபார்க்கும்.', readAgain: 'மீண்டும் படி',
+    download: 'தொடக்க இருப்பு வரிகளைப் பதிவிறக்கு (Excel)', fixFirst: 'முதலில் மேலே உள்ள சோதனைகளில் சிவப்பு வரிகளைச் சரிசெய்யவும் — எந்த வரியும் சிவப்பாக இல்லாதபோது "தயாரி" திறக்கும்.',
+    prepared: (l) => `${l.loadId} — ${l.itemIds.length} பொருட்கள், ${l.preparedBy} ${l.preparedAt.slice(0, 16).replace('T', ' ')} அன்று தயாரித்தது`,
+    loaded: 'ஏற்றப்பட்டது', waitingAccept: 'காத்திருக்கிறது: இரண்டாவது நபர் இந்தப் பக்கத்தில் உள்நுழைந்து "ஏற்கிறேன்" அழுத்த வேண்டும்.',
+    accepted: (by, prep) => `${by} ஏற்றுக்கொண்டார். இப்போது ${prep} உள்நுழைந்து "ஏற்று" அழுத்த வேண்டும்.`,
+    checkedWhen: (c) => `தயாரித்தபோது சோதனைகள்: ${c.headline === 'All checks passed' ? 'எல்லாச் சோதனைகளும் சரி' : c.headline} (${c.lines} வரிகள், ஏற்றத்துடன் வைக்கப்பட்டுள்ளன).`,
+    setAside: 'ஒதுக்கி வைக்கப்பட்டவற்றைப் பதிவிறக்கு (Excel)', accept: 'ஏற்கிறேன்', load: 'ஏற்று',
+    acceptTitle: (l) => `${l.loadId} ஏற்றத்தை ஏற்கிறீர்களா?`,
+    acceptBody: (l, p) => `சோதனைகளைப் படித்தீர்கள்: ${p}. நீங்கள் ஏற்றுக்கொள்வது அவற்றை வரிவரியாக உங்கள் பெயரில் பதிவு செய்யும். பிறகு ${l.preparedBy} அதை ஏற்றுவார்.`,
+    loadTitle: (l) => `${l.loadId} ஏற்றத்தை இப்போது ஏற்றவா?`, loadBody: 'இது ஒருமுறை மட்டுமே ஏறும்; மீண்டும் அழுத்தினால் எதுவும் மாறாது.',
+    note: 'சேர்க்க ஏதாவது (தேவையில்லை)', pin: 'உங்கள் டில் PIN', cancel: 'ரத்து',
+    openWaiting: (w) => `${w.preparedBy} தயாரித்த ${w.loadId} ஏற்றம் இரண்டாவது நபரின் ஒப்புதலுக்குக் காத்திருக்கிறது. சோதனைகளைப் படித்து, "ஏற்கிறேன்" அழுத்தவும்.`,
+    openToLoad: (w) => `${w.loadId} ஏற்றத்தை ${w.acceptedBy} ஏற்றுக்கொண்டார். "ஏற்று" அழுத்தவும்.`,
+    acceptedMsg: (r) => `ஏற்றுக்கொள்ளப்பட்டது. இப்போது ${r.preparedBy} உள்நுழைந்து "ஏற்று" அழுத்த வேண்டும்.`,
+    loadedMsg: 'ஏற்றப்பட்டது. அடுத்து விலைப் பட்டியலை டில்லுக்கு வெளியிடவும் (உரிமையாளர் வழிகாட்டி பகுதி 24).',
+  },
+};
+const cw = () => CW[lang];
+let shownChecks = null;
+const MARKS = { pass: '✓', fail: '✗', warn: '!', info: 'i' };
+function drawChecks(panel) {
+  shownChecks = panel || null;
+  const box = $('checks'); box.hidden = !panel; if (!panel) return;
+  box.lang = lang; box.className = panel.allPassed ? 'good' : 'bad';
+  $('checks-title').textContent = cw().title;
+  $('checks-result').textContent = `${panel.allPassed ? '✓' : '✗'} ${panel.headline[lang]}`;
+  const list = $('check-list'); list.replaceChildren();
+  for (const c of panel.checks) {
+    const li = document.createElement('li'); li.className = `check ${c.tone}`; li.dataset.check = c.id; li.dataset.tone = c.tone;
+    const mark = document.createElement('span'); mark.className = 'mark'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = MARKS[c.tone];
+    const text = document.createElement('span'); text.className = 'words'; text.textContent = c[lang];
+    li.append(mark, text);
+    if (c.id === 'set-aside' && current && current.stock) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'small act'; b.textContent = cw().download;
+      b.addEventListener('click', () => { location.href = `/api/imports/${encodeURIComponent(current.importId)}/export/stock.csv`; }); li.append(b);
+    }
+    list.append(li);
+  }
+}
+function drawStartWords() {
+  $('f-all-label').textContent = cw().fileLabel; $('read-how').textContent = cw().how; $('read-again').textContent = cw().readAgain;
+  $('f-all-label').parentElement.lang = lang; $('read-how').lang = lang; $('read-again').lang = lang;
+}
 let stockShow = 'set_aside'; let stockPage = 0;
 function setLang(next) {
   lang = next; try { localStorage.setItem('sre-import-lang', lang); } catch { /* fine */ }
   $('lang').textContent = lang === 'en' ? 'தமிழ்' : 'English'; $('lang').lang = lang === 'en' ? 'ta' : 'en';
   $('stock').lang = lang;
+  drawStartWords(); drawChecks(shownChecks);
   if (current) { drawStock(); drawLoads(); }
 }
 
@@ -231,23 +335,28 @@ async function api(method, path, body) {
   try { res = await fetch(path, { method, headers: { 'x-sre-import': '1', ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); }
   catch { throw Object.assign(new Error('The import page on this computer did not answer. Is its window still open? Start it again from the desktop icon "SRE Import".'), { lines: [] }); }
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) { if (res.status === 401 && path !== '/session') signedOut(); throw Object.assign(new Error(j.error || `Refused (${res.status}).`), { lines: j.lines || [] }); }
+  if (!res.ok) { if (res.status === 401 && path !== '/session' && j.signedOut) signedOut(); throw Object.assign(new Error(j.error || `Refused (${res.status}).`), { lines: j.lines || [], checks: j.checks }); }
   return j;
 }
 const run = (fn) => async (e) => { if (e) e.preventDefault(); quiet(); try { await fn(e); } catch (err) { say(err.message, 'bad'); if (err.lines && err.lines.length) showLines(err.lines); } };
 
-function signedOut() { me = null; current = null; $('who').textContent = ''; $('signout').hidden = true; for (const id of ['start', 'work', 'stock', 'loads']) $(id).hidden = true; $('signin').hidden = false; }
+function signedOut() { me = null; current = null; $('who').textContent = ''; $('signout').hidden = true; for (const id of ['start', 'work', 'stock', 'loads']) $(id).hidden = true; $('signin').hidden = false; drawChecks(null); closeSheet(); }
 function signedIn(userId) { me = userId; $('who').textContent = `Signed in: ${userId}`; $('signout').hidden = false; $('signin').hidden = true; }
 
 $('signin-form').addEventListener('submit', run(async () => {
   const r = await api('POST', '/session', { staffId: $('staff').value.trim(), pin: $('pin').value });
-  $('pin').value = ''; signedIn(r.userId); await showImports();
+  $('pin').value = ''; signedIn(r.userId); await showImports({ openWaiting: true });
 }));
 $('signout').addEventListener('click', run(async () => { await api('POST', '/session/end', {}); signedOut(); say('Signed out.', 'good'); }));
 
-async function showImports() {
-  $('work').hidden = true; $('stock').hidden = true; $('loads').hidden = true; $('start').hidden = false; current = null;
+async function showImports(opts = {}) {
+  $('work').hidden = true; $('stock').hidden = true; $('loads').hidden = true; $('start').hidden = false; current = null; drawChecks(null);
   const r = await api('GET', '/api/imports');
+  // OB-950: a load waiting for this person — the second person's Accept, or the preparer's Load once accepted — opens by itself.
+  if (opts.openWaiting && !r.finance) {
+    const w = (r.waiting || []).find((x) => x.preparedBy !== me && !x.acceptedBy) || (r.waiting || []).find((x) => x.preparedBy === me && x.acceptedBy);
+    if (w) { await openImport(w.importId); say(w.preparedBy === me ? cw().openToLoad(w) : cw().openWaiting(w), 'info'); return; }
+  }
   const box = $('imports'); box.replaceChildren();
   // MG-02: the backup check day is asked once, then remembered (the newest import's), with a way to give a newer one.
   const lastBackup = r.imports.map((i) => i.backupRestoredOn).filter(Boolean).sort().at(-1);
@@ -271,13 +380,35 @@ async function showImports() {
 }
 
 const asBase64 = (file) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => bad(new Error(`${file.name} could not be read.`)); r.readAsDataURL(file); });
-$('read-form').addEventListener('submit', run(async () => {
-  const files = []; for (const f of $('f-all').files) files.push({ name: f.name, base64: await asBase64(f) });
-  say('Reading the files… this takes up to a minute for big files.', 'info');
-  const r = await api('POST', '/api/imports', { files, ...($('backup-label').hidden || $('backup-on').value === '' ? {} : { backupRestoredOn: $('backup-on').value }) });
-  say(`Read: ${r.items} items, every department. Barcodes: ${r.files.barcodes.length} file(s) · HSN: ${r.files.hsn.length} file(s) · prices: ${r.purchaseFiles} file(s), ${r.purchaseRows} rows, from ${r.purchasesFrom || '?'} to ${r.purchasesTo || '?'}.${r.stock ? ` Opening stock: ${r.stock.file}, ${r.stock.lines} line(s), as at ${r.stock.asAt}.` : ' No Stock Report was chosen, so no opening stock.'}`, 'good');
-  await openImport(r.importId);
-}));
+// OB-950: choosing the files starts the reading — no button to press. The day of the backup check, typed after, reads again.
+let reading = false; let readAgain = false;
+async function readFiles() {
+  const chosenFiles = $('f-all').files;
+  if (!chosenFiles || chosenFiles.length === 0) return;
+  if (reading) { readAgain = true; return; }
+  reading = true; quiet(); showLines([]);
+  try {
+    const files = []; for (const f of chosenFiles) files.push({ name: f.name, base64: await asBase64(f) });
+    say(cw().reading, 'info'); drawChecks(null);
+    const r = await api('POST', '/api/imports', { files, ...($('backup-label').hidden || $('backup-on').value === '' ? {} : { backupRestoredOn: $('backup-on').value }) });
+    say(`Read: ${r.items} items, every department. Barcodes: ${r.files.barcodes.length} file(s) · HSN: ${r.files.hsn.length} file(s) · prices: ${r.purchaseFiles} file(s), ${r.purchaseRows} rows, from ${r.purchasesFrom || '?'} to ${r.purchasesTo || '?'}.${r.stock ? ` Opening stock: ${r.stock.file}, ${r.stock.lines} line(s), as at ${r.stock.asAt}.` : ' No Stock Report was chosen, so no opening stock.'}`, 'good');
+    $('read-again').hidden = true;
+    await openImport(r.importId);
+  } catch (err) {
+    // A red panel says what is wrong, file by file; nothing was read or kept.
+    if (err.checks) {
+      quiet(); drawChecks(err.checks);
+      if (err.checks.checks.some((c) => c.id === 'backup' && c.tone === 'fail')) { $('backup-label').hidden = false; $('backup-known').hidden = true; }
+    } else { say(err.message, 'bad'); if (err.lines && err.lines.length) showLines(err.lines); }
+    $('read-again').hidden = false;
+  } finally {
+    reading = false;
+    if (readAgain) { readAgain = false; await readFiles(); }
+  }
+}
+$('f-all').addEventListener('change', () => { void readFiles(); });
+$('backup-on').addEventListener('change', () => { if ($('backup-on').value !== '') void readFiles(); });
+$('read-form').addEventListener('submit', (e) => { e.preventDefault(); void readFiles(); });
 $('back').addEventListener('click', run(showImports));
 
 async function openImport(importId) {
@@ -287,6 +418,7 @@ async function openImport(importId) {
   const rec = current.record;
   $('work-sub').textContent = `Read by ${rec.recordedBy} on ${String(rec.recordedAt).slice(0, 10)} · rates from ${rec.ratesFrom} · old system's backup checked ${rec.backupRestoredOn} · ${current.fixes} fix(es) so far` + (current.finance ? ' · you are signed in as Finance: you fix GST rates.' : '');
   if (current.finance && view === 'gap:any') view = 'gap:tax';
+  drawChecks(current.checks || null);
   drawTiles(); drawItems(); drawStock(); drawLoads();
 }
 
@@ -505,28 +637,68 @@ function excludeForm(it) {
 
 function drawLoads() {
   if (current.finance) return;
+  const w = cw();
+  const red = !!(current.checks && current.checks.fails > 0);
   $('prepare-btn').textContent = `Prepare a load (${current.summary.ready} ready item(s))`;
-  $('prepare-btn').disabled = current.summary.ready === 0;
+  $('prepare-btn').disabled = current.summary.ready === 0 || red;
+  // OB-950: Prepare opens only when no check is red (amber lines do not block).
+  // A load prepared and not loaded yet: no second Prepare is offered (head office refuses it anyway) — one button per step.
+  const pending = current.loads.some((l) => !l.applied);
+  $('prepare-form').hidden = pending;
+  $('prepare-blocked').hidden = !red || pending; $('prepare-blocked').textContent = w.fixFirst; $('prepare-blocked').lang = lang;
   const box = $('load-list'); box.replaceChildren();
   for (const l of [...current.loads].reverse()) {
-    const card = document.createElement('div'); card.className = 'gap'; card.style.borderLeftColor = l.applied ? 'var(--ok)' : 'var(--warn)';
-    card.append(Object.assign(document.createElement('p'), { textContent: `${l.loadId} — ${l.itemIds.length} item(s), prepared by ${l.preparedBy} on ${l.preparedAt.slice(0, 16).replace('T', ' ')} — ${l.applied ? 'LOADED' : 'waiting: a second person accepts, then it is loaded'}` }));
+    const card = document.createElement('div'); card.className = 'gap load-card'; card.dataset.load = l.loadId; card.lang = lang; card.style.borderLeftColor = l.applied ? 'var(--ok)' : 'var(--warn)';
+    card.append(Object.assign(document.createElement('p'), { className: 'load-what', textContent: `${w.prepared(l)} — ${l.applied ? w.loaded : l.acceptedBy ? w.accepted(l.acceptedBy, l.preparedBy) : w.waitingAccept}` }));
+    if (l.checks) card.append(Object.assign(document.createElement('p'), { className: 'load-checks muted', textContent: w.checkedWhen(l.checks) }));
     // OB-940 (MG-06): the second person reads the opening stock's figures here before accepting.
     if (l.stock) card.append(Object.assign(document.createElement('p'), { className: 'load-stock', lang, textContent: sw().inLoad(l.stock) }));
-    const dl = document.createElement('a'); dl.href = `/api/imports/${encodeURIComponent(current.importId)}/loads/${encodeURIComponent(l.loadId)}/exceptions.csv`; dl.textContent = 'Download what was set aside (Excel)'; card.append(dl);
+    const dl = document.createElement('a'); dl.href = `/api/imports/${encodeURIComponent(current.importId)}/loads/${encodeURIComponent(l.loadId)}/exceptions.csv`; dl.textContent = w.setAside; card.append(dl);
     if (!l.applied) {
-      const row = document.createElement('div'); row.className = 'row';
-      const [sl, st] = field('Second person: what you read and decided (a full sentence)', '');
-      const [pl, pin] = field('Your till PIN', '', { type: 'password', inputMode: 'numeric', maxLength: 6 });
-      const acc = document.createElement('button'); acc.type = 'button'; acc.className = 'small'; acc.textContent = 'Accept (second person)';
-      acc.addEventListener('click', run(async () => { const r = await api('POST', `/api/imports/${encodeURIComponent(current.importId)}/loads/${encodeURIComponent(l.loadId)}/accept`, { statement: st.value, pin: pin.value }); pin.value = ''; showLines(r.lines); say('Accepted. The person who prepared the load now loads it.', 'good'); }));
-      const app = document.createElement('button'); app.type = 'button'; app.className = 'primary small'; app.textContent = 'Load (person who prepared)';
-      app.addEventListener('click', run(async () => { const r = await api('POST', `/api/imports/${encodeURIComponent(current.importId)}/loads/${encodeURIComponent(l.loadId)}/apply`, { pin: pin.value }); pin.value = ''; showLines(r.lines); say('Loaded. Publish the price list to the till next (owner guide Part 24).', 'good'); await refresh(); }));
-      row.append(sl, pl, acc, app); card.append(row);
+      // ONE button for the person whose step it is: the second person's Accept; the preparer's Load once it is accepted.
+      if (l.preparedBy !== me && !l.acceptedBy) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'primary accept'; b.textContent = w.accept; b.disabled = red;
+        b.addEventListener('click', () => openSheet('accept', l)); card.append(b);
+      } else if (l.preparedBy === me && l.acceptedBy) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'primary load'; b.textContent = w.load;
+        b.addEventListener('click', () => openSheet('load', l)); card.append(b);
+      }
     }
     box.append(card);
   }
 }
+
+// ── OB-950: the confirm sheet — the person's own PIN; for Accept, the panel they read is what they accept ─────────────
+let sheetFor = null;
+function openSheet(mode, l) {
+  const w = cw(); sheetFor = { mode, l };
+  const panel = current && current.checks ? current.checks : null;
+  $('sheet').lang = lang;
+  $('sheet-title').textContent = mode === 'accept' ? w.acceptTitle(l) : w.loadTitle(l);
+  $('sheet-body').textContent = mode === 'accept' ? w.acceptBody(l, panel ? panel.headline[lang] : '') : w.loadBody;
+  $('sheet-note-row').hidden = mode !== 'accept'; $('sheet-note').value = '';
+  $('sheet-note-label').textContent = w.note; $('sheet-pin-label').textContent = w.pin; $('sheet-pin').value = '';
+  $('sheet-cancel').textContent = w.cancel; $('sheet-ok').textContent = mode === 'accept' ? w.accept : w.load; $('sheet-ok').disabled = false;
+  $('sheet-msg').hidden = true; $('sheet').hidden = false; $('sheet-pin').focus();
+}
+function closeSheet() { sheetFor = null; $('sheet').hidden = true; $('sheet-pin').value = ''; }
+$('sheet-cancel').addEventListener('click', closeSheet);
+$('sheet').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+$('sheet-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('sheet-ok').click(); } });
+$('sheet-ok').addEventListener('click', async () => {
+  if (!sheetFor) return;
+  const { mode, l } = sheetFor; const w = cw();
+  $('sheet-ok').disabled = true; $('sheet-msg').hidden = true;
+  try {
+    const path = `/api/imports/${encodeURIComponent(current.importId)}/loads/${encodeURIComponent(l.loadId)}/${mode === 'accept' ? 'accept' : 'apply'}`;
+    const r = await api('POST', path, mode === 'accept' ? { pin: $('sheet-pin').value, statement: $('sheet-note').value } : { pin: $('sheet-pin').value });
+    closeSheet(); showLines(r.lines);
+    say(mode === 'accept' ? w.acceptedMsg(r) : w.loadedMsg, 'good'); await refresh();
+  } catch (err) {
+    if (err.checks) { closeSheet(); drawChecks(err.checks); say(err.message, 'bad'); return; }
+    $('sheet-msg').textContent = err.message; $('sheet-msg').hidden = false; $('sheet-ok').disabled = false; $('sheet-pin').value = ''; $('sheet-pin').focus();
+  }
+});
 $('prepare-form').addEventListener('submit', run(async () => {
   say('Preparing: writing the files, sealing them and checking every row…', 'info');
   const r = await api('POST', `/api/imports/${encodeURIComponent(current.importId)}/prepare`, { pin: $('prep-pin').value });
@@ -538,7 +710,7 @@ $('dl-gaps').addEventListener('click', () => { location.href = `/api/imports/${e
 $('dl-facts').addEventListener('click', () => { location.href = `/api/imports/${encodeURIComponent(current.importId)}/export/facts-to-read.csv`; });
 
 setLang(lang);
-(async () => { try { const r = await api('GET', '/api/me'); signedIn(r.userId); await showImports(); } catch { signedOut(); } })();
+(async () => { try { const r = await api('GET', '/api/me'); signedIn(r.userId); await showImports({ openWaiting: true }); } catch { signedOut(); } })();
 </script>
 </body>
 </html>
