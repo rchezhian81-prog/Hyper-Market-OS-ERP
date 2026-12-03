@@ -82,7 +82,7 @@ describe.skipIf(!existsSync(CHROMIUM))('CR-01 step 4f: one sign-in front door fo
     expect(await page.locator('#office-heading [lang="en"]').innerText()).toBe('Cashier Person may not open this screen');
   }, 120_000);
 
-  it('a till-only PIN (a picker) is told the work is on the till, and is never signed in to the office', async () => {
+  it('a till-only PIN (OB-945: a person whose only role opens nothing in the office) is told the work is on the till, and is never signed in to the office', async () => {
     const { box, page } = await open();
     await page.goto(`${box.base}/office/`, { waitUntil: 'load' });
     await signIn(page, PEOPLE.floor);

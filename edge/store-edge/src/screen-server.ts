@@ -445,7 +445,7 @@ async function personBehind(gate: OfficeGate, token: string | undefined): Promis
   return c.ok ? { ...c, scope: 'office' } : c;
 }
 
-/** OB-942: a screen an own-screens sign-in (a cashier) opens — their own four, and nothing else. */
+/** OB-942 · OB-945: a screen an own-screens sign-in (a cashier, a picker, a driver) opens — their own four, and nothing else. */
 const opensForScope = (screen: string, scope: OfficeScope): boolean => scope === 'office' || OWN_SCREENS.includes(screen);
 
 /** A person's name from the store setup, or their id when the setup names them not. */
@@ -956,7 +956,7 @@ export async function startScreenServer(input: {
     for (const group of menu.groups) {
       for (const item of group.items) {
         const screen = screenOfPath(item.path.split('?')[0] ?? item.path);
-        // OB-942: a cashier's own-PIN sign-in lands on the first of their own four screens (My tasks).
+        // OB-942 · OB-945: an own-PIN sign-in lands on the first of their own screens (My tasks for a cashier, My payslip for a picker or a driver).
         if (screen !== null && !OPEN_SCREENS.includes(screen) && opensForScope(screen, scope) && mayOpenScreen(screen, held)) return redirectFor(item.path) ?? item.path;
       }
     }

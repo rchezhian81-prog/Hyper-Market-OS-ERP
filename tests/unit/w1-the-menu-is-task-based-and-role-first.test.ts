@@ -65,7 +65,8 @@ describe('each role the owner named sees its daily jobs first (W1 · D-027: a sh
   it('the purchase roles: buying, requisitions, suppliers (bills and goods receipt only where the role holds them)', () => {
     // OB-943 (owner, 2 Dec 2026): the Purchase user reads stock, so the goods-receipt review (a read) opens for them too.
     expect(daily('purchase_user')).toEqual(['Buying', 'Requisitions and quotes', 'Suppliers', 'Goods receipt review']);
-    expect(daily('purchase_approver')).toEqual(['Buying', 'Requisitions and quotes', 'Suppliers']);
+    // OB-946 (owner, 3 Dec 2026): the Purchase approver reads stock too, so the goods-receipt review opens for them as well.
+    expect(daily('purchase_approver')).toEqual(['Buying', 'Requisitions and quotes', 'Suppliers', 'Goods receipt review']);
   });
   it('D-027: no role\'s daily list is longer than DAILY_WORK_MAX (10) — and a person holding every role still gets at most ten', () => {
     expect(DAILY_WORK_MAX).toBeLessThanOrEqual(10);

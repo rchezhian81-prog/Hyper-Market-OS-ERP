@@ -15,6 +15,10 @@ import { ROLE_CATALOGUE } from '../../services/api/src/roles';
  *     procedures, sees the sheet written for their role, and presses "I have read this" — recorded at head office as theirs;
  *   • OB-943 — a Purchase user opens Buying → Reorder and sees the stock: head office's proposal on the stored settings,
  *     with what is on hand — no "Your role cannot read stock." any more.
+ * And the owner's two further decisions of 3 Dec 2026, in writing ("picker A, approver A"):
+ *   • OB-945 — a picker types their own staff ID and PIN at the store computer's front door and lands on My payslip (the
+ *     first of their own screens); Help opens; My tasks (not their role's) and Users & roles refuse them;
+ *   • OB-946 — a Purchase approver opens Buying → Reorder and sees the stock, as the Purchase user does.
  * Screens in English and Tamil are kept for the owner. Synthetic data only.
  */
 
@@ -89,6 +93,42 @@ describe.skipIf(!existsSync(CHROMIUM))('the owner\'s access decisions (OB-941, O
     expect(errors).toEqual([]);
   }, 180_000);
 
+  it('OB-945: a picker signs in at the store computer\'s front door and lands on My payslip — Help opens; My tasks and Users & roles refuse them', async () => {
+    const box = await startOfficeBox({ rolePermissions: { picker: ROLE_CATALOGUE.find((r) => r.id === 'picker')!.permissions } });
+    stops.push(() => box.stop());
+    const context = await browser.newContext({ viewport: { width: 1366, height: 860 }, serviceWorkers: 'block' });
+    stops.push(() => context.close());
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${box.base}/office/`, { waitUntil: 'load' });
+    await page.fill('#office-staff', BOX_PEOPLE.picker.userId);
+    await page.fill('#office-pin', BOX_PEOPLE.picker.pin);
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#office-submit')]);
+    expect(new URL(page.url()).pathname).toMatch(/^\/my-payslip\/?$/);
+    await says(page, '#title', /^My payslip$/);
+    await shot(page, 'ob945-picker-my-payslip-en');
+    await tamil(page);
+    await shot(page, 'ob945-picker-my-payslip-ta');
+
+    const help = await page.goto(`${box.base}/help/`, { waitUntil: 'load' });
+    expect(help?.status()).toBe(200);
+    await says(page, '#title-text', /Help and procedures|உதவி/);
+    await shot(page, 'ob945-picker-help');
+
+    for (const path of ['/my-tasks/', '/users/']) {
+      const refused = await page.goto(`${box.base}${path}`, { waitUntil: 'load' });
+      expect(refused?.status(), path).toBe(403);
+      expect(await page.locator('#office-heading [lang="en"]').innerText(), path).toBe('Picker Person may not open this screen');
+      const offered = await page.locator('#office-allowed a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      expect(offered.every((href) => /^\/(pos|my-payslip|ess|help)\b/.test(href ?? '')), JSON.stringify(offered)).toBe(true);
+    }
+    await shot(page, 'ob945-picker-users-refused-en');
+    await page.click('label[for="sl-lang-ta"]');
+    await shot(page, 'ob945-picker-users-refused-ta');
+    expect(errors).toEqual([]);
+  }, 180_000);
+
   describe('on the office test shop', () => {
     let shop: OfficeShop;
     beforeAll(async () => {
@@ -96,6 +136,7 @@ describe.skipIf(!existsSync(CHROMIUM))('the owner\'s access decisions (OB-941, O
         seed: async (ok, h, T) => {
           await h.provisionRole(T, 'u-recv', 'receiver_qc', [S1]);
           await h.provisionRole(T, 'u-buy', 'purchase_user', [S1]);
+          await h.provisionRole(T, 'u-appr', 'purchase_approver', [S1]);
           await ok('/v1/hr/workforce/help/sops/SOP-RECV', 'u-owner', SHEET);
           // The receiver on the shop's staff list with their role — the store computer's help page shows the sheets for it.
           await ok('/v1/hr/workforce/employees/u-recv', 'u-owner', { name: 'Ravi', branchId: S1, roles: ['receiver_qc'], active: true, hourlyRateMinor: 12_500 });
@@ -151,6 +192,26 @@ describe.skipIf(!existsSync(CHROMIUM))('the owner\'s access decisions (OB-941, O
         await tamil(page);
         await says(page, '#reorder-title', /^மறு ஆணை$/);
         await shot(page, 'ob943-buyer-reorder-ta');
+        expect(errors).toEqual([]);
+      } finally { await context.close(); }
+    }, 120_000);
+
+    it('OB-946: a Purchase approver opens Buying → Reorder and sees the stock, as the Purchase user does', async () => {
+      const { context, page, errors } = await shop.asPerson('u-appr', { viewport: { width: 1366, height: 900 } });
+      try {
+        await page.goto(`${shop.base}/buying/`, { waitUntil: 'load' });
+        await page.click('#tab-reorder');
+        await page.fill('#reorder-store', S1);
+        await page.click('#reorder-read');
+        const row = page.locator('#reorder-proposal tr[data-product="p-milk"]');
+        await row.waitFor({ timeout: 15_000 });
+        expect(await page.locator('#reorder-status').textContent()).not.toMatch(/cannot read stock/);
+        // The stock on hand is shown (the shop's seed sold more milk than it received, so it reads below zero).
+        expect(await row.innerText()).toMatch(/^\s*p-milk\s+-?\d+\s+10\s+\d+ · /);
+        await shot(page, 'ob946-approver-reorder-en');
+        await tamil(page);
+        await says(page, '#reorder-title', /^மறு ஆணை$/);
+        await shot(page, 'ob946-approver-reorder-ta');
         expect(errors).toEqual([]);
       } finally { await context.close(); }
     }, 120_000);

@@ -90,7 +90,7 @@ describe.skipIf(!existsSync(CHROMIUM))('batch 16: the sign-in page draws its own
     stops.push(() => box.stop());
     const { page, refused } = await offline(box.base);
     await page.goto(`${box.base}/office/`, { waitUntil: 'load' });
-    // OB-942: a cashier's PIN now opens their own four screens; a picker's PIN is the one told its work is elsewhere.
+    // OB-942 · OB-945: a cashier's, a picker's and a driver's PIN open their own screens; a committee-only PIN is told its work is elsewhere.
     await page.fill('#office-staff', 'u-floor');
     await page.fill('#office-pin', '445566');
     await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#office-submit')]);

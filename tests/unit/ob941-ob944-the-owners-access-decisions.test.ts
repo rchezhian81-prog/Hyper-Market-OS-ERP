@@ -50,8 +50,8 @@ describe('OB-943: the Purchase user reads stock, and moves none', () => {
     expect(SECTION_28_ROLES.find((r) => r.id === 'purchase_user')!.words.find((x) => x.permission === 'inventory.availability.read')?.why).toMatch(/OB-943/);
   });
 
-  it('the Purchase approver is unchanged (the decision named the Purchase user\'s Reorder page)', () => {
-    expect(roleOf('purchase_approver').permissions).not.toContain('inventory.availability.read');
+  it('OB-946 (owner, 3 Dec 2026): the Purchase approver now reads stock too — see ob945-ob946-the-owners-access-decisions-part-2', () => {
+    expect(roleOf('purchase_approver').permissions).toContain('inventory.availability.read');
   });
 });
 
@@ -60,9 +60,9 @@ const pins = (good: Record<string, string>): PinCheck => ({
 });
 
 describe('OB-942: a cashier\'s own PIN opens their own four screens, nothing else', () => {
-  it('the cashier signs in to their own screens only; the whole-office check still says "not an office role"; a picker and a driver are refused as before', async () => {
+  it('the cashier signs in to their own screens only; the whole-office check still says "not an office role"; a committee-only PIN is refused', async () => {
     let now = Date.parse('2026-12-02T10:00:00.000Z');
-    const roles: Record<string, string[]> = { 'u-c': ['cashier'], 'u-p': ['picker'], 'u-d': ['delivery_driver'], 'u-m': ['store_manager'] };
+    const roles: Record<string, string[]> = { 'u-c': ['cashier'], 'u-p': ['internal_committee'], 'u-d': ['internal_committee'], 'u-m': ['store_manager'] };
     const gate = await OfficeSessions.open({
       dataDir: await mkdtemp(join(tmpdir(), 'ob942-')), capacityBytes: 1_000_000,
       pins: pins({ 'u-c': '222222', 'u-p': '333333', 'u-d': '444444', 'u-m': '111111' }), officeRolesOf: (u) => roles[u] ?? [], displayNameOf: (u) => u, now: () => new Date(now).toISOString(),
@@ -77,7 +77,7 @@ describe('OB-942: a cashier\'s own PIN opens their own four screens, nothing els
     // The manager's sign-in is a whole-office one, as before.
     const mgr = await gate.signIn({ staffId: 'u-m', pin: '111111' });
     expect(mgr).toMatchObject({ ok: true, scope: 'office' });
-    // Not decided for the Picker and the Delivery driver: refused exactly as before.
+    // A role on neither list is refused exactly as before (the Picker and the Delivery driver: OB-945, part 2's test).
     expect(await gate.signIn({ staffId: 'u-p', pin: '333333' })).toEqual({ ok: false, refusedBecause: 'not_an_office_role' });
     expect(await gate.signIn({ staffId: 'u-d', pin: '444444' })).toEqual({ ok: false, refusedBecause: 'not_an_office_role' });
     // Thirty minutes, then the PIN again.
@@ -86,14 +86,14 @@ describe('OB-942: a cashier\'s own PIN opens their own four screens, nothing els
     // The cashier role taken away: the own-screens sign-in ends (and stays ended).
     const again = await gate.signIn({ staffId: 'u-c', pin: '222222' });
     if (!again.ok) throw new Error('no sign-in');
-    roles['u-c'] = ['picker'];
+    roles['u-c'] = ['internal_committee'];
     expect(await checkPerson(again.token)).toEqual({ ok: false, refusedBecause: 'not_an_office_role' });
     roles['u-c'] = ['cashier'];
     expect(await checkPerson(again.token)).toEqual({ ok: false, refusedBecause: 'not_signed_in' });
   });
 
   it('the four screens, and the only head-office calls they make — each one about the person signed in', () => {
-    expect(g['OWN_SCREENS_ROLE_IDS']).toEqual(['cashier']);
+    expect(g['OWN_SCREENS_ROLE_IDS']).toEqual(['cashier', 'picker', 'delivery_driver']); // OB-945 added the picker and the driver
     expect(g['OWN_SCREENS']).toEqual(['my-tasks', 'my-payslip', 'ess', 'help']);
     // The cashier's daily menu, less the till, is exactly those four.
     expect(DAILY_WORK['cashier']!.filter((id) => id !== 'till')).toEqual(['my-tasks', 'my-payslip', 'ess', 'help']);
