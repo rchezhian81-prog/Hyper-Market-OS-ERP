@@ -1292,6 +1292,7 @@ export const SECTION_28_ROLES: readonly Section28Role[] = Object.freeze([
       { permission: 'purchase.commitment.read', why: 'See the orders, quotes, contracts and what is already committed (read only).' },
       { permission: 'purchase.order.approve', why: 'Approve, issue or cancel a purchase order (and a standing order) — up to the money limit the owner sets for this role on the Approval rules page; until he sets one it is "not set" and approves no money.' },
       { permission: 'purchase.supplier.approve', why: 'One permission for supplier deals (owner, 1 Nov 2026): approve a supplier contract and its rates, a rebate scheme and its claims, a supplier\'s offer funding, a new supplier and a change of where a supplier is paid — never one they created or asked for themselves (head office refuses that by name).' },
+      { permission: 'inventory.availability.read', why: 'READ the stock (read only) so Buying → Reorder shows what is on hand and sold before an order is approved — the same as the Purchase user (OB-946, owner, 3 Dec 2026, in writing). It moves, counts or adjusts no stock: every movement, count and adjustment asks for other words, which this role does not hold.' },
     ],
     withheld: [
       { permission: 'purchase.order.propose', why: 'Drafting the order is the Purchase user\'s: one person drafts, another approves.' },

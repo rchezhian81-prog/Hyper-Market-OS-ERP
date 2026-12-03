@@ -90,8 +90,8 @@ describe.each(backings)('the owner\'s access decisions (OB-941, OB-942, OB-943) 
       expect(r.status, `${path}: ${JSON.stringify(r.body)}`).toBe(403);
       expect(codeOf(r), path).toBe('forbidden');
     }
-    // Not decided for the Purchase approver: unchanged.
-    expect((await call('GET', '/v1/replenishment/parameters', 'u-appr', undefined, { storeId: 'store-1' })).status).toBe(403);
+    // OB-946 (owner, 3 Dec 2026): the Purchase approver reads it too (its own test: ob945-ob946-…).
+    expect((await call('GET', '/v1/replenishment/parameters', 'u-appr', undefined, { storeId: 'store-1' })).status).toBe(200);
   });
 
   it('OB-942: a cashier\'s payslip read is their own; another person\'s payslip is refused', async () => {

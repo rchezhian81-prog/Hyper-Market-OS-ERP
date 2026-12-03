@@ -993,8 +993,10 @@ now asks **"Enter your PIN" / "உங்கள் PIN-ஐ உள்ளிடு�
 PIN. You, the store manager, the accountant(s) and the buying, receiving and warehouse staff open the screens their
 role allows. **A cashier's PIN opens the till, and — your decision OB-942 of 2 Dec 2026 — only the cashier's own four
 screens: My tasks, My payslip, My self-service and Help and procedures.** Every other office screen tells a cashier
-"… may not open this screen". A picker's or a driver's PIN still opens the till side only. A sign-in lasts 30 minutes;
-the **Sign out** button on every office page ends it at once.
+"… may not open this screen". **A picker's or a delivery driver's PIN — your decision OB-945 of 3 Dec 2026 — opens
+their own screens the same way: My payslip (where they land), My self-service and Help and procedures.** Nothing else
+opens for them. A PIN whose role opens nothing in the office (an Internal Committee member alone) is told **Your work is
+on the till**. A sign-in lasts 30 minutes; the **Sign out** button on every office page ends it at once.
 
 1. Check it from the cashier's side: in the `Till` account, in Edge, change the word `pos` at the end of the till's
    address to `manager` and press Enter.
@@ -1004,6 +1006,10 @@ the **Sign out** button on every office page ends it at once.
      then open the till favourite again. **Send:** a photo of the refusal page.
 2. In your own account, open the same address and sign in with **your** staff ID and PIN: the manager's screen opens,
    with your name and **Sign out** at the bottom right. Press **Sign out**.
+3. Check it from a picker's side (OB-945): open the front door (`/office/`), type a **picker's** staff ID and PIN.
+   - **When it worked:** **My payslip** opens with the picker's own payslip; **Help and procedures** opens from the menu;
+     typing `users` in place of `my-payslip` says **"<picker's name> may not open this screen"**. Press **Sign out**.
+     **Send:** a photo of the picker's My payslip page.
 
 ### 26f — The office pages that need head office ask for your own head-office sign-in too (OB-388)
 

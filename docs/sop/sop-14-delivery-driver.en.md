@@ -74,9 +74,10 @@ store manager.
 ## Help and procedures (owner's decision OB-941)
 
 Your role may read **Help and procedures** — this sheet, in English and Tamil, and the emergency contacts — and press
-**I have read this** to acknowledge it. It is an office screen: on the store computer your PIN still opens the till only
-(**Your work is on the till**), so until the owner decides otherwise the manager prints this sheet for you, or shows it
-to you on the office screen.
+**I have read this** to acknowledge it. It is an office screen. Since the owner's decision OB-945 (3 Dec 2026) you open
+it yourself: on the store computer, at the office front door, type **your own staff ID and PIN** — your own screens open
+(**My payslip** first, then **My self-service** and **Help and procedures** from the menu). Nothing else opens for you
+there; any other screen says **"… may not open this screen"**.
 
 ## When something goes wrong
 
@@ -99,9 +100,10 @@ given** means: carry on with that route. The badge says **saved here**, **with t
 
 **Your office screens.** Your role's list also names three office screens: **Approvals** (a request you made, and the
 answer), **My payslip** and **My self-service** (your shifts and leave). They are not on the phone: they are office
-pages, and today the store computer's office sign-in does not open them for this role — it says **This PIN opens the
-till only. The office screens are for the owner, the manager and the accountant.** For your pay, shifts or leave, ask
-the store manager.
+pages. On the store computer, sign in at the office front door with your own staff ID and PIN (owner's decision OB-945):
+**My payslip**, **My self-service** and **Help and procedures** open, for you alone. **Approvals** does not open there —
+ask the store manager about a request. If the front door says **This PIN opens the till only**, your role is not set:
+tell the store manager.
 
 **Requirement IDs covered:** M19-FR-03 and WF-15 (stops, proof of delivery: code, photo or signature), M19-FR-04 (cash
 on delivery, failed delivery, back to store, cash count and hand-over), D09-FR-05 (where the phone was at the

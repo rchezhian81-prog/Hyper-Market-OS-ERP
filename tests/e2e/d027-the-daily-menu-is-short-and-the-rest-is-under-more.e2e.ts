@@ -73,7 +73,7 @@ describe.skipIf(!existsSync(CHROMIUM))('D-027 / D-007: a short daily menu per ro
     [WAREHOUSE, 'warehouse_user', '/transfers', ['Warehouse handheld', 'Goods receipt review', 'Transfers', 'Stock ledger']],
     [RECEIVER, 'receiver_qc', '/goods-receipt', ['Warehouse handheld', 'Goods receipt review', 'Transfers', 'Stock ledger']],
     [BUYER, 'purchase_user', '/suppliers', ['Buying', 'Requisitions and quotes', 'Suppliers', 'Goods receipt review']], // OB-943: read-only stock adds Goods receipt review
-    [BUY_APPROVER, 'purchase_approver', '/suppliers', ['Buying', 'Requisitions and quotes', 'Suppliers']],
+    [BUY_APPROVER, 'purchase_approver', '/suppliers', ['Buying', 'Requisitions and quotes', 'Suppliers', 'Goods receipt review']], // OB-946: read-only stock adds Goods receipt review
     [PEOPLE.accountant, 'accountant', '/approvals', ['Supplier bills', 'Approvals', 'Day book', 'GST returns', 'Reports']],
     [PEOPLE.owner, 'owner', '/approvals', ['Today', 'Approvals', 'Morning brief', 'Reports', 'Price lists', 'Users & roles', 'Cash over / short']],
   ];

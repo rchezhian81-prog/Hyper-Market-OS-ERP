@@ -58,7 +58,7 @@ describe.skipIf(!HAVE_BROWSER)('the office screens ask for the person\'s own PIN
     expect(await page.locator('#office-problem [lang="en"]').innerText()).toBe('That staff ID and PIN do not match. Try again.');
     expect(await tamil(page, '#office-problem')).toBe('அந்தப் பணியாளர் எண்ணும் PIN-உம் பொருந்தவில்லை. மீண்டும் முயலுங்கள்.');
 
-    // OB-942: a cashier's own PIN now opens their own four screens; a picker's PIN still opens the till only.
+    // OB-942 · OB-945: a cashier's, a picker's and a driver's own PIN open their own screens; a committee-only PIN opens the till only.
     await signIn(page, PEOPLE.floor);
     expect(await page.locator('#office-problem [lang="en"]').innerText()).toMatch(/^This PIN opens the till only\./);
     expect(await tamil(page, '#office-problem')).toMatch(/^இந்த PIN விற்பனை முனையத்தை மட்டுமே திறக்கும்\./);

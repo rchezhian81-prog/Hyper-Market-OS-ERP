@@ -15,8 +15,11 @@ export const PEOPLE = {
   manager: { userId: 'u-manager', displayName: 'Manager Person', roleId: 'store_manager', pin: '246801' },
   accountant: { userId: 'u-accounts', displayName: 'Accounts Person', roleId: 'accountant', pin: '112233' },
   cashier: { userId: 'u-cashier', displayName: 'Cashier Person', roleId: 'cashier', pin: '998877' },
-  // OB-942: since a cashier's own PIN opens their own four screens, the till-only answer is shown with a picker's PIN.
-  floor: { userId: 'u-floor', displayName: 'Floor Person', roleId: 'picker', pin: '445566' },
+  // OB-942 / OB-945: a cashier's, a picker's and a driver's own PIN open their own screens, so the till-only answer is shown
+  // with the PIN of a person whose only role opens nothing in the office (an Internal Committee member).
+  floor: { userId: 'u-floor', displayName: 'Floor Person', roleId: 'internal_committee', pin: '445566' },
+  // OB-945 (owner, 3 Dec 2026): a picker's own PIN opens their own screens (My payslip, My self-service, Help).
+  picker: { userId: 'u-picker', displayName: 'Picker Person', roleId: 'picker', pin: '667788' },
 } as const;
 
 /** The roles as the store setup carries them — the permissions the gate and the screens read. */
@@ -26,6 +29,7 @@ const ROLES = [
   { id: 'accountant', name: 'Accountant', permissions: ['identity.self.read', 'migration.cleaning.read'] },
   { id: 'cashier', name: 'Cashier', permissions: ['identity.self.read', 'pos.sale.sync', 'migration.screen.read'] },
   { id: 'picker', name: 'Picker', permissions: ['identity.self.read', 'payroll.ess.self', 'fulfilment.pack.record'] },
+  { id: 'internal_committee', name: 'Internal Committee member', permissions: ['identity.self.read'] },
 ];
 
 /** `base` is the screens' address (the office pages and the till); `lane` the box's lane socket (the till's writes). */

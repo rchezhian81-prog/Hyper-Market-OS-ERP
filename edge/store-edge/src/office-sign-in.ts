@@ -44,7 +44,7 @@ export const OFFICE_LANE = 'office-screens';
  * and sign; every screen still checks its own permission, so that role opens that screen (and the approvals inbox) only.
  * OB-622 (owner, 1 Nov 2026): the four roadmap §28 buying and stock roles open them too — the purchasing, receiving and
  * warehouse pages are their work (OB-615). Each screen still checks its own permission. The Picker and the Delivery driver
- * (OB-571) work on their handhelds only, so they do not open office screens.
+ * (OB-571) work on their handhelds, so they do not open the office — only their own screens (OB-945, below).
  */
 export const OFFICE_ROLE_IDS: readonly string[] = Object.freeze([
   'owner', 'store_manager', 'accountant', 'chartered_accountant', 'security_reviewer',
@@ -54,10 +54,12 @@ export const OFFICE_ROLE_IDS: readonly string[] = Object.freeze([
  * OB-942 (owner, 2 Dec 2026, in writing — question 2, "A"): a cashier's OWN PIN opens, at the store computer's front door,
  * the four screens of the cashier's daily menu that are about themselves — My tasks, My payslip, My self-service and Help
  * and procedures — and nothing else. Every other office screen, every office job on the till's socket and every other
- * head-office call stays refused to such a sign-in exactly as before (D-168). The Picker and the Delivery driver were NOT
- * decided: they stay as they were (their PIN opens no office screen).
+ * head-office call stays refused to such a sign-in exactly as before (D-168).
+ * OB-945 (owner, 3 Dec 2026, in writing — "picker A"): the Picker and the Delivery driver too, exactly as the cashier. Each
+ * opens only those of the four its own permissions open (both hold My payslip, My self-service and Help; neither holds My
+ * tasks) — no permission is added (D-170). A role on neither list (an Internal Committee member alone) is still refused.
  */
-export const OWN_SCREENS_ROLE_IDS: readonly string[] = Object.freeze(['cashier']);
+export const OWN_SCREENS_ROLE_IDS: readonly string[] = Object.freeze(['cashier', 'picker', 'delivery_driver']);
 /** OB-942: the only screens an own-screens sign-in opens (screen names, as the box serves them). */
 export const OWN_SCREENS: readonly string[] = Object.freeze(['my-tasks', 'my-payslip', 'ess', 'help']);
 /**
@@ -232,7 +234,7 @@ export class OfficeSessions {
     return roles.some((r) => OFFICE_ROLE_IDS.includes(r));
   }
 
-  /** OB-942: does this person hold a role whose own PIN opens their own four screens (a cashier)? */
+  /** OB-942 · OB-945: does this person hold a role whose own PIN opens their own screens (a cashier, a picker, a driver)? */
   private holdsOwnScreensRole(userId: string): boolean {
     return (this.deps.officeRolesOf(userId) ?? []).some((r) => OWN_SCREENS_ROLE_IDS.includes(r));
   }
@@ -254,7 +256,8 @@ export class OfficeSessions {
     }
     const office = this.holdsOfficeRole(verified.userId);
     if (office === null) return refuse('no_people_register');
-    // OB-942: a cashier's own PIN signs in to their own four screens only; any other role that is not an office one is refused.
+    // OB-942 · OB-945: a cashier's, a picker's or a driver's own PIN signs in to their own screens only; any other role that
+    // is not an office one is refused.
     const scope: OfficeScope | null = office ? 'office' : this.holdsOwnScreensRole(verified.userId) ? 'own_screens' : null;
     if (scope === null) return refuse('not_an_office_role');
     const token = randomBytes(32).toString('base64url');

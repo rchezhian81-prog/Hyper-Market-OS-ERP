@@ -81,7 +81,8 @@ the role on **Approval rules**; until he sets one, head office issues nothing in
   **Purchase approver** may change an issued order (**Change this order** → **Save the change**) or cancel part of it
   (**Cancel this quantity**), always with **Why**. Head office keeps every earlier version.
 - **Reorder** — the reorder settings for each item; **Set an item's reorder settings** → **Save the settings**
-  (Purchase user). The stock column shows what is on hand (the Purchase user may read stock, never change it — OB-943).
+  (Purchase user). The stock column shows what is on hand (the Purchase user and the Purchase approver may read stock,
+  never change it — owner's decisions OB-943 and OB-946).
 - **Supplier invoice** — paste a supplier's lines and type the paper's total, then **Check this invoice** to see
   whether it adds up. Entering supplier bills is kept apart from buying: give the paper bill to the accountant.
 
@@ -99,7 +100,8 @@ the role on **Approval rules**; until he sets one, head office issues nothing in
 - **My payslip**, **My self-service** — your own pay and rota.
 - **Help and procedures** — your sheets (this one), in English and Tamil; read, then press **I have read this**
   (owner's decision OB-941).
-- **Stock screens you may look at (read only, owner's decision OB-943):** **Stock health**, **Stock ledger**,
+- **Stock screens you may look at (read only, owner's decisions OB-943 for the Purchase user and OB-946 for the Purchase
+  approver):** **Stock health**, **Stock ledger**,
   **Goods receipt review**, **Dock diary**, **Warehouse**, **Transfers**, **Adjust a quantity**, **Packaging and
   crates**, **Store events** and **Products nobody can sell**. Use them to see what is on hand, what arrived and what
   is slow before you order. You can look only: any change (a move, a count, an adjustment, a transfer, a receipt) says
@@ -114,7 +116,7 @@ the role on **Approval rules**; until he sets one, head office issues nothing in
 | **That quote does not cover every line like for like, so no order can be raised from it.** | Choose a complete quote, or ask the supplier to quote every line. |
 | **Write why this order is approved first.** | Type the reason, press **Issue this order** again. |
 | **You proposed this supplier, so you cannot approve it.** | A different person approves it. |
-| **Your role cannot read stock.** (Reorder tab) | Your role is not the Purchase user (for example the Purchase approver). Ask the buyer or the store manager for the proposal. |
+| **Your role cannot read stock.** (Reorder tab) | It should not appear: both buying roles read stock (OB-943, OB-946). Tell the owner — your role is not set right. |
 | **Head office refused:** / **Head office did not issue it:** | Read the reason; nothing was saved. Tell the owner. |
 | **Head office cannot be reached — nothing was saved …** | Buying needs head office. Try again when the line is back. |
 

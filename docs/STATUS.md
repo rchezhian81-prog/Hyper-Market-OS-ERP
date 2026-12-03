@@ -19,6 +19,34 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Owner's access decisions, part 2 (OB-945, OB-946, 3 Dec 2026)
+Owner, in writing: **"picker A, approver A"**. Branch `claude/owner-access-decisions-2` (no pull request yet).
+- **OB-945 — the picker's and the driver's PIN at the store computer (done, D-170):** read as the whole question (picker
+  AND delivery driver — the question named both; reversible if the owner meant the picker only). At the front door their
+  own PIN now lands on **My payslip** and opens only **My payslip, My self-service and Help** — the own screens their role
+  already holds (no permission added; My tasks is not theirs). Every other office screen refuses them with the usual
+  words; head-office calls are limited to those screens' own (another person's payslip refused at the store computer);
+  the day close and every other office job still refuse them.
+- **Who still gets "This PIN opens the till only" / "Your work is on the till":** a person whose only role opens nothing in
+  the office — among the built-in staff roles, the Internal Committee member alone. The browser tests now show that answer
+  with such a PIN.
+- **OB-946 — the Purchase approver sees stock (done):** read only, like the Purchase user (OB-943): Buying → Reorder shows
+  the stock; every stock movement, count and adjustment (12 kinds tested) is still refused. Their menu also gains Goods
+  receipt review (a read). No Users & roles step — it arrives with the next update.
+- **Guides:** SOP-13 (picker) and SOP-14 (driver) say how to sign in at the front door for their own screens; SOP-12 says
+  both buying roles read stock, and "Your role cannot read stock." should not appear (tell the owner). English and Tamil.
+  Owner guide Part 26e has a picker check.
+- **Tests:** unit, integration (real store computer + real API; memory and real PostgreSQL with a cold restart) and browser
+  tests — see docs/traceability.md. Screens in English and Tamil kept with the batch.
+- **Owner, in the store (after the next update):**
+  1. On the store computer open the front door, type a picker's staff ID and PIN: **My payslip** opens; press **Help and
+     procedures** — it opens. Type the address `…/users/` — it says the picker may not open it. Press **Sign out**.
+  2. Do the same with a delivery driver's staff ID and PIN.
+  3. Sign in as the Purchase approver: Buying → Reorder → type the store → "Show the settings and the proposal": the stock
+     column shows numbers, not "Your role cannot read stock."
+  4. Publish the changed sheets SOP-12, SOP-13 and SOP-14 again on **Help and procedures → The shop's own sheets**.
+- **Owner decision needed:** none.
+
 ## Owner's access decisions (OB-941–OB-944, 2 Dec 2026)
 Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisions` (no pull request yet).
 - **OB-941 — Help for six more roles (done):** the Receiver/QC, Warehouse user, Purchase user, Purchase approver, Picker and Delivery driver now hold the cashier's two Help words: read the sheets for their own role and press "I have read this" for themselves only. The security reviewer still cannot. The built-in role list is what head office uses at every start (the shop's two-person changes are applied on top), so **no Users & roles step is needed** — it arrives with the next update.
