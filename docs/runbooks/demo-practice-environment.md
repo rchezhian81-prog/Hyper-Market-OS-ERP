@@ -234,8 +234,8 @@ Per `in-store-install.md` Step 6, performed by `pilot-platform-admin` or `pilot-
 
 1. Register each phone: `POST /v1/platform/devices/<deviceId>/register` (kind `handheld`). Use ids like `hh-warehouse-1`,
    `hh-picker-1`, `hh-driver-1`.
-2. Issue each phone's one-time code: `POST /v1/platform/devices/<deviceId>/enrolment`. The answer shows the code **once**;
-   write it down for the phone. Nothing is copied anywhere: the store setup carries the store's phones with only the
+2. Issue each phone's one-time code: **Tills & devices** → the phone's row → **Give an enrolment code** → **Make the
+   code** (or `POST /v1/platform/devices/<deviceId>/enrolment`). The page shows the code **once**; type it on the phone. Nothing is copied anywhere: the store setup carries the store's phones with only the
    code's fingerprint and expiry, and the store computer has it after its next sync pass (a minute or so).
 3. On the phone, trust the store PC once (OB-422 · `in-store-install.md` Step 6 step 4: install its `authority.crt` and
    compare the fingerprint), then, on the staff wifi, open `https://<the store PC's address>:8092/warehouse/` (or

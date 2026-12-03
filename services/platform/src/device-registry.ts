@@ -308,8 +308,10 @@ export function deviceRegistryRoutes(deps: DeviceRegistryDeps): readonly Route[]
       // re-issue supersedes the earlier code. Refused for a device nobody registered, a device that is not a handheld
       // (a till or a printer never enrols on the device socket), or a device that is blocked or retired. Body:
       // { validForMinutes? } (5 minutes … 7 days; default a day). Idempotent on the caller's key.
+      // C1 · D-171 (hard rule #4): the code is SHOWN ONCE — the reply is never kept for an idempotent replay (a replay says the
+      // code was withheld) and is marked no-store, so neither head office's replay store nor anything between keeps the code.
       api: 'API-10', method: 'POST', path: '/v1/platform/devices/:deviceId/enrolment',
-      permission: 'platform.device.manage', idempotent: true,
+      permission: 'platform.device.manage', idempotent: true, shownOnce: ['code'],
       handler: async (ctx) => {
         const deviceId = (ctx.params['deviceId'] ?? '').trim();
         const b = (ctx.body ?? {}) as Record<string, unknown>;
