@@ -69,7 +69,7 @@ describe.skipIf(!existsSync(CHROMIUM))('OB-940: the Import page loads the openin
     await page.fill('#staff', who);
     await page.fill('#pin', PINS[who]!);
     await page.click('#signin-form button[type=submit]');
-    await page.waitForSelector('#start:not([hidden])');
+    await page.waitForSelector('#start:not([hidden]), #work:not([hidden])');
   };
   const waitMsg = (page: Page, words: string) => page.waitForFunction((w) => ((globalThis as unknown as { document: { getElementById(id: string): { textContent: string | null } | null } }).document.getElementById('msg')?.textContent ?? '').includes(w), words);
 
@@ -78,9 +78,9 @@ describe.skipIf(!existsSync(CHROMIUM))('OB-940: the Import page loads the openin
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await signIn(page, OWNER);
-    await page.setInputFiles('#f-all', [join(dir, 'Stock Report.xlsx'), join(dir, 'HSN.xlsx'), join(dir, 'EANCODE.xlsx'), join(dir, 'Purchases.xlsx')]);
+    // OB-950: the backup day first (asked once), then choosing the files reads them — no button.
     await page.fill('#backup-on', '2026-12-01');
-    await page.click('#read-form button[type=submit]');
+    await page.setInputFiles('#f-all', [join(dir, 'Stock Report.xlsx'), join(dir, 'HSN.xlsx'), join(dir, 'EANCODE.xlsx'), join(dir, 'Purchases.xlsx')]);
     await page.waitForSelector('#stock:not([hidden])');
     expect(await textOf(page, '#msg')).toContain('Opening stock: Stock Report.xlsx, 4 line(s), as at 2026-12-02.');
     expect(await textOf(page, '#stock-when')).toBe('The stock is as at 2026-12-02 (the report\'s To Date; From Date 2026-12-02).');
@@ -116,29 +116,27 @@ describe.skipIf(!existsSync(CHROMIUM))('OB-940: the Import page loads the openin
     await waitMsg(page, 'Prepared ');
     expect(await textOf(page, '#msg')).toContain('Opening stock in this load: 3 line(s) · 76 pieces · value ₹11,561.71 at cost · as at 2026-12-02.');
 
-    // The store manager signs in, reads the figures on the load, and accepts it.
+    // The store manager signs in — the waiting load opens by itself (OB-950) — reads the figures on the load, and accepts it.
     await signIn(page, MANAGER);
-    await page.locator('#imports .tile').first().click();
-    await page.waitForSelector('#loads:not([hidden])');
+    await page.waitForSelector('#load-list .load-card button.accept');
     expect(await textOf(page, '#load-list .load-stock')).toBe('Opening stock in this load: 3 line(s) · 76 pieces · value ₹11,561.71 at cost · as at 2026-12-02. 1 line(s) show the cost of one rounded; the value is kept to the paisa.');
     if (SHOTS !== undefined) await page.locator('#loads').screenshot({ path: join(SHOTS, 'opening-stock-load-en.png') });
     await page.click('#lang');
     expect(await textOf(page, '#load-list .load-stock')).toContain('இந்த ஏற்றத்தில் தொடக்க இருப்பு: 3 வரிகள் · 76 துண்டுகள்');
     if (SHOTS !== undefined) await page.locator('#loads').screenshot({ path: join(SHOTS, 'opening-stock-load-ta.png') });
     await page.click('#lang');
-    const card = page.locator('#load-list .gap').first();
-    await card.getByLabel('Second person: what you read and decided (a full sentence)').fill('Read the 2 items and their 3 opening stock lines worth 11,561.71; the cigarettes are set aside.');
-    await card.getByLabel('Your till PIN').fill(PINS[MANAGER]!);
-    await card.getByRole('button', { name: 'Accept (second person)' }).click();
+    await page.locator('#load-list .load-card').getByRole('button', { name: 'Accept' }).click();
+    await page.getByRole('dialog').getByLabel('Anything to add (not needed)').fill('Read the 3 opening stock lines worth 11,561.71; the cigarettes are set aside.');
+    await page.getByRole('dialog').getByLabel('Your till PIN').fill(PINS[MANAGER]!);
+    await page.click('#sheet-ok');
     await waitMsg(page, 'Accepted.');
 
-    // The owner loads it.
+    // The owner loads it — the accepted load opens by itself.
     await signIn(page, OWNER);
-    await page.locator('#imports .tile').first().click();
-    await page.waitForSelector('#loads:not([hidden])');
-    const ownerCard = page.locator('#load-list .gap').first();
-    await ownerCard.getByLabel('Your till PIN').fill(PINS[OWNER]!);
-    await ownerCard.getByRole('button', { name: 'Load (person who prepared)' }).click();
+    await page.waitForSelector('#load-list .load-card button.load');
+    await page.click('#load-list .load-card button.load');
+    await page.getByRole('dialog').getByLabel('Your till PIN').fill(PINS[OWNER]!);
+    await page.click('#sheet-ok');
     await waitMsg(page, 'Loaded.');
     await page.waitForFunction(() => ((globalThis as unknown as { document: { querySelector(q: string): { textContent: string | null } | null } }).document.querySelector('#stock-tiles .tile[data-status="loaded"] .v')?.textContent ?? '') === '3');
     expect(await tile('loaded').textContent()).toBe('Loaded376 pieces · value ₹11,561.71');

@@ -73,9 +73,10 @@ describe.skipIf(!existsSync(CHROMIUM))('the import page works by clicking (OB-70
 
     // OB-706: every file in ONE choice, any order; the page tells them apart. The backup day is asked the first time only.
     expect(await page.isVisible('#backup-label')).toBe(true);
+    // OB-950: choosing the files reads them — no button; the first time, the check panel asks for the backup day in red.
     await page.setInputFiles('#f-all', [join(dir, 'Purchases-2.xlsx'), join(dir, 'HSN.xlsx'), join(dir, 'Purchases-1.xlsx'), join(dir, 'EANCODE.xlsx')]);
+    await page.waitForSelector('#checks:not([hidden]) .check.fail[data-check="backup"]');
     await page.fill('#backup-on', '2026-11-06');
-    await page.click('#read-form button[type=submit]');
     await page.waitForSelector('#work:not([hidden])');
     expect(await page.textContent('#msg')).toContain('Read: 2 items, every department. Barcodes: 1 file(s) · HSN: 1 file(s) · prices: 2 file(s), 2 rows, from 2026-09-01 to 2026-11-01');
     // OB-738: the rice has no label facts yet and is ready to load all the same; both items are on the facts tile.
@@ -128,9 +129,8 @@ describe.skipIf(!existsSync(CHROMIUM))('the import page works by clicking (OB-70
     await page.fill('#pin', '111111');
     await page.click('#signin-form button[type=submit]');
     await page.waitForSelector('#start:not([hidden])');
+    // OB-950: the backup day is remembered — choosing the files reads them.
     await page.setInputFiles('#f-all', [join(dir, 'HSN-800.xlsx'), join(dir, 'EANCODE-800.xlsx'), join(dir, 'Purchases-800.xlsx')]);
-    if (await page.isVisible('#backup-label')) await page.fill('#backup-on', '2026-11-06');
-    await page.click('#read-form button[type=submit]');
     await page.waitForSelector('#work:not([hidden])');
     expect(await page.textContent('#msg')).toContain('Read: 2 items, every department.');
     expect(await page.textContent('#by-department')).toContain('Packaged groceries: 0 ready, 0 loaded, 1 waiting');

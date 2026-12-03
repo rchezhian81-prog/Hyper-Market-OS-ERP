@@ -759,11 +759,18 @@ When the GO is written:
      **EANCODE** report, the **HSN** report and the **Product wise Detail Report** for the last 12 months. Bpal exports that one **three months
      at a time**, so a year is 4 or 5 files (in Bpal's date boxes the DAY comes first: `01/11/2025`–`31/01/2026`,
      `01/02/2026`–`30/04/2026`, `01/05/2026`–`31/07/2026`, `01/08/2026`–`31/10/2026`, `01/11/2026`–today). Any report may
-     come as several files. Choose **all the files together, in the one box** (hold Ctrl and click each) and press **Read
-     the files**: the page tells which file is which by its columns (OB-706), and names any file it does not read. The GST
-     rates are taken from the day you read them. **The first time only**, it also asks the day Bpal's backup was restored
-     on another PC and checked (MG-02); after that it remembers it (a **Change** link is there for a newer check). The files
-     are kept on this PC (`<data folder>\imports`) and never sent to the internet.
+     come as several files. Choose **all the files together, in the one box** (hold Ctrl and click each). **There is
+     nothing to press (OB-950, your decision of 3 Dec 2026, "option A"):** the page reads and checks them by itself and
+     shows ONE **check panel** at the top — green **✓ All checks passed**, or red **✗ N things to fix** with the red lines
+     first, each saying exactly what is wrong and what to do: a file it cannot tell (named, with its columns), a report
+     missing, the same file twice, two Stock Reports, the Stock Report not adding up to its own total row (to the paisa,
+     and the Qty). Amber **!** lines are for you to read but do not block: items still waiting for a fix, a department of
+     the export sheet not found in the files, Stock Report lines set aside (counted by kind, with the download). The
+     opening stock's "as at" day is shown beside today's. The page tells which file is which by its columns (OB-706). The
+     GST rates are taken from the day you read them. **The first time only**, a red line asks the day Bpal's backup was
+     restored on another PC and checked (MG-02): type it and the page reads again by itself; after that it remembers it
+     (a **Change** link is there for a newer check). The files are kept on this PC (`<data folder>\imports`) and never
+     sent to the internet.
    - **Fix the gaps**, best sellers first. The tiles count the items waiting on each kind of fix; open an item to fix it:
      - **Barcode or sold loose** — scan or type the pack's barcode (a wrong check digit is refused). If the item has no
        pack barcode because it is sold **loose** (fruit and vegetables, loose rice, sugar, dal), choose **Or: sold
@@ -791,16 +798,19 @@ When the GO is written:
      - This is allowed only for packaged groceries loaded from the old system. Every other department, and any product
        made on the Products page, still needs its facts before it can be sold (OB-800 asks you whether to change that —
        until you answer, it stays this way).
-   - **Load**, by two people: you press **Prepare a load** (your PIN; the files are sealed and every row checked); the
-     store manager signs in on the same page, reads it and presses **Accept** (his PIN — you cannot accept your own);
-     you press **Load** (your PIN). Items with no barcode, GST or price gap are loaded, with their facts or without; the
+   - **Load**, by two people: you press **Prepare a load** (your PIN; the files are sealed and every row checked) — it
+     opens only when no check line is red, and the panel is kept with the load. The store manager signs in on the same
+     page: the waiting load **opens by itself** with the same check panel and **one Accept** button; he presses it and
+     types his PIN in the sheet that opens (no sentence to write — what he accepts is the panel, line by line, recorded in
+     his name; you cannot accept your own, and Accept is refused if a check has turned red). You sign in: the load opens
+     by itself; press **Load** and your PIN. Items with no barcode, GST or price gap are loaded, with their facts or without; the
      rest wait. The prepare step says how many are loaded with facts still to read. Then publish the price list
      (Part 24).
    - **Download** any time: all items, the gaps, or the facts still to read, as Excel files.
    - **The opening stock (OB-940, your decision of 2 Dec 2026, "opening stock A").** On the **evening the side-by-side
      run starts, after the last bill**, take Bpal's **Stock Report → Stock Summary → Product Summary**, with the **To
      Date = that day**, press **Export**, choose **Excel** (report D on the export sheet). Choose it **together with** the
-     other reports and press **Read the files**: the page knows it by its columns (Item Id, Qty, Amount, MRP, Selling).
+     other reports — the page reads it by itself and knows it by its columns (Item Id, Qty, Amount, MRP, Selling).
      - Under the items, **Opening stock** shows the day the stock is true at (the report's To Date), the lines, pieces,
        kg and value at cost, and whether the lines **add up exactly to the report's total row** — if it says a
        difference, check the report in Bpal before loading.

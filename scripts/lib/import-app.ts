@@ -36,6 +36,7 @@ import type { CommandClient } from '../../packages/migration/src/load-command';
 import { readXlsxGrid, readXlsxTable } from './xlsx-read.mjs';
 import { figuresOf, isStockReportHeader, matchOpeningStock, milliText, openingStockFile, openingStockSummary, readStockReport, type OpeningStockLine, type StockFigures, type StockReport } from '../../packages/migration/src/bpal-stock-report';
 import { shopDateIn } from '../../packages/calendar/src/shop-clock';
+import { acceptanceStatement, fileKindOfRole, importChecks, readChecks, type BackupState, type CheckPanel, type FileSeen, type PurchaseFacts } from '../../packages/migration/src/import-checks';
 
 export interface ImportAppDeps {
   /** Calls this PC's head office as the named person; `signedInAt` is when their PIN matched (the token's step-up). */
@@ -62,16 +63,21 @@ const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof
 interface Session { readonly userId: string; readonly signedInAt: string; lastSeen: number }
 /** OB-940: the old ERP's Stock Report, as read on this PC (absent on an import read without one). */
 interface StoredStock { readonly file: string; readonly report: StockReport }
-interface StoredRead { readonly importId: string; readonly today: string; readonly ratesFrom: string; readonly backupRestoredOn: string; readonly items: readonly OldItem[]; readonly stock?: StoredStock }
+interface StoredRead { readonly importId: string; readonly today: string; readonly ratesFrom: string; readonly backupRestoredOn: string; readonly items: readonly OldItem[]; readonly stock?: StoredStock; readonly purchases?: PurchaseFacts }
 /** OB-940: a load's opening stock as prepared — what the second person reads before accepting (MG-06). */
 interface LoadStock extends StockFigures { readonly asAt: string; readonly reportLines: readonly number[]; readonly roundedLines: number }
-interface LoadEntry { readonly loadId: string; readonly itemIds: readonly string[]; readonly preparedBy: string; readonly preparedAt: string; applied?: boolean; readonly stock?: LoadStock }
+/** OB-950: the check panel as it stood when the load was prepared — kept once in the load's folder (checks.json, never rewritten). */
+interface LoadChecks { readonly at: string; readonly headline: string; readonly lines: number; readonly warns: number; readonly digest: string }
+interface LoadEntry { readonly loadId: string; readonly itemIds: readonly string[]; readonly preparedBy: string; readonly preparedAt: string; applied?: boolean; acceptedBy?: string; readonly stock?: LoadStock; readonly checks?: LoadChecks }
 
 /** The words said with the opening stock wherever it is shown (owner's decision, OB-940). */
 const TAKE_IT_WHEN = 'Take this report on the evening the side-by-side run starts, after the last bill.';
 
+/** The answer when nobody is signed in (or the 20 minutes ran out) — the page then shows the sign-in again. */
+const SIGN_IN = 'Sign in with your staff ID and your till PIN.';
+
 /** A thrown answer: the page shows `message` as it is — plain words, what happened and what to do. */
-class Said extends Error { constructor(readonly status: number, message: string, readonly lines: readonly string[] = []) { super(message); } }
+class Said extends Error { constructor(readonly status: number, message: string, readonly lines: readonly string[] = [], readonly checks?: CheckPanel) { super(message); } }
 
 export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const sessions = new Map<string, Session>();
@@ -121,7 +127,7 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
   const sessionOf = (req: IncomingMessage): Session => {
     const id = /(?:^|;\s*)sre_import=([A-Za-z0-9_-]+)/.exec(req.headers.cookie ?? '')?.[1];
     const s = id === undefined ? undefined : sessions.get(id);
-    if (s === undefined || Date.now() - s.lastSeen > SESSION_MS) { if (id !== undefined) sessions.delete(id); throw new Said(401, 'Sign in with your staff ID and your till PIN.'); }
+    if (s === undefined || Date.now() - s.lastSeen > SESSION_MS) { if (id !== undefined) sessions.delete(id); throw new Said(401, SIGN_IN); }
     s.lastSeen = Date.now();
     return s;
   };
@@ -153,6 +159,9 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       for (const l of loads.filter((x) => x.applied !== true)) {
         const v = await call('GET', `/v1/migration/loads/${encodeURIComponent(l.loadId)}`);
         if (v.status === 200 && isObj(v.body) && v.body['applied'] !== undefined) { l.applied = true; changed = true; }
+        // OB-950: who accepted it (head office's record) — the page then offers the preparer the Load, and nobody a second Accept.
+        const acc = v.status === 200 && isObj(v.body) && isObj(v.body['acceptance']) ? v.body['acceptance']['acceptedBy'] : undefined;
+        if (typeof acc === 'string' && l.acceptedBy !== acc) { l.acceptedBy = acc; changed = true; }
       }
       if (changed) saveLoads(importId, loads);
     }
@@ -182,6 +191,17 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
     if (read.stock === undefined) return null;
     const summary = openingStockSummary(lines, read.stock.report);
     return { file: read.stock.file, asAt: read.stock.report.asAt, ...(read.stock.report.fromDate === undefined ? {} : { fromDate: read.stock.report.fromDate }), takeItWhen: TAKE_IT_WHEN, summary, lines };
+  };
+
+  /** OB-950: the import's check panel as it stands now (the same rules the page already had, one line each). */
+  const panelFor = (st: { read: StoredRead; record: Record<string, unknown>; resolved: ResolvedItem[]; stock: readonly OpeningStockLine[] }): CheckPanel => {
+    const files = (Array.isArray(st.record['files']) ? st.record['files'] as { role?: unknown; name?: unknown }[] : [])
+      .flatMap((f) => { const kind = typeof f.role === 'string' ? fileKindOfRole(f.role) : undefined; return kind === undefined || typeof f.name !== 'string' ? [] : [{ name: f.name, kind }]; });
+    const view = stockView(st.read, st.stock);
+    return importChecks({
+      files, backupRestoredOn: st.read.backupRestoredOn, ...(st.read.purchases === undefined ? {} : { purchases: st.read.purchases }), summary: importSummary(st.resolved), today: today(),
+      ...(st.read.stock === undefined || view === null ? {} : { stock: { ...(st.read.stock.report.asAt === undefined ? {} : { asAt: st.read.stock.report.asAt }), ...(st.read.stock.report.fromDate === undefined ? {} : { fromDate: st.read.stock.report.fromDate }), summary: view['summary'] as ReturnType<typeof openingStockSummary>, lines: st.stock } }),
+    });
   };
 
   /**
@@ -249,7 +269,10 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       const here = existsSync(deps.dataDir) ? readdirSync(deps.dataDir).filter((d) => existsSync(join(deps.dataDir, d, 'read.json'))) : [];
       if (r.status === 403) return { json: { imports: here.map((importId) => ({ importId })), finance: true } };
       if (r.status !== 200) said(r, 'The imports could not be read from head office');
-      return { json: { imports: (r.body as { imports: unknown[] }).imports } };
+      // OB-950: a load prepared on this PC and not loaded yet — the page opens it for the second person's Accept.
+      const waiting = here.flatMap((importId) => loadsOf(importId).filter((l) => l.applied !== true).map((l) => ({ importId, loadId: l.loadId, preparedBy: l.preparedBy, preparedAt: l.preparedAt, ...(l.acceptedBy === undefined ? {} : { acceptedBy: l.acceptedBy }) })))
+        .sort((x, y) => y.preparedAt.localeCompare(x.preparedAt));
+      return { json: { imports: (r.body as { imports: unknown[] }).imports, waiting } };
     }
 
     if (m === 'POST' && p === '/api/imports') {
@@ -264,37 +287,37 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       const chosen = raw.map((v) => (isObj(v) && typeof v['name'] === 'string' && typeof v['base64'] === 'string' ? { name: v['name'], bytes: Buffer.from(v['base64'], 'base64') } : undefined));
       if (chosen.length === 0 || chosen.some((f) => f === undefined)) throw new Said(400, 'Choose the old system\'s Excel files: the barcode (EANCODE) report, the HSN report and the Product wise Detail Report files — all together.');
       if (chosen.length > 30) throw new Said(400, 'Choose at most 30 files at once.');
+      // OB-950: every file is judged — none stops the others being judged — and the page shows ONE check panel: each file
+      // recognised or named with what is wrong, the reports A, B, C (and D), the backup check day. A red line: nothing is read.
       const seenDigest = new Map<string, string>();
-      for (const f of chosen as { name: string; bytes: Buffer }[]) {
-        const d = sha256(f.bytes);
-        if (seenDigest.has(d)) throw new Said(400, `${f.name} and ${seenDigest.get(d)} are the same file — choose each file once. Nothing was read.`);
-        seenDigest.set(d, f.name);
-      }
+      const seen: FileSeen[] = [];
       const has = (headers: readonly string[], ...names: string[]): boolean => headers.some((h) => names.some((n) => h.trim().toLowerCase() === n.toLowerCase()));
       const sorted: Record<'ean' | 'hsn' | 'purchases' | 'stock', { name: string; bytes: Buffer; rows: Record<string, string>[] }[]> = { ean: [], hsn: [], purchases: [], stock: [] };
       for (const f of chosen as { name: string; bytes: Buffer }[]) {
+        const d = sha256(f.bytes);
+        const twin = seenDigest.get(d);
+        if (twin !== undefined) { seen.push({ name: f.name, problem: { code: 'same_file', sameAs: twin } }); continue; }
+        seenDigest.set(d, f.name);
         let rows: Record<string, string>[];
-        try { rows = readXlsxTable(f.bytes, 'Item Id'); } catch (e) { throw new Said(422, `${f.name}: ${e instanceof Error ? e.message : String(e)}. Nothing was read.`); }
+        try { rows = readXlsxTable(f.bytes, 'Item Id'); } catch (e) { seen.push({ name: f.name, problem: { code: 'unreadable', detail: e instanceof Error ? e.message : String(e) } }); continue; }
         const headers = rows.length === 0 ? [] : Object.keys(rows[0]!);
-        if (has(headers, 'EanCode', 'EAN Code', 'Barcode')) sorted.ean.push({ ...f, rows });
-        else if (has(headers, 'Hsn Code', 'HSN Code', 'HSN') && has(headers, 'Gst %', 'GST %', 'Gst%')) sorted.hsn.push({ ...f, rows });
+        if (has(headers, 'EanCode', 'EAN Code', 'Barcode')) { sorted.ean.push({ ...f, rows }); seen.push({ name: f.name, kind: 'barcodes' }); }
+        else if (has(headers, 'Hsn Code', 'HSN Code', 'HSN') && has(headers, 'Gst %', 'GST %', 'Gst%')) { sorted.hsn.push({ ...f, rows }); seen.push({ name: f.name, kind: 'hsn' }); }
         // OB-940: the Stock Report (Stock Summary → Product Summary): Item Id, Qty, Amount, MRP, Selling — and no purchase date.
-        else if (isStockReportHeader(headers)) sorted.stock.push({ ...f, rows });
-        else if (readPurchaseReport(rows).problems.length === 0) sorted.purchases.push({ ...f, rows });
-        else if (has(headers, 'Purc Date', 'Purchase Date', 'MRP', 'Selling')) throw new Said(422, `${f.name} looks like a purchase report but cannot give the prices: ${readPurchaseReport(rows).problems.join('; ')}. Nothing was read.`);
-        else throw new Said(422, `${f.name} is not a report this page reads (its columns are: ${headers.join(', ') || 'none'}). Choose the barcode (EANCODE), HSN and Product wise Detail reports. Nothing was read.`);
+        else if (isStockReportHeader(headers)) { sorted.stock.push({ ...f, rows }); seen.push({ name: f.name, kind: 'stock' }); }
+        else if (readPurchaseReport(rows).problems.length === 0) { sorted.purchases.push({ ...f, rows }); seen.push({ name: f.name, kind: 'purchases' }); }
+        else if (has(headers, 'Purc Date', 'Purchase Date', 'MRP', 'Selling')) seen.push({ name: f.name, problem: { code: 'purchases_unreadable', detail: readPurchaseReport(rows).problems.join('; ') } });
+        else seen.push({ name: f.name, problem: { code: 'not_a_report', columns: headers } });
       }
-      if (sorted.ean.length === 0) throw new Said(400, 'The barcode report (EANCODE: Item Id, Item Name, EanCode) is not among the files chosen. Nothing was read.');
-      if (sorted.hsn.length === 0) throw new Said(400, 'The HSN report (Item Id, Hsn Code, Gst %) is not among the files chosen. Nothing was read.');
-      if (sorted.purchases.length === 0) throw new Said(400, 'No Product wise Detail Report (Purc Date, Cost, NetCost, Selling, MRP) is among the files chosen — the prices come from it. Nothing was read.');
-      if (sorted.stock.length > 1) throw new Said(400, `${sorted.stock.map((f) => f.name).join(' and ')} are all Stock Reports — choose ONE, the one taken on the evening the side-by-side run starts. Nothing was read.`);
-      // OB-940: the opening stock, read line by line; a file whose To Date or columns cannot be read is refused by name.
+      // OB-940: the opening stock, read line by line; a file whose To Date or columns cannot be read is named with why.
       let stock: StoredStock | undefined;
       if (sorted.stock.length === 1) {
         const f = sorted.stock[0]!;
         const report = readStockReport(readXlsxGrid(f.bytes));
-        if (report.problems.length > 0) throw new Said(422, `${f.name}: ${report.problems.join('; ')}. Nothing was read.`);
-        stock = { file: f.name, report };
+        if (report.problems.length > 0) {
+          const at = seen.findIndex((x) => x.name === f.name && x.kind === 'stock');
+          seen[at] = { name: f.name, kind: 'stock', problem: { code: 'stock_unreadable', detail: report.problems.join('; ') } };
+        } else stock = { file: f.name, report };
       }
       const got: { role: string; name: string; bytes: Buffer }[] = (['ean', 'hsn', 'purchases', 'stock'] as const).flatMap((k) => sorted[k].map((f, i) => ({ role: `${k}-${i + 1}`, name: f.name, bytes: f.bytes })));
       // The rates are taken as in force from the day they were read (the shop's day); never a day typed by hand.
@@ -305,20 +328,26 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       if (backup === '') {
         const list = await call('GET', '/v1/migration/old-system-imports');
         const newest = list.status === 200 ? ((list.body as { imports?: { backupRestoredOn?: string; recordedAt?: string }[] }).imports ?? []).filter((i) => typeof i.backupRestoredOn === 'string').sort((x, y) => String(y.recordedAt).localeCompare(String(x.recordedAt)))[0] : undefined;
-        if (newest === undefined) throw new Said(400, 'First time only: give the day the old system\'s backup was restored on another PC and checked (MG-02). The page remembers it after this.');
-        backup = newest.backupRestoredOn!;
+        if (newest !== undefined) backup = newest.backupRestoredOn!;
       }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(backup)) throw new Said(400, 'The backup check day must be a date.');
+      const backupState: BackupState = backup === '' ? { state: 'missing' } : /^\d{4}-\d{2}-\d{2}$/.test(backup) ? { state: 'known', day: backup } : { state: 'not_a_date' };
       const purchaseRows = sorted.purchases.flatMap((f) => f.rows);
       const reading = readPurchaseReport(purchaseRows);
+      const purchases: PurchaseFacts = { rows: reading.rows, ...(reading.oldest === undefined ? {} : { from: reading.oldest }), ...(reading.newest === undefined ? {} : { to: reading.newest }) };
+      const factsSoFar = { files: seen, backup: backupState, purchases, ...(stock === undefined ? {} : { stockLines: stock.report.lines.length + stock.report.refused.length }) };
+      const refuseIfRed = (panel: CheckPanel): void => {
+        const first = panel.checks[0];
+        if (!panel.allPassed && first !== undefined) throw new Said(first.status ?? 422, first.en, panel.checks.filter((c) => c.tone === 'fail').map((c) => c.en), panel);
+      };
+      refuseIfRed(readChecks(factsSoFar));
       const analysis = analyseOldSystem({ eanRows: sorted.ean.flatMap((f) => f.rows), hsnRows: sorted.hsn.flatMap((f) => f.rows), purchaseRows, today: today() });
-      if (analysis.items.length === 0) throw new Said(422, 'No item was found in the reports. Is the HSN report the right one (Item Id, Hsn Code, Gst %)?');
+      refuseIfRed(readChecks({ ...factsSoFar, items: analysis.items.length }));
       const importId = `bpal-${nowIso().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}`;
       const dir = dirOf(importId);
       if (existsSync(dir)) throw new Said(409, 'An import was read this same second — wait a moment and read again.');
       mkdirSync(join(dir, 'files'), { recursive: true });
       for (const f of got) writeOnce(join(dir, 'files', `${f.role}-${f.name.replace(/[^A-Za-z0-9._ -]/g, '_')}`), f.bytes);
-      const read: StoredRead = { importId, today: today(), ratesFrom, backupRestoredOn: backup, items: analysis.items, ...(stock === undefined ? {} : { stock }) };
+      const read: StoredRead = { importId, today: today(), ratesFrom, backupRestoredOn: backup, items: analysis.items, purchases, ...(stock === undefined ? {} : { stock }) };
       const readText = `${JSON.stringify(read)}\n`;
       writeOnce(join(dir, 'read.json'), readText);
       const r = await call('POST', `/v1/migration/old-system-imports/${encodeURIComponent(importId)}`, {
@@ -338,7 +367,7 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
     if (m === 'GET' && rest === '') {
       const st = await standing(s, importId);
       return { json: { importId, record: st.record, summary: importSummary(st.resolved), items: st.resolved, loads: st.loads, finance: st.finance, fixes: st.fixes.length, factsFrom: st.factsFrom,
-        departmentNames: Object.fromEntries(STORE_DEPARTMENTS.map((d) => [d.categoryId, d.name])), stock: stockView(st.read, st.stock) } };
+        departmentNames: Object.fromEntries(STORE_DEPARTMENTS.map((d) => [d.categoryId, d.name])), stock: stockView(st.read, st.stock), checks: panelFor(st) } };
     }
 
     if (m === 'POST' && rest === '/fix') {
@@ -405,9 +434,20 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       if (ready.length === 0) throw new Said(422, 'No item is ready yet: every item still has a gap to fix.');
       const pending = st.loads.filter((l) => l.applied !== true);
       if (pending.length > 0) throw new Said(409, `Load ${pending[0]!.loadId} is prepared and not loaded yet. Finish it (accept, then load) before preparing another.`);
+      // OB-950: prepared only when every check passes (red blocks; amber does not).
+      const panel = panelFor(st);
+      const red = panel.checks.filter((c) => c.tone === 'fail');
+      if (red.length > 0) throw new Said(422, `Not prepared: ${panel.headline.en.toLowerCase()} — ${red[0]!.en}`, red.map((c) => c.en), panel);
       const loadId = `${importId}-load-${st.loads.length + 1}`;
       const { dir, manifest } = loadPaths(importId, loadId);
       mkdirSync(dir, { recursive: true });
+      // The panel as it stood, kept once with the load (evidence for MG-06; never rewritten — hard rule #6).
+      // A prepare that stopped half way left its own panel here: it stays, and this one is kept beside it (checks-2.json, …).
+      const checksText = `${JSON.stringify({ loadId, preparedBy: s.userId, at: nowIso(), panel }, null, 2)}\n`;
+      let checksFile = join(dir, 'checks.json');
+      for (let n = 2; existsSync(checksFile); n += 1) checksFile = join(dir, `checks-${n}.json`);
+      writeOnce(checksFile, checksText);
+      const loadChecks: LoadChecks = { at: nowIso(), headline: panel.headline.en, lines: panel.checks.length, warns: panel.warns, digest: sha256(checksText) };
       const files: Record<string, string> = { ...sliceFilesFor(ready, st.read.ratesFrom) };
       // OB-940: the opening stock of THESE items — one line per line of the Stock Report, value to the paisa, as at its To Date.
       const readyIds = new Set(ready.map((r) => r.itemId));
@@ -440,9 +480,9 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       const stockStaged = stockIn.filter((l) => stagedLines.has(l.line));
       const loadStock: LoadStock | undefined = stockStaged.length === 0 || asAt === undefined ? undefined
         : { ...figuresOf(stockStaged), asAt, reportLines: stockStaged.map((l) => l.line), roundedLines: stockStaged.filter((l) => l.roundingWords !== undefined).length };
-      saveLoads(importId, [...st.loads, { loadId, itemIds: ready.map((r) => r.itemId), preparedBy: s.userId, preparedAt: nowIso(), ...(loadStock === undefined ? {} : { stock: loadStock }) }]);
+      saveLoads(importId, [...st.loads, { loadId, itemIds: ready.map((r) => r.itemId), preparedBy: s.userId, preparedAt: nowIso(), ...(loadStock === undefined ? {} : { stock: loadStock }), checks: loadChecks }]);
       const kg = ready.filter((r) => uomOf(r) === 'kg').length;
-      return { status: 201, json: { loadId, items: ready.length, departments: departments.map((d) => ({ name: d.name, items: ready.filter((r) => r.department === d.categoryId).length })), soldByWeight: kg, stock: loadStock ?? null, lines: [...sealed.lines, ...staged.lines] } };
+      return { status: 201, json: { loadId, items: ready.length, departments: departments.map((d) => ({ name: d.name, items: ready.filter((r) => r.department === d.categoryId).length })), soldByWeight: kg, stock: loadStock ?? null, checks: loadChecks, lines: [...sealed.lines, ...staged.lines] } };
     }
 
     const lm = /^\/loads\/([A-Za-z0-9._-]+)\/(accept|apply)$/.exec(rest);
@@ -456,11 +496,24 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       const signedInAt = nowIso();
       if (step === 'accept') {
         if (entry.preparedBy === s.userId) throw new Said(403, `${s.userId} prepared this load, so ${s.userId} cannot accept it. A second person (the store manager or the owner) reads the list and accepts it, signed in as themselves.`);
-        const statement = typeof b['statement'] === 'string' ? b['statement'].trim() : '';
-        if (statement.length < 20) throw new Said(400, 'Say in a full sentence what you read and decided (for example "Read the 200 items and the 3 set aside; the prices match the old system").');
+        // OB-950: ONE Accept. The second person reads the same check panel; what they accept is that panel, line by line, as it
+        // stands NOW — recorded at head office as their statement (MG-06), with their own note when they add one. A panel with a
+        // red line is never accepted.
+        const st = await standing(s, importId);
+        if (st.finance) throw new Said(403, 'Accepting a load is done by a second person who runs loads (the store manager or the owner), signed in as themselves.');
+        const already = st.loads.find((l) => l.loadId === loadId)?.acceptedBy;
+        if (already !== undefined) throw new Said(409, `Load ${loadId} is already accepted by ${already} — nothing more to accept. ${entry.preparedBy} loads it.`);
+        const panel = panelFor(st);
+        const note = typeof b['statement'] === 'string' ? b['statement'] : typeof b['note'] === 'string' ? b['note'] : '';
+        const statement = acceptanceStatement(panel, loadId, entry.itemIds.length, note);
+        if (statement === undefined) {
+          const red = panel.checks.filter((c) => c.tone === 'fail');
+          throw new Said(409, `Not accepted: the checks no longer pass (${panel.headline.en.toLowerCase()}) — ${red[0]?.en ?? ''}`, red.map((c) => c.en), panel);
+        }
         const r = await runSliceCommand({ mode: 'accept', manifest: sealed, files: sliceFilesIn(dir), targetKind: deps.targetKind, demoTenantIds: deps.demoTenantIds, acceptAs: s.userId, statement, client: commandClient(s, signedInAt), hasher: (t) => sha256(t) });
         if (r.exitCode !== 0) throw new Said(422, 'Not accepted.', r.lines);
-        return { json: { accepted: true, lines: r.lines } };
+        saveLoads(importId, loadsOf(importId).map((l) => (l.loadId === loadId ? { ...l, acceptedBy: s.userId } : l)));
+        return { json: { accepted: true, acceptedBy: s.userId, preparedBy: entry.preparedBy, statement, lines: r.lines } };
       }
       if (entry.preparedBy !== s.userId) throw new Said(403, `Load ${loadId} is loaded by the person who prepared it (${entry.preparedBy}), signed in as themselves.`);
       const r = await runSliceCommand({ mode: 'apply', manifest: sealed, files: sliceFilesIn(dir), targetKind: deps.targetKind, demoTenantIds: deps.demoTenantIds, client: commandClient(s, signedInAt), hasher: (t) => sha256(t) });
@@ -511,7 +564,8 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
       const status = e instanceof Said ? e.status : 500;
       const message = e instanceof Said ? e.message : `Something went wrong on this PC: ${e instanceof Error ? e.message : String(e)}. Nothing more was done — send a photo of this.`;
       res.writeHead(status, { ...headers, 'content-type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: message, lines: e instanceof Said ? e.lines : [] }));
+      // OB-950: `signedOut` only when the session is gone — a wrong PIN at a step (also 401) keeps the person signed in.
+      res.end(JSON.stringify({ error: message, lines: e instanceof Said ? e.lines : [], ...(e instanceof Said && e.checks !== undefined ? { checks: e.checks } : {}), ...(status === 401 && message === SIGN_IN ? { signedOut: true } : {}) }));
     }
   };
 }

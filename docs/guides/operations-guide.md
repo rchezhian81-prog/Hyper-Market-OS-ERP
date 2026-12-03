@@ -422,13 +422,15 @@ Bpal's own reports, runs beside it for the whole store, and is compared every ev
    **C** the Product wise Detail Report (five files, three months each) and **D** the **Stock Report → Stock Summary →
    Product Summary** for the opening stock, with **To Date = the day the side-by-side run starts**, taken that evening
    after the last bill (OB-940). Never email or WhatsApp these files.
-3. On the store PC, **SRE Import & export**: sign in; choose **all** the files together, type the backup check day, press
-   **Read the files**. Under **Opening stock** check the day shown and the green line **The lines add up to ₹… —
-   exactly the report's total row** against Bpal's total.
+3. On the store PC, **SRE Import & export**: sign in; choose **all** the files together — nothing to press, the page reads
+   and checks them by itself (OB-950). Read the **check panel** at the top: green **✓ All checks passed**, or red lines
+   saying exactly what is wrong (a file, a report, the Stock Report against its total row). The first time, a red line
+   asks the backup check day: type it. Check the **as at** day shown and compare **The Stock Report adds up: … ₹…** with
+   Bpal's total.
 4. Fix the gaps, best sellers first (barcode, sold loose, price, label facts). The accountant fixes the **GST rate
    (Finance)** tile.
-5. **Load, by two people:** you **Prepare a load**; the store manager reads the list and the opening stock line, writes
-   what he read and presses **Accept**; you press **Load**. It says **Loaded. Publish the price list to the till next**.
+5. **Load, by two people:** you **Prepare a load** (only when nothing is red); the store manager signs in, the load opens
+   by itself with the same check panel, he presses **Accept** and his PIN; you sign in and press **Load**. It says **Loaded. Publish the price list to the till next**.
    **Download what was set aside** lists what did not load and why — nothing is dropped silently.
 6. Publish the prices: `store-computer publish-catalogue --as owner-01 --store <store code>`, then the first sale test.
 

@@ -19,6 +19,35 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## The Bpal Import page checks everything by itself (OB-950, D-176, 3 Dec 2026)
+Owner, in writing: **"Make the Bpal Import page automatic (option A)"**. Branch `claude/bpal-import-checks-itself` (no pull request yet).
+- **Done:** choosing the files on **SRE Import** reads and checks them — no **Read the files** press (**Read again** appears only
+  after a red read; typing the backup day reads again by itself). ONE **check panel** at the top, English and Tamil: green
+  **✓ All checks passed**, or **✗ N things to fix** with the red lines first, each naming the file / report / figure and what to
+  do. Lines: every file recognised · reports A, B, C (and D) · the backup check day · items ready · **N of the 6 departments
+  found** · **the Stock Report adds up — exactly its total row** (value to the paisa and Qty) · **N lines set aside** by kind,
+  with the download · **the opening stock is as at …** beside today. Red blocks Prepare and Accept; amber does not. The panel
+  is kept with the load (`checks.json`, never rewritten). The store manager signs in → the waiting load opens by itself with
+  the same panel and **one Accept** (a sheet asks only his PIN; what he accepts is the panel, recorded at head office in his
+  name). The preparer cannot accept; a red panel cannot be accepted; loading stays once. A wrong PIN at a step no longer
+  signs the person out.
+- **Decided under OB-801:** see OB-950 (no Stock Report = amber; departments from the export sheet's table, a missing one
+  amber; set-asides amber by kind; the "as at" day said, never judged; Qty difference amber only when some Qty could not be
+  read; the Accept statement is the panel itself; Prepare hidden while a load waits; the rest of the page stays English).
+- **Tests:** unit 16, integration (memory and real PostgreSQL), browser (red file, red total, green, prepare, second
+  person's one Accept, Load); the OB-704 and OB-940 browser tests updated. Each new test failed first on main.
+- **Owner, in the store (after the next update):**
+  1. Open **SRE Import**, sign in, choose the Bpal files (A, B, C, D) together. Do not press anything: the panel appears.
+  2. It should say **✓ All checks passed**. Compare the ₹ figure in "The Stock Report adds up" with Bpal's total row.
+  3. Read the amber **!** lines: the departments not found (are they ones you sell?) and the set-aside count.
+  4. Press **Prepare a load**, your PIN. Sign out.
+  5. The store manager signs in: the load opens by itself. He presses **Accept**, his PIN. Sign out.
+  6. You sign in: press **Load**, your PIN.
+  7. Try once on purpose: add any other Excel file to the choice — a red line must name it and nothing is read.
+- **Owner decision needed:** none (see the report for one security note on the Accept wording).
+- **Not done:** the rest of the Import page (item tiles, item cards, the opening stock section's English messages) is not
+  re-translated beyond what OB-940 already did.
+
 ## Owner's access decisions, part 2 (OB-945, OB-946, 3 Dec 2026)
 Owner, in writing: **"picker A, approver A"**. Branch `claude/owner-access-decisions-2` (no pull request yet).
 - **OB-945 — the picker's and the driver's PIN at the store computer (done, D-170):** read as the whole question (picker

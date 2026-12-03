@@ -101,6 +101,8 @@ export interface StockReportRefusal {
   readonly reason: string;
   /** The amount when it could be read — so the report's total can still be explained. */
   readonly amountMinor?: number;
+  /** OB-950: the Qty when it could be read (zero and negative ones too) — so the total row's Qty can be agreed with. */
+  readonly qtyMilli?: number;
 }
 
 export interface StockReportTotal {
@@ -186,7 +188,8 @@ export function readStockReport(grid: readonly (readonly string[])[]): StockRepo
     const itemId = cellAt(r, 'itemId'); const name = cellAt(r, 'name');
     const qtyText = cellAt(r, 'qty'); const amountText = cellAt(r, 'amount');
     const amount = amountText === '' ? undefined : amountToPaise(amountText);
-    const refuse = (code: StockRefusalCode, reason: string): void => { refused.push({ line, itemId, name, code, reason, ...(amount === undefined ? {} : { amountMinor: amount }) }); };
+    const qtyRead = qtyText === '' ? undefined : quantityToMilli(qtyText);
+    const refuse = (code: StockRefusalCode, reason: string): void => { refused.push({ line, itemId, name, code, reason, ...(amount === undefined ? {} : { amountMinor: amount }), ...(qtyRead === undefined ? {} : { qtyMilli: qtyRead }) }); };
     if (itemId === '') { refuse('no_item_id', `line ${line} names no Item Id, so no item can take its stock`); continue; }
     if (qtyText === '' && amountText !== '') { refuse('amount_without_qty', `the report gives an Amount (${amountText}) but no Qty — a value with no quantity is not stock`); continue; }
     const qty = quantityToMilli(qtyText);
@@ -338,6 +341,15 @@ export interface OpeningStockSummary {
   /** True / false against the report's total row; absent when the report has none. */
   readonly agrees?: boolean;
   readonly differenceMinor?: number;
+  /**
+   * OB-950: the Qty of every line whose Qty could be read (refused ones too — Bpal's total row counts them), how many could
+   * not be read, and the agreement with the total row's Qty — absent when the total row gives no Qty or the report's lines
+   * were not given.
+   */
+  readonly readQtyMilli?: number;
+  readonly unreadQtys?: number;
+  readonly qtyAgrees?: boolean;
+  readonly qtyDifferenceMilli?: number;
   /** The agreement in plain words. */
   readonly words: string;
 }
@@ -351,7 +363,7 @@ export function figuresOf(lines: readonly OpeningStockLine[]): StockFigures {
   return { lines: lines.length, pcs, kgGrams, otherMilli, valueMinor };
 }
 
-export function openingStockSummary(lines: readonly OpeningStockLine[], report: Pick<StockReport, 'asAt' | 'total'>): OpeningStockSummary {
+export function openingStockSummary(lines: readonly OpeningStockLine[], report: Pick<StockReport, 'asAt' | 'total'> & Partial<Pick<StockReport, 'lines' | 'refused'>>): OpeningStockSummary {
   const by = (s: StockStatus): StockFigures => figuresOf(lines.filter((l) => l.status === s));
   const byStatus = { loaded: by('loaded'), ready: by('ready'), waiting: by('waiting'), set_aside: by('set_aside') };
   const readValueMinor = lines.reduce((s, l) => s + (l.amountMinor ?? 0), 0);
@@ -368,5 +380,12 @@ export function openingStockSummary(lines: readonly OpeningStockLine[], report: 
       ? `The lines add up to ${rupeesText(readValueMinor)} — exactly the report's total row${total.items === undefined ? '' : ` (${total.items} item line(s))`}.`
       : `The lines add up to ${rupeesText(readValueMinor)}, but the report's total row says ${rupeesText(total.amountMinor)}: a difference of ${rupeesText(Math.abs(differenceMinor))} (${differenceMinor > 0 ? 'the total is more' : 'the total is less'})${unreadAmounts > 0 ? ` — ${unreadAmounts} line(s) whose Amount could not be read are not in the lines' figure` : ''}. Check the report in the old ERP before loading.`;
   }
-  return { ...(report.asAt === undefined ? {} : { asAt: report.asAt }), byStatus, lines: lines.length, readValueMinor, unreadAmounts, roundedLines, ...(total === undefined ? {} : { reportTotal: total }), ...(agrees === undefined ? {} : { agrees, differenceMinor: differenceMinor! }), words };
+  // OB-950: the quantities against the total row's Qty — from the report itself (every line, refused ones too).
+  let qty: Pick<OpeningStockSummary, 'readQtyMilli' | 'unreadQtys' | 'qtyAgrees' | 'qtyDifferenceMilli'> = {};
+  if (report.lines !== undefined && report.refused !== undefined) {
+    const readQtyMilli = report.lines.reduce((s, l) => s + l.qtyMilli, 0) + report.refused.reduce((s, r) => s + (r.qtyMilli ?? 0), 0);
+    const unreadQtys = report.refused.filter((r) => r.qtyMilli === undefined).length;
+    qty = { readQtyMilli, unreadQtys, ...(total?.qtyMilli === undefined ? {} : { qtyAgrees: total.qtyMilli === readQtyMilli, qtyDifferenceMilli: total.qtyMilli - readQtyMilli }) };
+  }
+  return { ...(report.asAt === undefined ? {} : { asAt: report.asAt }), byStatus, lines: lines.length, readValueMinor, unreadAmounts, roundedLines, ...(total === undefined ? {} : { reportTotal: total }), ...(agrees === undefined ? {} : { agrees, differenceMinor: differenceMinor! }), ...qty, words };
 }
