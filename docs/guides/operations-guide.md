@@ -478,20 +478,23 @@ Evidence is kept permanently (hard rule 6).
 **What it is.** A supplier, FSSAI or your own quality check says "stop selling this batch".
 1. Have in hand: the **batch number**, the **product**, **who told you and when** (write it down). Only a product and no
    batch: treat every batch of it as recalled.
-2. **Stop the sale first, within minutes:** **Recalls & trace → Start or open a recall**: **Batch (as printed)**, the
-   reason → **Start the recall**. The tills stop selling it — even with the internet out, from their own copy. The
+2. **Stop the sale first, within minutes:** open **Waste, expiry & returns → Recalls & trace**; on **Start or open a
+   recall**: **Batch (as printed)**, the reason → **Start the recall**. The tills stop selling it — even with the internet out, from their own copy. The
    screen says whether **The tills already refuse it** or **NOT yet blocked at the tills** (and why). Pull the stock you
    can see into a marked "DO NOT SELL — RECALL" area; throw nothing away yet. (**Stop selling this everywhere** on
    **Products** also blocks an item at once — Sheet 7.)
-3. **Trace the batch:** **Trace a batch, a bill or a customer** → **A batch → who bought it (forward)**; **What the shop
-   cannot say (gaps)** shows what is missing. Keep the result — it is never deleted.
+3. **Trace the batch:** **Trace** → **Trace a batch, a bill or a customer** → **A batch → who bought it (forward)**;
+   **What the shop cannot say (gaps)** shows what is missing. Keep the result (**Download to Excel** on the list) — it is
+   never deleted.
 4. **Reach the people:** **Call list** and **SMS notices** — only customers who agreed to messages are messaged; phone
    the others; a notice at the entrance and the shelf for walk-in customers.
 5. **Close with evidence:** received = sold + returned + quarantined + disposed; dispose as instructed and photograph
-   it; **Closure evidence** → **Close with evidence**. A recall cannot be closed with stock unaccounted for.
+   it; close it on **Waste, expiry & returns → Expiry & recalls** → **Close this recall** (the evidence, **Got back**,
+   **Destroyed**). That screen will not close it while stock is still out there unless you write why; **Close with
+   evidence** on Recalls & trace asks for the evidence only.
 
-_Detail:_ `docs/runbooks/product-recall.md` (its "Quality → Lot trace → Export" is today the **Recalls & trace** screen
-described above); Sheet 7 ("Expiry & recalls"), Sheet 8 ("Recalls & trace").
+_Detail:_ `docs/runbooks/product-recall.md` (step by step on these two screens, with their real buttons); Sheet 7
+("Expiry & recalls"), Sheet 8 ("Recalls & trace").
 
 ---
 
