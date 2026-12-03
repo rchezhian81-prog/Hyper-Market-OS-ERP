@@ -16,7 +16,7 @@ function sampleSession() {
       attentionCount: 'need attention', allClear: 'Everything is settled — nothing needs attention.',
       filterAll: 'Show all', filterAttention: 'Only the ones needing attention', sampleData: 'Sample data — this is not your shop.',
       nobodyNamed: '' },
-    ta: { title: 'GST சரிபார்ப்பு', lead: 'மாதிரி வரிசை. உங்கள் சொந்த ஆவணங்களைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
+    ta: { title: 'GST சரிக்கட்டல்', lead: 'மாதிரி வரிசை. உங்கள் சொந்த ஆவணங்களைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
       attentionCount: 'கவனம் தேவை', allClear: 'அனைத்தும் தீர்க்கப்பட்டன — எதற்கும் கவனம் தேவையில்லை.',
       filterAll: 'அனைத்தையும் காட்டு', filterAttention: 'கவனம் தேவைப்படுபவை மட்டும்', sampleData: 'மாதிரித் தகவல் — இது உங்கள் கடை அல்ல.',
       nobodyNamed: '' },

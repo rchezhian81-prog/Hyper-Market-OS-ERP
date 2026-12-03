@@ -21,7 +21,7 @@ function sampleSession() {
       reasonLabel: 'Reason', whenLabel: 'When', flagsLabel: 'What broke',
       flagStoreCreditOverCap: 'Store credit above your cap (or no cap set)',
       sampleData: 'Sample data — this is not your shop.', nobodyNamed: '' },
-    ta: { title: 'திருப்பிப்பணம் விதிமீறல்கள்', langName: 'English',
+    ta: { title: 'பணத்திருப்ப விதிவிலக்குகள்', langName: 'English',
       lead: 'மாதிரி விதிமீறல்கள். உங்கள் கடையின் கொடியிடப்பட்ட திருப்பிப்பணங்களைப் பார்க்க கடை கணினியை இணைக்கவும்.',
       listHeading: 'பரிசீலிக்க வேண்டியவை', exceptionCount: 'பரிசீலிக்க வேண்டியவை', exposureLabel: 'மொத்தத் திருப்பிப்பணம்', allClear: 'திருப்பிப்பண விதிமீறல்கள் இல்லை — ஒவ்வொரு திருப்பிப்பணமும் விதிகளைப் பின்பற்றியது.',
       returnLabel: 'திருப்பம்', saleLabel: 'அசல் பில்', noSale: 'ரசீது இல்லை', laneLabel: 'பாதை', amountLabel: 'திருப்பியது', tenderLabel: 'வகை',

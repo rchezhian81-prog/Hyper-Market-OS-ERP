@@ -18,7 +18,7 @@ _`node scripts/evidence-ledger.mjs` rewrites it and `--check` (run by CI) refuse
 
 ## Totals
 
-- Evidence test files scanned: 2609. SP-10 sessions: 0 (0 PASS, 0 on real hardware).
+- Evidence test files scanned: 2607. SP-10 sessions: 0 (0 PASS, 0 on real hardware).
 - Requirements with at least one proof of each kind: Unit 100 · Integration (in-process) 104 · Real PostgreSQL 104 · Browser (stub cloud) 104 · Browser (connected) 102 · Device 0 · Staff UAT 0.
 - Labels: E2E_VERIFIED 104.
 - Labels that do NOT hold: none.
@@ -120,11 +120,11 @@ _`node scripts/evidence-ledger.mjs` rewrites it and `--check` (run by CI) refuse
 | QG-11 | E2E_VERIFIED | 4 | 4 | 4 | 4 | 4 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | QG-12 | E2E_VERIFIED | 3 | 3 | 3 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-01 | E2E_VERIFIED | 9 | 3 | 1 | 2 | 2 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
-| MG-02 | E2E_VERIFIED | 8 | 6 | 3 | 2 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
+| MG-02 | E2E_VERIFIED | 7 | 5 | 3 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-03 | E2E_VERIFIED | 5 | 2 | 1 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-04 | E2E_VERIFIED | 13 | 8 | 3 | 2 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
-| MG-05 | E2E_VERIFIED | 10 | 11 | 7 | 2 | 2 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
-| MG-06 | E2E_VERIFIED | 20 | 15 | 4 | 2 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
+| MG-05 | E2E_VERIFIED | 10 | 10 | 7 | 2 | 2 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
+| MG-06 | E2E_VERIFIED | 19 | 14 | 4 | 2 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-07 | E2E_VERIFIED | 4 | 6 | 4 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-08 | E2E_VERIFIED | 4 | 6 | 6 | 1 | 1 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
 | MG-09 | E2E_VERIFIED | 7 | 5 | 4 | 2 | 2 | · | · | ✓ browser boundary and cloud effect proven in ONE connected run |
@@ -229,7 +229,7 @@ _The JSON twin (`evidence-ledger.json`) lists every file and session per item. H
 - **QG-11** — browser: `data-quality-inbox-on-the-production-api.e2e.ts`, `operations-inbox-on-the-production-api.e2e.ts`, `pending08-qg11-the-ai-evaluations-reading-on-the-quality-gates-page.e2e.ts`, `workforce-inbox-on-the-production-api.e2e.ts` · connected: `data-quality-inbox-on-the-production-api.e2e.ts`, `operations-inbox-on-the-production-api.e2e.ts`, `pending08-qg11-the-ai-evaluations-reading-on-the-quality-gates-page.e2e.ts`, `workforce-inbox-on-the-production-api.e2e.ts` · real PostgreSQL: `ai-inboxes-keep-to-the-readers-branches.test.ts`, `ai-model-calls-are-governed.test.ts`, `pending08-qg11-go-is-refused-until-the-evaluations-pass.test.ts`, `pending08-qg11-the-ai-evaluations-reading-from-head-office.test.ts`
 - **QG-12** — browser: `the-quality-gates-page-records-the-owners-decision.e2e.ts` · connected: `the-quality-gates-page-records-the-owners-decision.e2e.ts` · real PostgreSQL: `a-rehearsed-rollback-reconciles.test.ts`, `scanner-findings-and-gate-decisions-are-recorded.test.ts`, `the-gates-read-their-outside-evidence-and-head-offices-records.test.ts`
 - **MG-01** — browser: `the-old-system-checks-page-runs-the-office-migration-steps.e2e.ts`, `u6-the-old-system-page-loads-the-delta-once.e2e.ts` · connected: `the-old-system-checks-page-runs-the-office-migration-steps.e2e.ts`, `u6-the-old-system-page-loads-the-delta-once.e2e.ts` · real PostgreSQL: `the-old-shop-arrives-whole.test.ts`
-- **MG-02** — browser: `ob950-the-import-page-checks-everything-by-itself.e2e.ts`, `w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts` · connected: `w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts` · real PostgreSQL: `backup-is-one-moment.test.ts`, `the-old-shop-arrives-whole.test.ts`, `we-get-it-out-ourselves.test.ts`
+- **MG-02** — browser: `w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts` · connected: `w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts` · real PostgreSQL: `backup-is-one-moment.test.ts`, `the-old-shop-arrives-whole.test.ts`, `we-get-it-out-ourselves.test.ts`
 - **MG-03** — browser: `the-old-system-checks-page-runs-the-office-migration-steps.e2e.ts` · connected: `the-old-system-checks-page-runs-the-office-migration-steps.e2e.ts` · real PostgreSQL: `the-old-shop-arrives-whole.test.ts`
 - **MG-04** — browser: `migration-decision-delivery.e2e.ts`, `w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts` · connected: `w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts` · real PostgreSQL: `the-legacy-card-purge-check-reads-an-extract.test.ts`, `the-old-shop-arrives-whole.test.ts`, `schema-migrations.test.ts`
 - **MG-05** — browser: `u6-the-old-system-page-loads-the-delta-once.e2e.ts`, `w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts` · connected: `u6-the-old-system-page-loads-the-delta-once.e2e.ts`, `w4-wf19-the-old-system-checks-load-is-decided-signed-and-read-on-the-production-api.e2e.ts` · real PostgreSQL: `history-and-open-orders-load.test.ts`, `opening-load-at-store-volume.test.ts`, `opening-state-loads.test.ts`, `the-evening-check-loads-the-old-erps-files-and-signs-the-day.test.ts`, `the-load-command-runs.test.ts`, `the-old-shop-arrives-whole.test.ts`, `the-whole-load-runs-from-one-command.test.ts`

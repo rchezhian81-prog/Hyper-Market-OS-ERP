@@ -12,7 +12,7 @@ function sampleSession() {
   const CHROME = {
     en: { title: 'My self-service', lead: 'Sample view. Connect the store computer to see your own rota and payslip.', langName: 'தமிழ்',
       sampleData: 'Sample data — this is not your record.', nobodyNamed: '' },
-    ta: { title: 'எனது சுய-சேவை', lead: 'மாதிரிக் காட்சி. உங்கள் சொந்த அட்டவணை மற்றும் ஊதியச் சீட்டைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
+    ta: { title: 'என் சுய சேவை', lead: 'மாதிரிக் காட்சி. உங்கள் சொந்த அட்டவணை மற்றும் ஊதியச் சீட்டைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
       sampleData: 'மாதிரித் தகவல் — இது உங்கள் பதிவு அல்ல.', nobodyNamed: '' },
   };
   const row = (id, section, headline, tone, icon, label, detail) => ({

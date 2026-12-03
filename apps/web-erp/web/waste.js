@@ -30,7 +30,7 @@ function sampleSession() {
     en: { title: 'Waste & write-off', lead: 'Sample losses. Connect the store computer to see your own.', langName: 'தமிழ்',
       attentionCount: 'needed approval', allClear: 'No material losses — nothing needed a second approval.', totalLoss: 'Total loss recorded',
       sampleData: 'Sample data — this is not your shop.', nobodyNamed: '' },
-    ta: { title: 'கழிவு & நீக்கம்', lead: 'மாதிரி இழப்புகள். உங்கள் சொந்தவற்றைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
+    ta: { title: 'வீணானவை மற்றும் தள்ளுபடி', lead: 'மாதிரி இழப்புகள். உங்கள் சொந்தவற்றைப் பார்க்க கடை கணினியை இணைக்கவும்.', langName: 'English',
       attentionCount: 'ஒப்புதல் தேவைப்பட்டது', allClear: 'பெரிய இழப்புகள் இல்லை.', totalLoss: 'பதிவான மொத்த இழப்பு',
       sampleData: 'மாதிரித் தகவல் — இது உங்கள் கடை அல்ல.', nobodyNamed: '' },
   };

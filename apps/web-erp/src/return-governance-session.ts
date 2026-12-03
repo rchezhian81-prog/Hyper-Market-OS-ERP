@@ -110,7 +110,7 @@ export const RETURN_GOVERNANCE_COPY: BilingualCopy<CopyKey> = {
     staleShell: 'No connection to the store computer. This page is what it was last told, at', sampleData: 'Sample data — this is not your shop.',
   },
   ta: {
-    title: 'திருப்பிப்பணம் விதிமீறல்கள்', langName: 'English',
+    title: 'பணத்திருப்ப விதிவிலக்குகள்', langName: 'English',
     lead: 'விதி மீறப்பட்டு நடந்த திருப்பிப்பணங்கள் — உங்கள் வரம்பை மீறிய அல்லது வரம்பே அமைக்கப்படாத கடைக்கடன், வாடிக்கையாளர் இல்லாத கடன், அனுமதியாளர் இல்லாத அல்லது தவறான அனுமதியாளர் கொண்ட திருப்பிப்பணம், அல்லது பில் விற்றதை/பெற்றதைவிட அதிகம் திரும்பியது. இவை பணப்பெட்டியில் நடந்துவிட்டன, பணம் ஏற்கனவே நகர்ந்துவிட்டது: இங்கு எதுவும் நிராகரிக்கப்படவில்லை, பதிவு செய்யப்பட்டு நீங்கள் கையாள காட்டப்படுகிறது. பெரிய திருப்பிப்பணம் முதலில்.',
     kindException: 'விதிமீறல்',
     listHeading: 'பரிசீலிக்க வேண்டியவை', exceptionCount: 'பரிசீலிக்க வேண்டியவை', exposureLabel: 'மொத்தத் திருப்பிப்பணம்',

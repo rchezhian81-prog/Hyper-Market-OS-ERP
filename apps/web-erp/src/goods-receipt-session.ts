@@ -372,7 +372,7 @@ export const GOODS_RECEIPT_COPY: BilingualCopy<CopyKey> = {
     excessWithinWords: '{item}: {qty} more than ordered — within the allowed margin',
   },
   ta: {
-    title: 'சரக்கு பெறுதல் மதிப்பாய்வு', langName: 'English',
+    title: 'சரக்கு வரவு ஆய்வு', langName: 'English',
     lead: 'பின் கதவு வழியாக வந்தவை — டெலிவரி பதிவுகளிலிருந்து வாசிக்கப்படுகிறது. இங்கே எதுவும் மாற்றப்படவில்லை. இரண்டாம் நபர் தேவைப்படும் டெலிவரிகள் மேலே, பிறகு ஆர்டரிலிருந்து மதிப்பு வேறுபாடு உள்ளவை, பிறகு சரியாக வந்தவை — ஒவ்வொன்றும் அது வாசிக்கப்பட்ட நேரத்துடன்.',
     listHeading: 'டெலிவரிகள்', asOfLabel: 'நிலவரம்', refresh: 'புதுப்பி',
     sigNeedsApproval: 'ஏற்க இரண்டாம் நபர் தேவை',

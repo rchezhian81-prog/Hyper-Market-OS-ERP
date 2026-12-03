@@ -125,7 +125,7 @@ export const DATA_QUALITY_INBOX_COPY: BilingualCopy<CopyKey> = {
     staleShell: 'No connection to the store computer. This page is what it was last told, at', sampleData: 'Sample data — this is not your shop.',
   },
   ta: {
-    title: 'தரக் கட்டுப்பாடு', langName: 'English',
+    title: 'தரவுத் தரம்', langName: 'English',
     lead: 'தரக் கட்டுப்பாட்டு உதவியாளர் உங்கள் பொருள் பட்டியலிலும் சப்ளையர் இறக்குமதிக் கோப்புகளிலும் கண்டறிந்த சிக்கல்கள். ஒன்றை வழக்கம் போல் சரிசெய்யுங்கள் — பார்கோடு சேர்க்க, நகலை இணைக்க, விலை அமைக்க, அல்லது சப்ளையர் நெடுவரிசையைச் சரிசெய்ய — அது தானாகவே இந்தப் பட்டியலில் இருந்து நீங்கும். இங்கு எதுவும் மாற்றப்படாது; என்ன சரிபார்க்க வேண்டும் என்பதைக் காட்டுகிறது.',
     kindMissingBarcode: 'பார்கோடு இல்லை — ஸ்கேன் செய்ய முடியாது', kindDuplicate: 'நகல் போல் தெரிகிறது', kindMissingMrp: 'அச்சிட்ட விலை (MRP) இல்லை',
     kindMapping: 'சப்ளையர் கோப்பு ஒரு நெடுவரிசையில் தொடர்ந்து தோல்வி', kindDismissed: 'ஒதுக்கப்பட்டது — சிக்கல் இல்லை',
