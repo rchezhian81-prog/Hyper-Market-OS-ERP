@@ -694,7 +694,9 @@ a.sre-summary-card:hover { background: var(--hover); box-shadow: var(--shadow-sm
 .sre-datatable-download-status[hidden] { display: none; }
 .sre-register th.sre-end, .sre-register td.sre-end { text-align: right; }
 .sre-register td.sre-unknown { color: var(--degraded); font-weight: 600; }
-.sre-sort { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); margin: -10px -12px; padding: 0 12px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.sre-sort { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); min-width: var(--tap); overflow-wrap: normal; word-break: normal; margin: -10px -12px; padding: 0 12px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+/* D-181: a squeezed list never breaks a heading word in the middle ("S/t/o/r/e" down the column, under 44 px wide) —
+   pages set `td, th { overflow-wrap: anywhere }` so a long code never widens the page; a heading wraps only between words. */
 .sre-sort::after { content: "↕"; color: var(--muted); font-size: 14px; }
 th[aria-sort="ascending"] > .sre-sort::after { content: "↑"; color: var(--accent); }
 th[aria-sort="descending"] > .sre-sort::after { content: "↓"; color: var(--accent); }
