@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { CONNECTED, OWNER, startBoxPageOnCloud, ok, type BoxCloudShop } from './lib/box-page-on-cloud';
 import { says } from './lib/r4c-box-page';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 /**
  * **W4 · M23-FR-03 (+ M14-FR-03 · C14): ONE connected run of the Card, UPI and bank page — a real browser, served by a REAL
@@ -79,7 +80,9 @@ describe.skipIf(!CONNECTED)('M23-FR-03 connected: Card, UPI and bank on the stor
     await says(a.page, '#exception-rows li[data-ref="PAY-2"]', /Not paid — past the provider's days · PAY-2 · ₹500\.00/);
     const row = a.page.locator('#exception-rows li[data-ref="PAY-2"]');
     await row.locator('input.case-owner').fill(ACCT);
-    await row.locator('input.case-due').fill('2026-12-31');
+    // A due date a month ahead of the shop's today — a fixed day passes with the calendar (it read "already in the past"
+    // from 1 Jan 2027, D-179).
+    await row.locator('input.case-due').fill(shopDateIn(new Date(Date.now() + 30 * 86_400_000).toISOString()));
     await row.locator('button[data-act="open"]').click();
     await says(a.page, '#exception-rows li[data-ref="PAY-2"] .row-status', /^Case opened\.$/);
     await says(a.page, '#case-rows', /PAY-2 · ₹500\.00/);
