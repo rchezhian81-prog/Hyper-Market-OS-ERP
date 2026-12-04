@@ -6,6 +6,8 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import { startInboxShop, ok, OWNER, MGR, type InboxShop } from './lib/ai-inbox-shop';
 import { Tally } from './lib/tally';
 import type { RealCloud } from '../support/real-store';
+import { shopMonthIn } from '../../packages/calendar/src/shop-clock';
+import { instantOf } from '../../packages/calendar/src/trading-day';
 
 /**
  * **The open-to-buy panel on the Buying page, in a real browser, on the PRODUCTION API over real PostgreSQL (WF-03 ·
@@ -35,7 +37,11 @@ const DATABASE_URL = process.env['DATABASE_URL'];
 const KEY = ['open', 'to', 'buy', 'e2e', 'signing', 'key'].join('-').padEnd(48, '0');
 const ACCT = 'u-acct-otb';
 const SEED_BUYER = 'u-seed-buyer';
-const MONTH = new Date().toISOString().slice(0, 7);
+// The shop's month (Asia/Kolkata), as the Budget tab shows it — never the UTC month, which is still last month from
+// 00:00 to 05:30 on the 1st (D-178). Set in `beforeAll`, after waiting out a month end that is minutes away (D-180).
+let MONTH = shopMonthIn(new Date().toISOString());
+/** The file runs for about two minutes and reads "this month" at its start; the Budget tab shows the month of the moment. */
+const MONTH_MUST_LAST_MS = 4 * 60_000;
 
 interface Order { poId: string; status: string; requisitionedBy: string; approvedBy: string | null; totalMinor: number }
 
@@ -47,6 +53,14 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the open-t
   const ordersAtHeadOffice = async (): Promise<Order[]> => ((await shop.cloud().request({ method: 'GET', path: '/v1/purchase/orders', userId: OWNER })).body as { orders: Order[] }).orders;
 
   beforeAll(async () => {
+    // A run that starts in the last minutes of the shop's month would set the budget for this month and then find the
+    // Budget tab (rightly) on the next one after the restart: wait for the new month first (D-180).
+    const soon = new Date(Date.now() + MONTH_MUST_LAST_MS).toISOString();
+    if (shopMonthIn(soon) !== shopMonthIn(new Date().toISOString())) {
+      const nextMonthStarts = Date.parse(instantOf(`${shopMonthIn(soon)}-01T00:00`, 'Asia/Kolkata'));
+      await new Promise((r) => setTimeout(r, Math.max(0, nextMonthStarts - Date.now()) + 1_000));
+    }
+    MONTH = shopMonthIn(new Date().toISOString());
     execFileSync('node', ['scripts/build-app.mjs', 'web-erp'], { stdio: 'ignore' });
     shop = await startInboxShop({
       databaseUrl: DATABASE_URL!, tenantId: randomUUID(), signingKey: KEY,
@@ -72,7 +86,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the open-t
       },
     });
     browser = await chromium.launch({ headless: true, executablePath: CHROMIUM });
-  }, 180_000);
+  }, 480_000); // up to four minutes waiting out a month end (D-180), then the shop
   afterAll(async () => { await browser?.close(); await shop?.stop(); });
 
   const open = async (who: string) => {

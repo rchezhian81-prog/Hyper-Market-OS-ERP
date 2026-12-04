@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { startInboxShop, ok, OWNER, MGR, type InboxShop } from './lib/ai-inbox-shop';
 import { DEFAULT_RETAIL_POSTING_MAP } from '../../packages/finance/src/day-book';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 /**
  * **The Month-end page, in a real browser, on the PRODUCTION API over real PostgreSQL (M23-FR-01/03/04 · WF-18 ·
@@ -43,8 +44,10 @@ const CASHIER = 'u-cash';
 const BOX = 'u-box';
 /** A store manager for every store — the one who decides the count and writes off at store-1. */
 const SM = 'u-sm';
-const PERIOD = new Date().toISOString().slice(0, 7);
-const TODAY = new Date().toISOString().slice(0, 10);
+// The shop's own date and month (Asia/Kolkata) — never the UTC ones, which are still yesterday / last month from 00:00
+// to 05:30 in the shop; the page and head office file every record by the shop's date (D-178).
+const TODAY = shopDateIn(new Date().toISOString());
+const PERIOD = TODAY.slice(0, 7);
 
 interface Row { attemptId: string; state: string; conflicts: unknown[]; resolution: { paid: boolean } | null }
 
