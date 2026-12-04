@@ -134,11 +134,22 @@ describe.skipIf(!HAVE_BROWSER)('batch 20e — Receive (office) keeps a photo or 
     for (const f of kept) expect(f).toMatchObject({ grnId: receipt['grnId'], receiptNumber: 'DN-801', attachedBy: 'u-mgr', source: 'manager-screen' });
     expect(Number(kept[0]!['bytes'])).toBeLessThanOrEqual(153_600);
     expect(JSON.stringify(receipt)).not.toContain('contentBase64'); // the delivery travels on its own, never carrying a file
-    await page.waitForFunction(() => {
-      const d = (globalThis as unknown as { document: { querySelectorAll(q: string): ArrayLike<{ dataset: { state?: string } }> } }).document;
-      const rows = Array.from(d.querySelectorAll('#receive-files-sent li'));
-      return rows.length === 3 && rows.every((r) => r.dataset.state === 'handed_to_box');
-    }, undefined, { timeout: 15_000 });
+    // If the screen never shows all three with the store computer, say what each row DID show (a timeout alone tells
+    // nobody why — 4 Dec 2026, PR #1014: one timeout in CI, never reproduced in 3 local runs).
+    const rowStates = (): Promise<string[]> => page.evaluate(() => {
+      const d = (globalThis as unknown as { document: { querySelectorAll(q: string): ArrayLike<{ dataset: { state?: string }; textContent: string | null }> } }).document;
+      return Array.from(d.querySelectorAll('#receive-files-sent li')).map((r) => `${r.dataset.state ?? '?'}: ${(r.textContent ?? '').trim().slice(0, 80)}`);
+    });
+    try {
+      await page.waitForFunction(() => {
+        const d = (globalThis as unknown as { document: { querySelectorAll(q: string): ArrayLike<{ dataset: { state?: string } }> } }).document;
+        const rows = Array.from(d.querySelectorAll('#receive-files-sent li'));
+        return rows.length === 3 && rows.every((r) => r.dataset.state === 'handed_to_box');
+      }, undefined, { timeout: 15_000 });
+    } catch (e) {
+      expect(await rowStates(), 'every kept file shows "with the store computer"').toEqual(['handed_to_box', 'handed_to_box', 'handed_to_box']);
+      throw e;
+    }
     expect(await page.textContent('#receive-files-sent')).toContain('With the store computer — it will send this to head office');
     // The store computer holds them: their bytes have left this screen's own storage.
     const stored = await page.evaluate(() => (globalThis as unknown as { localStorage: { getItem(k: string): string | null } }).localStorage.getItem('sre.receipt-attachments.outbox.store-1') ?? '');
