@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { HAVE_BROWSER, startBoxPageShop, says, type BoxPageShop } from './lib/r4c-box-page';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 /**
  * **W3 · M23-FR-03 (+ M14-FR-03 · C14): the Card, UPI and bank page, on the store computer, over head office's real
@@ -81,7 +82,9 @@ describe.skipIf(!HAVE_BROWSER)('Card, UPI and bank (W3 · M23-FR-03)', () => {
     await row.locator('button[data-act="open"]').click();
     await says(a.page, '#exception-rows li[data-ref="PAY-2"] .row-status', /^Write who looks into it/);
     await row.locator('input.case-owner').fill(ACCT);
-    await row.locator('input.case-due').fill('2026-12-31');
+    // A due date a month ahead of the shop's today — a fixed day passes with the calendar (it read "already in the past"
+    // from 1 Jan 2027, D-179).
+    await row.locator('input.case-due').fill(shopDateIn(new Date(Date.now() + 30 * 86_400_000).toISOString()));
     await row.locator('button[data-act="open"]').click();
     await says(a.page, '#exception-rows li[data-ref="PAY-2"] .row-status', /^Case opened\.$/);
     await says(a.page, '#case-rows', /PAY-2 · ₹500\.00/);

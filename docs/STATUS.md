@@ -34,6 +34,46 @@ least 44×44 px. The Weighing scales browser test, which failed on this computer
 and page audits were re-run.
 **Owner check in the store.** Open **Weighing scales** (or any long list) on the store computer: every column heading reads
 as whole words, and tapping a heading sorts the list.
+## Browser suites on month-edge days (D-178, D-179, D-180, 4 Dec 2026)
+Owner, in writing (4 Dec 2026): "Test the browser suites on month-edge days". Branch `claude/month-edge-browser-sweep` (no pull
+request yet).
+- **What was run:** the whole browser suite (1,561 tests in 497 files) four times, with every clock the tests touch moved to
+  the moment — the test program, the store computer and head office it starts, every program it runs, each browser page and
+  each phone app's offline worker (PostgreSQL's own clock was not moved: the software never takes a business date from it).
+  | Moment (shop time) | Why | Passed | Date failures | Other failures |
+  |---|---|---|---|---|
+  | A · 1 Apr 2027 02:00 | 1st of the month, new financial year, UTC still 31 Mar | 1,551 | 5 (3 files) — fixed | 5 |
+  | B · 31 Dec 2026 23:45 | last day of month and year; midnight passed during the run | 1,555 | 0 | 6 |
+  | C · 1 Mar 2027 00:30 | after a 28-day February, UTC still 28 Feb | 1,555 | 0 | 6 |
+  | D · 2 Dec 2026 12:00 | ordinary day (control) | 1,556 | 0 | 5 |
+  B and C ran with the A fixes already in; the old versions of those files were run again alone: they fail at C too (all 5)
+  and pass at B's 23:45 (the shop's day had not turned yet).
+- **Product faults found: none.** Every screen and head office filed records by the shop's own date, month and financial
+  year at every moment. All the date failures were in the tests:
+  - **D-178 (tests):** the open-to-buy and month-end tests took "this month" / "today" from the UTC date, still the previous
+    day until 05:30 in the shop. They now use the shop's date, as the screens do.
+  - **D-179 (tests):** both Card, UPI and bank tests used the fixed due date 31 Dec 2026, which head office rightly refuses
+    as past from New Year's Day — they would have turned every pull request red on 1 Jan 2027. The due date is now a month
+    after the shop's today.
+  - **D-180 (test):** found re-checking D-178 at 23:59 on 31 Dec: the open-to-buy test read "this month" at its start and the
+    Budget tab (rightly) turned to January during it. A run that starts in the last four minutes of a month now waits for
+    the new month first (as D-177 did for the hour).
+  - Each fixed file was seen failing first, then passes at all four moments (and 31 Dec 23:59) and on the normal clock.
+- **Other failures (not the calendar — each fails at the ordinary-day control too, or passes alone at the same moment):**
+  the ERP pages' audit (over its 300 s limit with four runs sharing the machine; passes alone, 7 min, on the normal clock
+  and at 1 Apr); two handheld tests (OB-180, OB-186 — the first harness did not move the phone's offline worker's clock;
+  fixed in the harness, they pass alone at all four moments); the served till's legal-bill test (two runs at once wanted the
+  same port 8090; passes alone at 1 Apr and 31 Dec); the accountant's books test at 1 Mar (passes alone there twice); and the
+  **Weighing scales** test, which fails on the normal clock too on this machine (a sort button 43 px high, 44 needed) —
+  not a date failure, not changed here.
+- **Decided under OB-801:** OB-952 — the harness stays in the working notes, not committed.
+- **How to run it again:** install libfaketime (`apt-get install -y faketime`); from the working notes folder `monthedge/`,
+  `run.sh <name> <moment, e.g. 2027-04-01T02:00:00+05:30> <shard 1/2 | all> [test files]` copies the code, puts the clock
+  line at the top of each app's offline worker, and runs the browser suite under `at.sh` (libfaketime for every program,
+  one offset) with `browser-shift.ts` as a set-up file (the same offset in each browser page); the output goes to
+  `run-<name>.txt`. Two shards per moment, two moments at a time, take about 1 h 40 min on this machine.
+- **Owner, in the store:** nothing — no screen changed.
+- **Owner decision needed:** none. **Blocked:** nothing.
 
 ## The Bpal Import page checks everything by itself (OB-950, D-176, 3 Dec 2026)
 Owner, in writing: **"Make the Bpal Import page automatic (option A)"**. Branch `claude/bpal-import-checks-itself` (no pull request yet).
