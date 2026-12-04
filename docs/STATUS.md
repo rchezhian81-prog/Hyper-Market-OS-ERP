@@ -19,6 +19,21 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## A list's column headings no longer break letter by letter (D-181, OB-957, 4 Dec 2026)
+**What was wrong.** On a list with many columns (seen on **Weighing scales**), a short heading such as "Store" was
+squeezed so hard that its word broke one letter per line down the column, and its sort button was 43 px wide — less than
+a finger needs (44 px; our own bar is 48 px). The month-edge sweep found it on an ordinary day; it showed on one computer
+and not on another because it depended on the fonts installed.
+**What changed.** One line in the shared look used by every screen (`packages/ui/web/sre-foundation.css`, copied to
+every app with `node scripts/sync-ui-foundation.mjs`): a sortable heading is at least one tap wide and wraps only between
+words. A list that is too wide still scrolls sideways inside its own box, as before. Nothing else changed — no data, no
+permissions, no money.
+**Tests.** New browser test `tests/e2e/d181-sort-headings-keep-their-tap-size.e2e.ts` squeezes a list on purpose with the
+shared look, in English and Tamil: before the fix 8 of 8 headings broke mid-word; after, none, and every sort button is at
+least 44×44 px. The Weighing scales browser test, which failed on this computer, passes. The browser tests that check lists
+and page audits were re-run.
+**Owner check in the store.** Open **Weighing scales** (or any long list) on the store computer: every column heading reads
+as whole words, and tapping a heading sorts the list.
 ## Browser suites on month-edge days (D-178, D-179, D-180, 4 Dec 2026)
 Owner, in writing (4 Dec 2026): "Test the browser suites on month-edge days". Branch `claude/month-edge-browser-sweep` (no pull
 request yet).
