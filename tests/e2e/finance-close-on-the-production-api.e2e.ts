@@ -196,7 +196,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Month-
       expect(await s.page.locator('#stock-blockers li[data-kind="outstanding"]').allInnerTexts()).toEqual(['Not in the books yet: count:C1', 'Not in the books yet: write_off:W1']);
       await s.page.click('#post-adjustment');
       await confirmSheet(s.page);
-      await says(s.page, '#post-status', /^Head office refused: 2 count difference\(s\), write-off\(s\) or shortfall\(s\) of .* are not in the books yet: count:C1, write_off:W1/);
+      await says(s.page, '#post-status', /^Head office refused: 2 count difference\(s\), write-off\(s\), shortfall\(s\) or typed opening stock cost\(s\) of .* are not in the books yet: count:C1, write_off:W1/);
       expect(s.writes).toEqual([`POST /v1/finance/periods/${PERIOD}/stock-adjustment`]);
       expect(s.errors).toEqual([]);
     } finally { await s.close(); }
