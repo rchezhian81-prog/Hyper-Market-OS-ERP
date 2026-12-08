@@ -165,6 +165,13 @@ run SRE-Setup.exe once more as administrator.
 ## Going back to the previous version after an update (D-172 · OB-948)
 
 **Who:** the owner only, with his own PIN, when every till shift is closed — the same rules as an update.
+**In licence reduced mode (OB-959, 8 Dec 2026):** going back is allowed (an update is not). The licence's standing is read
+from the shop's data (`<data>\till\edge-data\licence`) and the seller's public key the release carries
+(`licence-signing.pub`), so the earlier version stays in reduced mode — provided it carries the SAME seller key and the
+licence check (`scripts\lib\store-licence.mjs`). `go-back.json` says so (`"licence": "kept" | "not-kept" |
+"not-in-force"`); in reduced mode the page offers going back only when it is `kept`, and the updater checks it again in
+both halves. The request and every `update-requests.log` line carry `"licenceReduced": true`; `update-outcomes.log` has a
+`licence` step and `update-progress.json` says the licence is still in reduced mode.
 
 1. Plug in the backup drive; close every till.
 2. **Software update** (`http://127.0.0.1:8091/update/`), signed in with your own PIN: press **Go back to <version>**.
