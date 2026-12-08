@@ -23,7 +23,7 @@ import { STORE_DEPARTMENTS } from './bpal-slice';
 import { milliText, rupeesText, type OpeningStockLine, type OpeningStockSummary, type StockAsideCode } from './bpal-stock-report';
 
 export type CheckTone = 'pass' | 'warn' | 'fail' | 'info';
-export type CheckId = 'files' | 'reports' | 'stock-report' | 'backup' | 'items' | 'departments' | 'stock-total' | 'set-aside' | 'as-at';
+export type CheckId = 'files' | 'reports' | 'stock-report' | 'backup' | 'items' | 'departments' | 'stock-total' | 'set-aside' | 'cost-not-known' | 'as-at';
 
 export interface ImportCheck {
   readonly id: CheckId;
@@ -210,7 +210,8 @@ const ASIDE_GROUP: Record<StockAsideCode, 'setup' | 'not_in_reports' | 'no_cost'
 const GROUP_WORDS: Record<(typeof ASIDE_GROUP)[StockAsideCode], { en: string; ta: string }> = {
   setup: { en: 'tobacco, medicines or gold', ta: 'புகையிலை, மருந்து அல்லது தங்கம்' },
   not_in_reports: { en: 'not in the item reports', ta: 'பொருள் அறிக்கைகளில் இல்லை' },
-  no_cost: { en: 'no cost in Bpal', ta: 'Bpal-இல் அடக்க விலை இல்லை' },
+  // OB-958: an Amount of 0 now LOADS with its cost not known (its own line below); only a negative Amount is set aside here.
+  no_cost: { en: 'a negative Amount in Bpal', ta: 'Bpal-இல் எதிர்மறைத் தொகை' },
   left_out: { en: 'item left out of the load', ta: 'ஏற்றத்திலிருந்து விலக்கிய பொருள்' },
   qty_zero: { en: 'zero or negative Qty', ta: 'பூஜ்யம் அல்லது எதிர்மறை அளவு' },
   part: { en: 'a part quantity of an item sold in pieces', ta: 'துண்டாக விற்கும் பொருளின் பகுதி அளவு' },
@@ -284,6 +285,18 @@ function setAsideLine(lines: readonly OpeningStockLine[]): ImportCheck {
     `இருப்பு அறிக்கையின் ${aside.length} வரிகள் ஒதுக்கி வைக்கப்பட்டன: ${order.map((g) => `${GROUP_WORDS[g].ta} ${counts.get(g)}`).join(', ')}. அவை ஏறாது; ஒவ்வொரு காரணமும் "தொடக்க இருப்பு வரிகளைப் பதிவிறக்கு" கோப்பில் உள்ளது.${wait.ta}`);
 }
 
+/**
+ * OB-958 B (owner, 8 Dec 2026): the lines that load with their cost NOT KNOWN (Bpal's Amount is 0) — counted, amber (the
+ * owner chose to load them; never red), with what it means and where the list is. Absent when there is none.
+ */
+function costNotKnownLine(lines: readonly OpeningStockLine[]): ImportCheck | undefined {
+  const n = lines.filter((l) => l.costNotKnown === true && l.status !== 'set_aside').length;
+  if (n === 0) return undefined;
+  return line('cost-not-known', 'warn',
+    `${n} item line(s) load with cost not known — type their cost. Bpal gives them no cost (Amount 0), so their quantity loads and their cost stays "not known" — never zero — and they are left out of every stock value until a person types it. The list: "Show: Cost not known" below.`,
+    `${n} பொருள் வரிகள் அடக்க விலை தெரியாமல் ஏறும் — அவற்றின் விலையைப் பதியவும். Bpal-இல் அவற்றுக்கு அடக்க விலை இல்லை (தொகை 0); அளவு ஏறும், அடக்க விலை "தெரியாது" என்றே இருக்கும் — ஒருபோதும் பூஜ்யம் அல்ல — ஒருவர் பதியும் வரை எந்த இருப்பு மதிப்பிலும் சேராது. பட்டியல்: கீழே "காட்டு: விலை தெரியாதவை".`);
+}
+
 /** f. The "as at" day — said in words beside today's, never judged (OB-940: no rule refuses an older report). */
 function asAtLine(asAt: string | undefined, fromDate: string | undefined, today: string): ImportCheck {
   const at = asAt === undefined ? { en: 'not given', ta: 'கொடுக்கப்படவில்லை' } : { en: dayInWords(asAt), ta: dayInWords(asAt, 'ta') };
@@ -296,7 +309,10 @@ function asAtLine(asAt: string | undefined, fromDate: string | undefined, today:
 export function importChecks(facts: ImportFacts): CheckPanel {
   const files: FileSeen[] = facts.files.map((f) => ({ name: f.name, kind: f.kind }));
   const checks: ImportCheck[] = [...fileAndReportLines(files, facts.purchases, facts.stock?.summary.lines), backupLine({ state: 'known', day: facts.backupRestoredOn }), itemsLine(facts.summary), departmentsLine(facts.summary)];
-  if (facts.stock !== undefined) checks.push(stockTotalLine(facts.stock.summary), setAsideLine(facts.stock.lines), asAtLine(facts.stock.asAt, facts.stock.fromDate, facts.today));
+  if (facts.stock !== undefined) {
+    const noCost = costNotKnownLine(facts.stock.lines);
+    checks.push(stockTotalLine(facts.stock.summary), setAsideLine(facts.stock.lines), ...(noCost === undefined ? [] : [noCost]), asAtLine(facts.stock.asAt, facts.stock.fromDate, facts.today));
+  }
   return panelOf(checks);
 }
 

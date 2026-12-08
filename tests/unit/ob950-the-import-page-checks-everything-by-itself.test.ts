@@ -168,22 +168,23 @@ describe('OB-950: an import as it stands', () => {
     const rows = [...LINES,
       ['1105', 'TEST CIGARETTES', '45', '40', '100', '3,500.00', '', ''], ['1105', 'TEST CIGARETTES', '45', '42', '50', '1,800.00', '', ''], // tobacco
       ['3001', 'TEST NOT IN THE REPORTS', '60', '55', '5', '250.00', '', ''], ['3002', 'TEST NOT IN THE REPORTS 2', '60', '55', '1', '50.00', '', ''],
-      ['4001', 'TEST NO COST', '10', '9', '3', '0', '', ''], // no cost in Bpal (OB-944: stays set aside)
+      ['4001', 'TEST NO COST', '10', '9', '3', '0', '', ''], // no cost in Bpal: OB-958 B loads it with its cost not known — item 4001 is not in the item reports, so set aside for THAT
+      ['4006', 'TEST MINUS AMOUNT', '10', '9', '1', '-5', '', ''], // a negative Amount: set aside (OB-958, decided under OB-801)
       ['4002', 'TEST NEGATIVE', '10', '9', '-2', '-100', '', ''],
       ['4005', 'TEST BAD AMOUNT', '10', '9', '3', '12.345', '', ''],
       ['1008', 'TEST TEA 250G', '100', '95', '2.5', '200.00', '', ''], // a part of a piece item
     ];
-    // value: 46,561.71 + 3,500 + 1,800 + 250 + 50 + 0 − 100 + 200 = 52,261.71 (the unreadable 12.345 is not in it)
-    // Qty: 1,076 + 100 + 50 + 5 + 1 + 3 − 2 + 3 + 2.5 = 1,238.5
-    const p = panelFor(rows, ['Total : 12', '', '', '', '1,238.5', '52,261.71', '', '']);
+    // value: 46,561.71 + 3,500 + 1,800 + 250 + 50 + 0 − 5 − 100 + 200 = 52,256.71 (the unreadable 12.345 is not in it)
+    // Qty: 1,076 + 100 + 50 + 5 + 1 + 3 + 1 − 2 + 3 + 2.5 = 1,239.5
+    const p = panelFor(rows, ['Total : 13', '', '', '', '1,239.5', '52,256.71', '', '']);
     expect(byId(p, 'set-aside')).toEqual({ id: 'set-aside', tone: 'warn',
-      en: '8 Stock Report line(s) set aside: 2 tobacco, medicines or gold, 2 not in the item reports, 1 no cost in Bpal, 1 zero or negative Qty, 1 a part quantity of an item sold in pieces, 1 a number that could not be read. They do not load; each reason is in "Download the opening stock lines".',
-      ta: 'இருப்பு அறிக்கையின் 8 வரிகள் ஒதுக்கி வைக்கப்பட்டன: புகையிலை, மருந்து அல்லது தங்கம் 2, பொருள் அறிக்கைகளில் இல்லை 2, Bpal-இல் அடக்க விலை இல்லை 1, பூஜ்யம் அல்லது எதிர்மறை அளவு 1, துண்டாக விற்கும் பொருளின் பகுதி அளவு 1, படிக்க முடியாத எண் 1. அவை ஏறாது; ஒவ்வொரு காரணமும் "தொடக்க இருப்பு வரிகளைப் பதிவிறக்கு" கோப்பில் உள்ளது.' });
+      en: '9 Stock Report line(s) set aside: 3 not in the item reports, 2 tobacco, medicines or gold, 1 a negative Amount in Bpal, 1 zero or negative Qty, 1 a part quantity of an item sold in pieces, 1 a number that could not be read. They do not load; each reason is in "Download the opening stock lines".',
+      ta: 'இருப்பு அறிக்கையின் 9 வரிகள் ஒதுக்கி வைக்கப்பட்டன: பொருள் அறிக்கைகளில் இல்லை 3, புகையிலை, மருந்து அல்லது தங்கம் 2, Bpal-இல் எதிர்மறைத் தொகை 1, பூஜ்யம் அல்லது எதிர்மறை அளவு 1, துண்டாக விற்கும் பொருளின் பகுதி அளவு 1, படிக்க முடியாத எண் 1. அவை ஏறாது; ஒவ்வொரு காரணமும் "தொடக்க இருப்பு வரிகளைப் பதிவிறக்கு" கோப்பில் உள்ளது.' });
     // Set-asides are expected: with the total row agreeing (the unreadable Amount is not in either figure), nothing is red.
     expect(byId(p, 'stock-total').tone).toBe('pass');
     expect(p.allPassed).toBe(true);
     // An Amount that could not be read, while the total row disagrees, is said in the red line.
-    const off = panelFor(rows, ['Total : 12', '', '', '', '1,238.5', '52,274.06', '', '']);
+    const off = panelFor(rows, ['Total : 13', '', '', '', '1,239.5', '52,269.06', '', '']);
     expect(byId(off, 'stock-total').tone).toBe('fail');
     expect(byId(off, 'stock-total').en).toContain('a difference of ₹12.35 (1 line(s) whose Amount could not be read are not in the lines\' figure)');
   });

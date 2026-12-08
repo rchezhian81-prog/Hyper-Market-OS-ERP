@@ -118,7 +118,7 @@ describe.each(backings)('OB-940: the Import page loads the opening stock from Bp
       expect((await fix(manager, '32', 'label', { allergens: 'none', country_of_origin: 'India' }, 'loose fruit, grown in India')).status).toBe(201);
       v = await view();
       expect(v.stock.lines.find((l) => l.itemId === '32')).toMatchObject({ status: 'ready', uom: 'kg', quantityMinor: 12_345 });
-      expect(v.stock.summary.byStatus['ready']).toEqual({ lines: 3, pcs: 53, kgGrams: 12_345, otherMilli: 0, valueMinor: 202_171 + 263_700 + 37_035 });
+      expect(v.stock.summary.byStatus['ready']).toEqual({ lines: 3, pcs: 53, kgGrams: 12_345, otherMilli: 0, valueMinor: 202_171 + 263_700 + 37_035, costNotKnown: 0 });
 
       // ── a cashier cannot prepare the load (nor read the import) ────────────────────────────────────────────────────
       const byCashier = await call(cashier, 'POST', `/api/imports/${id}/prepare`, { pin: PINS[CASHIER] });
@@ -128,10 +128,10 @@ describe.each(backings)('OB-940: the Import page loads the opening stock from Bp
       // ── prepared by the owner, with the opening stock in it ─────────────────────────────────────────────────────────
       const prepared = await call(owner, 'POST', `/api/imports/${id}/prepare`, { pin: PINS[OWNER] });
       expect(prepared.status, JSON.stringify(prepared.body)).toBe(201);
-      expect(prepared.body['stock']).toEqual({ lines: 3, pcs: 53, kgGrams: 12_345, otherMilli: 0, valueMinor: 502_906, asAt: '2026-12-02', reportLines: [5, 6, 7], roundedLines: 1 });
+      expect(prepared.body['stock']).toEqual({ lines: 3, pcs: 53, kgGrams: 12_345, otherMilli: 0, valueMinor: 502_906, costNotKnown: 0, asAt: '2026-12-02', reportLines: [5, 6, 7], roundedLines: 1 });
       expect((prepared.body['lines'] as string[]).join('\n')).toContain('Opening stock (OB-940): 3 line(s), 53 piece(s) and 12.345 kg, value ₹5,029.06 at cost, as at 2026-12-02.');
       const loadId = prepared.body['loadId'] as string;
-      expect(readFileSync(join(dataDir, id, loadId, 'opening-stock.csv'), 'utf8')).toBe('item_code,quantity,uom,value,mrp,selling_price,report_line,as_at\r\n31,23,pcs,2021.71,360.00,340.00,5,2026-12-02\r\n31,30,pcs,2637.00,350.00,330.00,6,2026-12-02\r\n32,12.345,kg,370.35,40.00,40.00,7,2026-12-02\r\n');
+      expect(readFileSync(join(dataDir, id, loadId, 'opening-stock.csv'), 'utf8')).toBe('item_code,quantity,uom,value,mrp,selling_price,report_line,as_at,cost_not_known\r\n31,23,pcs,2021.71,360.00,340.00,5,2026-12-02,\r\n31,30,pcs,2637.00,350.00,330.00,6,2026-12-02,\r\n32,12.345,kg,370.35,40.00,40.00,7,2026-12-02,\r\n'); // OB-958: a ninth column, blank when the cost is known
       // "What was set aside" names every Stock Report line not in this load, with its reason.
       const aside = await (await fetch(`${base}/api/imports/${id}/loads/${loadId}/exceptions.csv`, { headers: { cookie: owner } })).text();
       expect(aside).toContain('Stock Report.xlsx,8,34,,stock_set_up_elsewhere,');
@@ -174,8 +174,8 @@ describe.each(backings)('OB-940: the Import page loads the opening stock from Bp
       expect(existsSync(join(dataDir, id, loadId, 'opening-stock.csv'))).toBe(true);
       // The whole Stock Report downloads with each line's place and reason.
       const all = await (await fetch(`${base}/api/imports/${id}/export/stock.csv`, { headers: { cookie: owner } })).text();
-      expect(all).toContain('5,31,TEST RICE 5KG,360.00,340.00,23,pcs,2021.71,87.90,loaded,');
-      expect(all).toContain('9,99,TEST NOT IN THE ITEM REPORTS,10.00,9.00,5,,40.00,,set aside,"item 99 is not in the barcode');
+      expect(all).toContain('5,31,TEST RICE 5KG,360.00,340.00,23,pcs,2021.71,87.90,,loaded,'); // OB-958: the cost column is blank when the cost is known
+      expect(all).toContain('9,99,TEST NOT IN THE ITEM REPORTS,10.00,9.00,5,,40.00,,,set aside,"item 99 is not in the barcode');
     } finally {
       await new Promise<void>((r) => server.close(() => r()));
     }

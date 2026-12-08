@@ -31,6 +31,39 @@ read says why (too large / did not answer in time / exit code or signal and the 
 **Tests.** tests/unit/pilot-health-probe.test.ts: 3 new tests failed first, 14 of 14 pass.
 **Owner check.** After the next release reaches the demo box, the Healthchecks page should turn "up". If it still fails, open one
 Failure line: the message now says why, and send it to me.
+## Opening stock: a line with no cost loads with its cost not known (OB-958, D-182, 8 Dec 2026)
+Owner, in writing: **"My answer is B: load the quantity with its cost 'not known' until a person types it. Never load it at
+zero cost."** (changes OB-944 A). Branch `claude/opening-stock-cost-not-known` (no pull request yet).
+- **Done:** a Bpal Stock Report line with Qty above zero and **Amount 0** now LOADS: its quantity goes on hand, its cost is
+  **"not known"** — never ₹0, never a guess, never the MRP. Head office books it unvalued (the same way as a delivery with
+  no order, OB-509): it is left out of the stock value, the average buying cost and the margin, and each
+  says so ("₹X — N items have no cost yet"; "Lines with stock at no known cost"). On the **SRE Import** page: an amber
+  line in the check panel **"N item line(s) load with cost not known — type their cost"** (kept with the load and with
+  the store manager's Accept), a **Cost not known** tile, **Show: Cost not known** (each item says "Cost: not known"),
+  **Download the items with cost not known (Excel)**, and the count on the load card. English and Tamil. A **negative**
+  Amount is still set aside.
+- **Decided under OB-801:** see OB-958 (negative Amount set aside; a blank Amount stays "could not be read"; the list on
+  the Import page's own card list with its download; such lines are never matched to a supplier bill; the office receipt
+  view names the reason).
+- **Tests:** unit 10, integration (memory and real PostgreSQL), browser (amber line, list, Tamil, prepare, Accept, Load,
+  download); OB-940 and OB-950 tests updated. Each new test failed first on main.
+- **Owner, in the store (after the next update):**
+  1. On SRE Import choose the Bpal files (A, B, C, D) together, as before.
+  2. If Bpal has a line with Qty but Amount 0, the panel shows an amber **!** line "… load with cost not known". It does
+     not block.
+  3. Press the **Cost not known** tile: each item shows "Cost: not known". Press **Download the items with cost not known**
+     — this is the list to find the costs for (supplier bills, or Bpal).
+  4. Prepare, Accept (store manager), Load as before. The store manager's load card says the same count.
+  5. Next day, in the office Reports page, **Stock on hand**: "Lines with stock at no known cost" shows the same number;
+     those items are on hand but not in the ₹ value.
+- **Owner decision needed (security/money, for the daily batch):** (1) who may TYPE a cost for these items, and with what
+  approval — no rule exists today (options A/B/C in the report). Until decided, the cost cannot be typed; the items stay on
+  hand with their cost not known and are listed. (2) The month-end closing stock in the books: an item that also has
+  costed deliveries has ALL its units valued at their average (today's rule for any stock received without a cost); an
+  item with no costed delivery at all is unvalued and the month's stock adjustment waits for it — keep, or change (options
+  in the report).
+- **Not done:** typing the cost (stopped on the decision above); the list is on the Import page only (no office list yet —
+  it belongs with the typing screen).
 ## Going back to the previous version is allowed in licence reduced mode (OB-959, D-183, 8 Dec 2026)
 Owner, in writing (8 Dec 2026): "My answer is B: allow going back even in reduced mode. Every other rule stays: owner
 only, my own PIN, no till shift open, backup first." This changes his answer of 3 Dec (OB-951 A). Branch
@@ -289,7 +322,7 @@ Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisio
 - **OB-941 — Help for six more roles (done):** the Receiver/QC, Warehouse user, Purchase user, Purchase approver, Picker and Delivery driver now hold the cashier's two Help words: read the sheets for their own role and press "I have read this" for themselves only. The security reviewer still cannot. The built-in role list is what head office uses at every start (the shop's two-person changes are applied on top), so **no Users & roles step is needed** — it arrives with the next update.
 - **OB-942 — a cashier's PIN at the store computer (done, D-168):** at the front door a cashier now lands on My tasks and can open only My tasks, My payslip, My self-service and Help. Every other office screen refuses them with the usual words; the menu shows only those; head-office calls are limited to those screens' own (another person's payslip is refused at the store computer); the day close and every other office job still refuse a cashier. **Picker and Delivery driver: not decided — their PIN is still told "Your work is on the till".**
 - **OB-943 — the buyer sees stock on Reorder (done, D-169):** the Purchase user reads stock (read only); every stock movement, count and adjustment is still refused. Their menu also gains Goods receipt review (a read). The Purchase approver is unchanged.
-- **OB-944 — a Bpal stock line with quantity but amount 0 (recorded):** it stays set aside until its cost is typed in Bpal and the report taken again, as built on PR #1005.
+- **OB-944 — a Bpal stock line with quantity but amount 0 (recorded):** it stays set aside until its cost is typed in Bpal and the report taken again, as built on PR #1005. **Changed 8 Dec 2026 to B — see OB-958.**
 - **Tests:** unit, integration (memory and real PostgreSQL), store-computer integration and browser tests — see docs/traceability.md. Screens in English and Tamil kept with the batch.
 - **Owner, in the store (after the next update):**
   1. On the store computer open the front door, type a cashier's staff ID and PIN: My tasks opens; press My payslip and Help — both open. Type the address `…/users/` — it says the cashier may not open it.
@@ -385,7 +418,7 @@ Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisio
 - **Decided under OB-801:** see OB-940 (part quantity of a piece item set aside; fifth slice file `opening-stock.csv`; the Import page's own card list; Tamil for the new part only; no rule refusing an older report).
 - **Owner, in the store (after the update):** (1) On the evening the side-by-side run starts, after the last bill, in Bpal: Stock Report → Stock Summary → Product Summary, To Date = that day, Export, Excel. (2) On the store PC open **SRE Import**, choose it together with EANCODE, HSN and the Product wise Detail files, press **Read the files**. (3) Under **Opening stock** check the day shown is that evening's, and the green line "The lines add up to ₹… — exactly the report's total row" (compare the ₹ figure with Bpal's total). (4) Press **Show: Set aside** and read each reason. (5) Prepare the load; the store manager reads "Opening stock in this load: …" and accepts; you Load. (6) Next morning, pick three items and compare the stock on hand in the office pages with Bpal's report.
 - **Not done:** the rest of the Import page (outside the opening stock part) is still English only; the page does not read a Bpal export whose To Date is missing (it refuses it and says so). A stock line for an item already loaded by an EARLIER import is not handled specially: read the Stock Report in the same import as the item reports (the runbook says so).
-- **Owner decision needed (money, for the daily batch):** a Stock Report line with Qty above zero but Amount 0 (Bpal holds no cost for it) — A keep it set aside until its cost is typed in Bpal and the report taken again (as built, the safe one); B load the quantity with its cost "not known" until a person types it; C load it at zero cost. Until answered: A.
+- **Owner decision needed (money, for the daily batch):** Answered 8 Dec 2026: B — see OB-958.
 
 ## The office menu no longer jumps to the top while scrolling (D-159, 1 Dec 2026)
 - **Owner (1 Dec 2026):** "office pages menu, while scrolling down it's automatically coming to the top of the panel."

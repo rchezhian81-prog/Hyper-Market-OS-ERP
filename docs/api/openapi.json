@@ -153016,13 +153016,35 @@
       "GetInventoryValuationReply": {
         "type": "object",
         "required": [
+          "method",
+          "asAt",
           "rows",
           "scope",
-          "totalValueMinor",
-          "method",
-          "asAt"
+          "totalValueMinor"
         ],
         "properties": {
+          "method": {
+            "type": "string"
+          },
+          "asAt": {
+            "type": "string"
+          },
+          "notValued": {
+            "type": "object",
+            "required": [
+              "items",
+              "words"
+            ],
+            "properties": {
+              "items": {
+                "type": "number"
+              },
+              "words": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          },
           "rows": {
             "type": "array",
             "items": {
@@ -153034,12 +153056,6 @@
           },
           "totalValueMinor": {
             "type": "number"
-          },
-          "method": {
-            "type": "string"
-          },
-          "asAt": {
-            "type": "string"
           }
         },
         "additionalProperties": true,
@@ -287233,6 +287249,7 @@
           "because": {
             "type": "string",
             "enum": [
+              "no_cost_in_old_system",
               "no_issued_order",
               "not_on_order"
             ]
@@ -319651,6 +319668,7 @@
                 "because": {
                   "type": "string",
                   "enum": [
+                    "no_cost_in_old_system",
                     "no_issued_order",
                     "not_on_order"
                   ]

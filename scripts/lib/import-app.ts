@@ -70,6 +70,9 @@ interface LoadStock extends StockFigures { readonly asAt: string; readonly repor
 interface LoadChecks { readonly at: string; readonly headline: string; readonly lines: number; readonly warns: number; readonly digest: string }
 interface LoadEntry { readonly loadId: string; readonly itemIds: readonly string[]; readonly preparedBy: string; readonly preparedAt: string; applied?: boolean; acceptedBy?: string; readonly stock?: LoadStock; readonly checks?: LoadChecks }
 
+/** OB-958 B: the Stock Report lines that load (or loaded) with their cost NOT KNOWN — never a set-aside line. */
+const costNotKnownLines = (lines: readonly OpeningStockLine[]): readonly OpeningStockLine[] => lines.filter((l) => l.costNotKnown === true && l.status !== 'set_aside');
+
 /** The words said with the opening stock wherever it is shown (owner's decision, OB-940). */
 const TAKE_IT_WHEN = 'Take this report on the evening the side-by-side run starts, after the last bill.';
 
@@ -413,13 +416,21 @@ export function createImportApp(deps: ImportAppDeps): (req: IncomingMessage, res
             r.barcodes.join(' '), r.hsn ?? '', r.gstBps === undefined ? '' : String(r.gstBps / 100), r.price === undefined ? '' : paiseText(r.price.mrp), r.price === undefined ? '' : paiseText(r.price.sell), r.price === undefined ? '' : paiseText(r.price.cost),
             ...LABEL_FACTS.map((k) => r.facts[k] ?? '')]))) } };
       }
+      if (what === 'cost-not-known.csv') {
+        // OB-958 B: the items whose opening stock loads (or loaded) with its cost NOT KNOWN — the list the cost is typed from.
+        if (st.read.stock === undefined) throw new Said(404, 'This import was read without a Stock Report.');
+        const placeOf: Record<OpeningStockLine['status'], string> = { loaded: 'loaded', ready: 'goes into the next load', waiting: 'waits for its item', set_aside: 'set aside' };
+        return { csv: { name: `${importId}-cost-not-known.csv`, text: forExcel(csv(['report_line', 'item_code', 'description', 'qty', 'unit', 'mrp', 'cost', 'status', 'as_at'],
+          costNotKnownLines(st.stock).map((l) => [String(l.line), l.itemId, l.name, l.qtyMilli === undefined ? '' : milliText(l.qtyMilli), l.uom ?? '', l.mrpMinor === undefined ? '' : paiseText(l.mrpMinor), 'not known', placeOf[l.status], st.read.stock!.report.asAt ?? '']))) } };
+      }
       if (what === 'stock.csv') {
         // OB-940: every line of the Stock Report with its place — in a load, ready, waiting for its item, or set aside and why.
         if (st.read.stock === undefined) throw new Said(404, 'This import was read without a Stock Report.');
         const placeOf: Record<OpeningStockLine['status'], string> = { loaded: 'loaded', ready: 'goes into the next load', waiting: 'waits for its item', set_aside: 'set aside' };
-        return { csv: { name: `${importId}-opening-stock.csv`, text: forExcel(csv(['report_line', 'item_code', 'description', 'mrp', 'selling', 'qty', 'unit', 'amount', 'cost_each_shown', 'status', 'reason', 'as_at'],
+        // OB-958: a line whose cost is not known says so — its amount and cost are blank, never 0.
+        return { csv: { name: `${importId}-opening-stock.csv`, text: forExcel(csv(['report_line', 'item_code', 'description', 'mrp', 'selling', 'qty', 'unit', 'amount', 'cost_each_shown', 'cost', 'status', 'reason', 'as_at'],
           st.stock.map((l) => [String(l.line), l.itemId, l.name, l.mrpMinor === undefined ? '' : paiseText(l.mrpMinor), l.sellMinor === undefined ? '' : paiseText(l.sellMinor), l.qtyMilli === undefined ? '' : milliText(l.qtyMilli), l.uom ?? '',
-            l.amountMinor === undefined ? '' : paiseText(l.amountMinor), l.eachMinor === undefined ? '' : paiseText(l.eachMinor), placeOf[l.status], [l.reason, l.roundingWords ?? ''].filter((x) => x !== '').join(' · '), st.read.stock!.report.asAt ?? '']))) } };
+            l.amountMinor === undefined || l.costNotKnown === true ? '' : paiseText(l.amountMinor), l.eachMinor === undefined ? '' : paiseText(l.eachMinor), l.costNotKnown === true ? 'not known' : '', placeOf[l.status], [l.reason, l.roundingWords ?? ''].filter((x) => x !== '').join(' · '), st.read.stock!.report.asAt ?? '']))) } };
       }
       throw new Said(404, 'There is no such export.');
     }

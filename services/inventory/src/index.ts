@@ -20,7 +20,7 @@
 import type { Route } from '../../kernel/src/index';
 import { apiError, requireActorIsCaller } from '../../kernel/src/index';
 import { actionDetails, approvalNamedIn, type ApprovalPort } from '../../identity/src/approval-requests';
-import type { ProductValuation } from '../../../packages/stock/src/valuation';
+import { notValuedWords, type ProductValuation } from '../../../packages/stock/src/valuation';
 import type { AgeingSource } from '../../../packages/stock/src/ageing-source';
 import { stockAgeing, inventoryTurns, gmroi, stockoutImpact, type Ratio, type StockoutInput } from '../../../packages/stock/src/metrics';
 import { isCurrencyCode, type Money, type CurrencyCode } from '../../../packages/contracts/src/money';
@@ -664,6 +664,8 @@ export function inventoryRoutes(deps: InventoryDeps): readonly Route[] {
             rows,
             scope: scope.scope,
             totalValueMinor: rows.reduce((s, r) => s + r.value.minor, 0),
+            // OB-958 (P-08): stock on hand with no known cost is never counted as zero — the total says so in words.
+            ...((): { notValued?: { items: number; words: string } } => { const n = notValuedWords(rows); return n === undefined ? {} : { notValued: n }; })(),
             method: 'weighted_average',
             asAt: deps.now(),
           },
