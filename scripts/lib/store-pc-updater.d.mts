@@ -34,7 +34,12 @@ export declare function applyUpdate(deps: Deps, opts?: { install?: string }): Pr
 export declare const GO_BACK_REQUEST_KIND: 'sre-store-pc-go-back-request-v1';
 export declare const GO_BACK_FILE: 'go-back.json';
 export declare const GO_BACK_KIND: 'sre-store-pc-go-back-v1';
-export interface GoBackState { state: 'available' | 'not-safe' | 'none'; running: string | null; previous: string | null; said: string; problems: string[] }
+/** OB-959: whether the earlier version keeps the licence as the running one does (absent when nothing earlier is kept). */
+export type LicenceKept = 'kept' | 'not-kept' | 'not-in-force';
+export interface GoBackState { state: 'available' | 'not-safe' | 'none'; running: string | null; previous: string | null; said: string; problems: string[]; licence?: LicenceKept }
+export declare const LICENCE_CHECK_FILE: readonly string[];
+export declare function licenceKeptBy(deps: Deps, target: string, app: string): { licence: LicenceKept; said: string };
+export declare function licenceReducedNow(deps: Deps, L: Layout, app: string): boolean;
 export declare function keptRootOf(deps: Deps, app: string): string;
 export declare function installedVersion(deps: Deps, folder: string): string | undefined;
 export declare function newestKeptBefore(deps: Deps, current: string, app?: string): string | undefined;

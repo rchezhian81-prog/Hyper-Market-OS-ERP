@@ -25,6 +25,9 @@ const FORBIDDEN_NAME = /(?:^|\/)(?:sre-licence-seller-key\.pem|PAPER-BACKUP-[^/]
 /** Where the licence may be read: the licence's own code, the store PC's screens and tool, and the tests. */
 const MAY_READ_LICENCE = [
   /^scripts\/lib\/(?:licence|licence-desk|store-licence|store-computer-licence|store-computer|setup-app)\.(?:mjs|d\.mts|ts)$/,
+  // OB-959: the store-computer tool's updater reads the licence's standing (never a sale): in reduced mode it goes back
+  // only to a version that keeps it.
+  /^scripts\/lib\/store-pc-updater\.mjs$/,
   /^scripts\/(?:licence-desk\.mjs|setup-server\.ts)$/,
   /^edge\/store-edge\/src\/(?:main|licence-page|screen-server|update-page)\.ts$/,
   /^tests\//,
