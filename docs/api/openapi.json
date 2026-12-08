@@ -330290,6 +330290,26 @@
           },
           "openingLoadsMinor": {
             "type": "number"
+          },
+          "openingCostsTyped": {
+            "type": "object",
+            "required": [
+              "valueMinor",
+              "lines",
+              "words"
+            ],
+            "properties": {
+              "valueMinor": {
+                "type": "number"
+              },
+              "lines": {
+                "type": "number"
+              },
+              "words": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
           }
         },
         "additionalProperties": true

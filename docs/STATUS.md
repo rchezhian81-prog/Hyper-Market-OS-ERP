@@ -87,6 +87,41 @@ zero cost."** (changes OB-944 A). Branch `claude/opening-stock-cost-not-known` (
   today's rule (OB-961, record only).
 - **Not done:** nothing (typing the cost and the office list are built in OB-960).
 
+## Going back to the previous version is allowed in licence reduced mode (OB-959, D-183, 8 Dec 2026)
+Owner, in writing (8 Dec 2026): "My answer is B: allow going back even in reduced mode. Every other rule stays: owner
+only, my own PIN, no till shift open, backup first." This changes his answer of 3 Dec (OB-951 A). Branch
+`claude/go-back-in-reduced-mode` (no pull request yet).
+- **Done (D-183):** in licence reduced mode the **Software update** page still offers **Go back to <version>** with the
+  same words, sheet and rules (owner only — the same roles; his own PIN; refused while any till shift is open; a backup
+  first; refused when no earlier version is kept or the data has moved on past what it can read; both versions named;
+  written down first). **Update** stays refused: its reduced-mode words now stand where the button was. English and
+  Tamil. Every request line and the request itself say `licenceReduced: true`; the updater's log has a `licence` step
+  and its last word says the licence is still in reduced mode.
+- **The licence after going back:** unchanged. The licence's standing is worked out from the shop's DATA (the licence
+  file, its history and the first-seen day in `edge-data\licence`) and the seller's public key in the release. Going back
+  changes the program only, so the earlier version reads the same licence and stays in reduced mode — tested on the
+  pretend Windows (the licence folder byte-for-byte the same; the earlier version reads "reduced").
+- **The safe part only (security):** an earlier version would NOT keep reduced mode if it carried no seller key, another
+  key, or no licence check at all (older than licensing) — it would start with licensing "not switched on". In reduced
+  mode such a version is named but not offered, and the updater refuses it again in both halves. Today no release
+  carries a seller key, so reduced mode cannot happen in the shop yet. The owner's question about this edge is below.
+- **Tests:** unit (page decisions and words; pretend-Windows updater: went back and still reduced, 3 refusals, the
+  second half's re-check, unchanged outside reduced mode), integration on the real till in reduced mode, browser
+  (English and Tamil). 23 unit/integration tests and both browser tests failed first on main.
+- **Decided under OB-801:** in reduced mode the Update button is replaced by its refusal words; an older `go-back.json`
+  (no licence word) offers nothing in reduced mode until the next check rewrites it; a licence standing the updater
+  cannot read counts as reduced; outside reduced mode nothing changes.
+- **Owner, in the store:** nothing to do now (no seller key is loaded yet, so the shop is never in reduced mode). Once
+  licensing is switched on and if the licence ever runs out: Office → About → **Software update**, sign in with your own
+  PIN — the red words say no new version is installed, and **Go back to …** is still there if the new version
+  misbehaves; going back does not end reduced mode (load the renewal on the Licence screen for that).
+- **Owner decision — ANSWERED (8 Dec 2026, in writing: "licence A", OB-962):** keep refusing it (as built). The question was: an earlier version that would not keep reduced mode — A keep
+  refusing it in reduced mode (built); B allow it anyway (the shop could then update past the licence hold); C allow it
+  but make the store computer remember reduced mode outside the program (more work, needs a release that every later
+  version reads). Recommended A.
+- **Not done:** SOP-16 and SOP-18 do not say going back is refused in reduced mode, so no sheet changed; the real Windows
+  step is tested on the pretend Windows only.
+
 ## A list's column headings no longer break letter by letter (D-181, OB-957, 4 Dec 2026)
 **What was wrong.** On a list with many columns (seen on **Weighing scales**), a short heading such as "Store" was
 squeezed so hard that its word broke one letter per line down the column, and its sort button was 43 px wide — less than
@@ -197,8 +232,7 @@ Owner, in writing (3 Dec 2026): "Start option C … one pull request per fix, me
   2. Do NOT press it unless the new version misbehaves. If you ever do: close every till, plug in the backup drive,
      press **Go back to …**, check both version numbers on the sheet, type your PIN, press **Yes, go back to …**, and
      watch the page for 5–10 minutes until it says **Went back**.
-- **Owner decision needed (security/licence, batched):** in licence reduced mode, should going back be allowed? A keep
-  it refused, as an update is (built); B allow going back even in reduced mode (it installs nothing new).
+- **Owner decision needed (security/licence, batched):** Answered: A on 3 Dec (OB-951), changed to B on 8 Dec 2026 — see OB-959.
 - **Not done:** the SOP sheets (SOP-16, SOP-18) do not describe updates (SOP-16 points to the store-computer guide), so
   no sheet changed; the clean-Windows CI job (step 3f) does not drive going back yet.
 ## Option C — Store setup follows the Tamil choice; two Tamil wording clashes (D-174, D-175, OB-949, 3 Dec 2026)

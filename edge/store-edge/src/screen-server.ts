@@ -736,6 +736,8 @@ export async function startScreenServer(input: {
         check: update.deps.check(), isOwner, displayName: displayNameIn(snap.pack, session.userId), openShifts: await update.deps.openShifts(), updaterPending: update.updaterPending(), progress: update.progress?.(), waitingSince: update.waitingSince?.(),
         // D-172 · OB-948: the Go back part — only on a box that knows what can be gone back to.
         ...(update.deps.goBack === undefined ? {} : { goBack: update.deps.goBack(), running: update.deps.running?.() ?? null, waitingFor: update.waitingFor?.() }),
+        // OB-959: in licence reduced mode Update is shown as refused; Go back stays offered by the same rules.
+        ...(update.deps.licenceAllowsUpdates !== undefined && !update.deps.licenceAllowsUpdates() ? { licenceReduced: true } : {}),
       }));
       return;
     }

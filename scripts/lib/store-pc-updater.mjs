@@ -39,6 +39,12 @@
 // read (its database steps are not the first steps of the running version's — the rollback drill's own rule). The
 // automatic undo goes back even then (the shop must not stay down); a button never does. status\go-back.json tells the
 // page what can be gone back to; the updater decides again for itself — the page's word is a wish, as above.
+// OB-959 (owner, 8 Dec 2026: "allow going back even in reduced mode"): going back is allowed while the licence is in
+// REDUCED MODE (an update is not). The licence's standing lives in the shop's DATA (edge-data\licence) and the seller's
+// public key the release carries — going back changes the program only, so the earlier version reads the same licence
+// and stays in reduced mode, PROVIDED it carries the same seller key and the licence check itself. One that would not
+// (another key, none, or no licence check) would start with licensing "not switched on" — so in reduced mode that one
+// case is refused, at the page and in both halves here (a security question put to the owner, not decided silently).
 //
 // ── What is never touched ──────────────────────────────────────────────────────────────────────────────────────────
 // The shop's DATA is never rolled back, copied over or deleted (hard rule #2: ledgers are append-only; the project's own
@@ -73,6 +79,8 @@ import { RELEASE_MARKER, releaseInfo } from './store-computer-setup.mjs';
 import { takeLock, tasksFor, taskAction } from './store-computer-schedule.mjs';
 import { PUBLIC_KEY_FILE, UPDATE_REPO, keptKey } from './store-pc-update-check.mjs';
 import { UPDATE_ASSET, UPDATE_KIND, UPDATE_RECORD, checkUpdate, compareVersions, isReleaseVersion, releaseTag } from './store-pc-update.mjs';
+import { licenceNow, sellerKeys } from './store-licence.mjs';
+import { shopIdentity } from './store-computer-licence.mjs';
 
 // ── Names ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -182,9 +190,43 @@ export function goBackState(deps, app) {
   const kept = newestKeptBefore(deps, running, app);
   if (kept === undefined) return { state: 'none', running, previous: null, said: 'no earlier version is kept on this PC', problems: [] };
   const previous = installedVersion(deps, kept);
+  const { licence } = licenceKeptBy(deps, kept, app);
   const problems = migrationProblems(migrationsOf(deps.fs, deps.platform, kept), migrationsOf(deps.fs, deps.platform, app));
-  if (problems.length > 0) return { state: 'not-safe', running, previous, said: `version ${previous} cannot read the shop's data as version ${running} has left it: ${problems.join('; ')}`, problems };
-  return { state: 'available', running, previous, said: `version ${previous} is kept whole on this PC and can run on the shop's data as it is now`, problems: [] };
+  if (problems.length > 0) return { state: 'not-safe', running, previous, said: `version ${previous} cannot read the shop's data as version ${running} has left it: ${problems.join('; ')}`, problems, licence };
+  return { state: 'available', running, previous, said: `version ${previous} is kept whole on this PC and can run on the shop's data as it is now`, problems: [], licence };
+}
+
+/** OB-959: the licence check a release carries (its presence says the release checks licences at all). */
+export const LICENCE_CHECK_FILE = ['scripts', 'lib', 'store-licence.mjs'];
+
+/**
+ * OB-959: would the release in `target` keep the licence exactly as the release in `app` does? The standing is worked
+ * out from the shop's data and the seller key the release carries, so the earlier version keeps reduced mode only when it
+ * carries the SAME seller key and the licence check. { licence: 'not-in-force' | 'kept' | 'not-kept', said }.
+ */
+export function licenceKeptBy(deps, target, app) {
+  const p = pathFor(deps.platform);
+  const io = { fs: deps.fs, path: p };
+  const norm = (keys) => keys.map((k) => k.replace(/\s+/g, '')).sort().join('|');
+  const now = sellerKeys(io, app);
+  if (now.length === 0) return { licence: 'not-in-force', said: 'the running version carries no seller licence key, so licensing is not switched on' };
+  const then = sellerKeys(io, target);
+  if (then.length === 0) return { licence: 'not-kept', said: 'it carries no seller licence key' };
+  if (norm(then) !== norm(now)) return { licence: 'not-kept', said: 'it carries another seller licence key' };
+  if (!deps.fs.existsSync(p.join(target, ...LICENCE_CHECK_FILE))) return { licence: 'not-kept', said: 'it has no licence check (it is older than licensing)' };
+  return { licence: 'kept', said: 'it carries the same seller licence key and the licence check' };
+}
+
+/** OB-959: why going back is refused in reduced mode when the earlier version would not keep the licence. */
+const licenceNotKeptWhy = (version, said) => `the licence is in reduced mode and version ${version} would not keep it (${said}), so going back could lift reduced mode — load a licence (or a renewal) on the Licence screen first`;
+
+/** OB-959: is the licence in REDUCED MODE now, as the release in `app` reads it from the shop's data? */
+export function licenceReducedNow(deps, L, app) {
+  try {
+    const { edgeData } = tillFolders(deps, L);
+    const io = { fs: deps.fs, path: pathFor(deps.platform) };
+    return licenceNow(io, edgeData, { keys: sellerKeys(io, app), shop: shopIdentity(deps, edgeData), now: deps.now }).standing.state === 'reduced';
+  } catch { return true; } // not known is never "not reduced": the earlier version must then keep the licence
 }
 
 /** Keep goBackState for the page (status\go-back.json, replaced whole). Never fatal: the page then offers nothing. */
@@ -596,6 +638,15 @@ async function prepareGoBack(deps, L, P, W, j, raw, running, at, refuse, base) {
   }
   j.step('checks', 'kept whole and can read the data', { target });
 
+  // OB-959: in licence REDUCED MODE going back is allowed — only to a version that keeps reduced mode (the same seller
+  // key and the licence check), so going back never lifts it. Written down as made in reduced mode.
+  const reducedMode = licenceReducedNow(deps, L, P.app);
+  if (reducedMode) {
+    const keeps = licenceKeptBy(deps, target, P.app);
+    if (keeps.licence !== 'kept') return refuse(licenceNotKeptWhy(req.version, keeps.said), { licence: 'reduced' });
+    j.step('licence', 'reduced mode — the earlier version keeps it', { licence: 'reduced' });
+  }
+
   // OB-718: no till shift open, by the till's own word.
   const shifts = await openShifts(deps, L);
   if (shifts.unknown) return refuse('the till did not answer, so it is not known that every till shift is closed');
@@ -635,7 +686,7 @@ async function prepareGoBack(deps, L, P, W, j, raw, running, at, refuse, base) {
   say(`KEPT — the running version ${running} is copied to ${kept}: it is the way back if going back does not work.`);
 
   // The second half, from that kept copy, as its own task (the program folder is replaced under it).
-  const plan = { kind: 'sre-store-pc-update-plan-v1', mode: 'go-back', ...base, version: req.version, target, app: P.app, kept, backupId: b.manifest.backupId, requestedAt: req.requestedAt };
+  const plan = { kind: 'sre-store-pc-update-plan-v1', mode: 'go-back', ...base, version: req.version, target, app: P.app, kept, backupId: b.manifest.backupId, requestedAt: req.requestedAt, ...(reducedMode ? { licence: 'reduced' } : {}) };
   fs.writeFileSync(p.join(W, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`, 'utf8');
   const tasks = tasksFor(deps, L);
   const keptNode = P.nodeOf(kept);
@@ -732,6 +783,11 @@ async function goBackHalf(deps, L, P, plan, j) {
   // Once more, right before anything stops: the earlier version still kept whole and still able to read the data.
   const steps = installedVersion(deps, plan.target) !== plan.version ? [`version ${plan.version} is no longer kept whole in ${plan.target}`]
     : migrationProblems(migrationsOf(fs, deps.platform, plan.target), migrationsOf(fs, deps.platform, P.app));
+  // OB-959: in reduced mode, the earlier version must still keep the licence (it may have changed since the first half).
+  if (steps.length === 0 && (plan.licence === 'reduced' || licenceReducedNow(deps, L, P.app))) {
+    const keeps = licenceKeptBy(deps, plan.target, P.app);
+    if (keeps.licence !== 'kept') steps.push(licenceNotKeptWhy(plan.version, keeps.said));
+  }
   if (steps.length > 0) {
     const why = steps.join('; ');
     j.step('checks', `refused: ${why}`);
@@ -755,7 +811,7 @@ async function goBackHalf(deps, L, P, plan, j) {
     // The page's "what the last check found" asked again by the program now running (it offers the newer version again).
     deps.spawn(P.nodeOf(P.app), [P.toolOf(P.app), 'check-update'], { cwd: P.app, env: deps.env, timeout: 2 * 60_000 });
     writeGoBackState(deps, L, P.app);
-    j.progress('gone-back', `This PC runs version ${plan.version} again. Every check passed. The shop's data was not touched. Version ${plan.from} stays kept in ${plan.kept}; the page offers it again as an update when you are ready.`, { stepNow: 'done', backupId: plan.backupId });
+    j.progress('gone-back', `This PC runs version ${plan.version} again. Every check passed. The shop's data was not touched. Version ${plan.from} stays kept in ${plan.kept}; the page offers it again as an update when you are ready.${plan.licence === 'reduced' ? ' The licence is still in reduced mode: no newer version is installed until a licence (or a renewal) is loaded on the Licence screen.' : ''}`, { stepNow: 'done', backupId: plan.backupId, ...(plan.licence === 'reduced' ? { licence: 'reduced' } : {}) });
     say(`WENT BACK — this PC runs version ${plan.version} again. Every check passed. The backup taken first is ${plan.backupId}; version ${plan.from} is kept in ${plan.kept}.`);
     return 0;
   }

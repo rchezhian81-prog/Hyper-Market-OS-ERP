@@ -125,7 +125,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('Opening st
       await confirmIt(b.page);
       await says(b.page, '#status', /Approved\. The item is now in the stock value\./);
       await says(b.page, '#opening-cost-done-grid', /TEST SOAP 100G[\s\S]*₹30\.00 each[\s\S]*₹150\.00/);
-      await b.page.waitForFunction(() => (globalThis as unknown as { document: Document }).document.querySelectorAll('#opening-cost-grid tbody tr[data-line]').length === 0, null, { timeout: 15_000 });
+      await b.page.waitForFunction(() => (globalThis as unknown as { document: { querySelectorAll(x: string): { length: number } } }).document.querySelectorAll('#opening-cost-grid tbody tr[data-line]').length === 0, null, { timeout: 15_000 });
       expect((await soapValue())).toMatchObject({ value: { minor: 15_000 }, unvaluedMinor: 0 });
       await shot(b.page, 'opening-stock-cost-en-approved');
       await b.page.click('#lang');
