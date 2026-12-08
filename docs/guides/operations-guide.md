@@ -268,8 +268,17 @@ The page offers **no button**, and says why, when: **There is no earlier version
 update) · **Version … cannot be put back: the shop's data has moved on in a way it cannot read** (the new version changed
 the database in a way the earlier one does not know — going back is refused so no data is at risk; use Sheet 1 and call,
 topic 14) · **This PC has not yet looked for an earlier version** (it looks at every update and every check). It waits
-for the same reasons as an update (an open till, no backup drive, a request older than 60 minutes, the licence in
-reduced mode), and only the owner may do it.
+for the same reasons as an update (an open till, no backup drive, a request older than 60 minutes), and only the owner
+may do it.
+
+**Going back while the licence is in reduced mode (OB-959, owner's decision of 8 Dec 2026).** In reduced mode the page
+shows the red words **The licence is in reduced mode: no new version is installed …** where the Update button was — an
+update stays refused — but **Go back to …** is still offered, with every other rule the same (owner only, your own PIN,
+no till shift open, a backup first). Going back does **not** end reduced mode: the licence lives in the shop's data, and
+the earlier version reads the same licence. The page and the store computer check that the earlier version carries the
+same licence check; if it does not, the page says **Version … is kept on this PC, but the licence is in reduced mode and
+that version would not keep it** and offers no button (load the renewal on the Licence screen first). Every request is
+written down as made in reduced mode.
 
 **The rollback drill (G9), once, with you watching.** Every till closed, the backup drive in, the backup passphrase at
 hand: `store-computer drill --by "Your Name" --to E:\sre-real` (changes nothing), then the same with `--run`; after

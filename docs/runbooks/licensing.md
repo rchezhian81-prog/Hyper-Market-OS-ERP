@@ -70,7 +70,7 @@ kept in the shop's licence history; an older licence can never replace a newer o
 | More than 30 days before the end | Licensed (green) | Yes | Yes |
 | The last 30 days | An amber notice on every office page and the owner's phone | Yes | Yes |
 | Up to 30 days after the end (grace) | Amber notice: "ended — grace period, N days left" | Yes | Yes |
-| After the grace (reduced mode) | Red notice; **no new software version** can be installed until a licence is loaded | **Yes** | **Yes** |
+| After the grace (reduced mode) | Red notice; **no new software version** can be installed until a licence is loaded (going back to the previous version is still allowed, owner only — OB-959; it does not end reduced mode) | **Yes** | **Yes** |
 | A new shop before its licence arrives | The same 30-day setup period, then reduced mode | Yes | Yes |
 
 Reduced mode starts at the start of a shop day, never in the middle of one, and ends the moment a licence is loaded.
