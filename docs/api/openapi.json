@@ -34026,6 +34026,135 @@
         }
       }
     },
+    "/v1/finance/opening-stock-costs": {
+      "get": {
+        "operationId": "getFinanceOpeningStockCosts",
+        "tags": [
+          "API-09 Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "finance.period.read",
+        "x-entitlement": null,
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFinanceOpeningStockCostsReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"finance.period.read\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/finance/opening-stock-costs/post": {
+      "post": {
+        "operationId": "postFinanceOpeningStockCostsPost",
+        "tags": [
+          "API-09 Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "finance.journal.post",
+        "x-entitlement": null,
+        "x-idempotent": true,
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "A replay with the same key and body returns the first answer; the same key with a different body is refused (409)."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "This route reads no body; anything sent is ignored.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-request-body": "none",
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostFinanceOpeningStockCostsPostReply200"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostFinanceOpeningStockCostsPostReply201"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Unreadable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"finance.journal.post\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/v1/finance/outward-supplies/{documentId}": {
       "post": {
         "operationId": "postFinanceOutwardSuppliesByDocumentId",
@@ -138421,6 +138550,128 @@
         "x-body-schema": "derived",
         "x-derived-from": "services/finance/src/loyalty-liability.ts"
       },
+      "GetFinanceOpeningStockCostsReply": {
+        "type": "object",
+        "required": [
+          "costs",
+          "unposted",
+          "valueMinor",
+          "postedValueMinor",
+          "waiting",
+          "journals",
+          "asAt"
+        ],
+        "properties": {
+          "costs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sourceId",
+                "entryId",
+                "posted",
+                "grnId",
+                "receiptNumber",
+                "lineId",
+                "proposalId",
+                "productId",
+                "quantityMinor",
+                "uom",
+                "unitCostMinor",
+                "valueMinor",
+                "typedBy",
+                "approvedBy",
+                "at"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "entryId": {
+                  "type": "string"
+                },
+                "posted": {
+                  "type": "boolean"
+                },
+                "grnId": {
+                  "type": "string"
+                },
+                "receiptNumber": {
+                  "type": "string"
+                },
+                "lineId": {
+                  "type": "string"
+                },
+                "proposalId": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "quantityMinor": {
+                  "type": "number"
+                },
+                "uom": {
+                  "type": "string"
+                },
+                "unitCostMinor": {
+                  "type": "number"
+                },
+                "valueMinor": {
+                  "type": "number"
+                },
+                "typedBy": {
+                  "type": "string"
+                },
+                "approvedBy": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "unposted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "valueMinor": {
+            "type": "number"
+          },
+          "postedValueMinor": {
+            "type": "number"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "journals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostJournal"
+            }
+          },
+          "asAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/finance/src/opening-stock-cost-books.ts"
+      },
       "GetFinancePayablesReply": {
         "type": "object",
         "required": [
@@ -199975,6 +200226,104 @@
         "x-body-schema": "derived",
         "x-derived-from": "services/finance/src/itc-store.ts"
       },
+      "PostFinanceOpeningStockCostsPostReply200": {
+        "type": "object",
+        "required": [
+          "posted",
+          "exceptions",
+          "asAt"
+        ],
+        "properties": {
+          "posted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostJournal"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sourceId",
+                "kind",
+                "reason",
+                "detail"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "asAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/finance/src/opening-stock-cost-books.ts"
+      },
+      "PostFinanceOpeningStockCostsPostReply201": {
+        "type": "object",
+        "required": [
+          "posted",
+          "exceptions",
+          "asAt"
+        ],
+        "properties": {
+          "posted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostJournal"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sourceId",
+                "kind",
+                "reason",
+                "detail"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "asAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/finance/src/opening-stock-cost-books.ts"
+      },
       "PostFinanceOutwardSuppliesByDocumentIdReply200": {
         "type": "object",
         "required": [
@@ -226425,6 +226774,63 @@
       },
       "PostInventoryOpeningStockCostByProposalIdDecisionReply": {
         "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "books",
+              "decision"
+            ],
+            "properties": {
+              "books": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "state",
+                      "entryId",
+                      "period"
+                    ],
+                    "properties": {
+                      "state": {
+                        "type": "string"
+                      },
+                      "entryId": {
+                        "type": "string"
+                      },
+                      "period": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "state",
+                      "reason",
+                      "words"
+                    ],
+                    "properties": {
+                      "state": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "words": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "decision": {
+                "$ref": "#/components/schemas/OpeningCostFact"
+              }
+            },
+            "additionalProperties": true
+          },
           {
             "type": "object",
             "required": [
@@ -310990,6 +311396,73 @@
             "type": "string"
           },
           "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "OpeningCostJournal": {
+        "type": "object",
+        "required": [
+          "openingStockCost",
+          "entryId",
+          "period",
+          "documentDate",
+          "narrative",
+          "lines",
+          "postedBy"
+        ],
+        "properties": {
+          "openingStockCost": {
+            "type": "object",
+            "required": [
+              "sourceId",
+              "grnId",
+              "lineId",
+              "proposalId",
+              "valueMinor"
+            ],
+            "properties": {
+              "sourceId": {
+                "type": "string"
+              },
+              "grnId": {
+                "type": "string"
+              },
+              "lineId": {
+                "type": "string"
+              },
+              "proposalId": {
+                "type": "string"
+              },
+              "valueMinor": {
+                "type": "number"
+              },
+              "belongsTo": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "documentDate": {
+            "type": "string"
+          },
+          "narrative": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JournalLine.finance.index"
+            }
+          },
+          "postedBy": {
             "type": "string"
           }
         },

@@ -19,7 +19,7 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
-## Typing the cost of opening stock with cost not known — two people (OB-960–OB-962, D-184, 8 Dec 2026)
+## Typing the cost of opening stock with cost not known — two people (OB-960–OB-963, D-184, D-186, 8 Dec 2026)
 Owner, in writing (8 Dec 2026): **"1 B, 2 B, licence A"**. Branch `claude/opening-stock-type-the-cost` (built on
 `claude/opening-stock-cost-not-known`, PR #1017; no pull request yet).
 - **Done (OB-960, "1 B"):** new office screen **Opening stock cost** (Stock & counts; Tamil **தொடக்க இருப்பின் விலை**).
@@ -52,9 +52,32 @@ Owner, in writing (8 Dec 2026): **"1 B, 2 B, licence A"**. Branch `claude/openin
      your own; he cannot approve his own.
   4. The item disappears from the list and shows under **Costs typed and approved**. On **Reports → Stock on hand**, the
      value goes up by that amount and "Lines with stock at no known cost" goes down by one.
-- **Owner decision needed (money, for the daily batch):** how a typed opening cost goes into the books (options A/B/C in
-  the report: an opening-stock correction journal; or the month's cost of goods sold; or the CA by hand in the opening
-  trial balance). Until decided it is left out of the month's purchases and said in words on the month's stock valuation.
+- **Owner decision — ANSWERED (8 Dec 2026, in writing: "books A"):** how a typed opening cost goes into the books — A, its
+  own opening-stock journal (built in OB-963, below).
+- **Books (OB-963, owner A):** when the second person approves a typed cost, ONE journal goes into the books in the same
+  save: **Dr inventory / Cr opening balance adjustment** for the value it adds (quantity × cost each), dated the shop day of
+  the approval, its narration naming the item, quantity, cost each, who typed it and who approved it — through the
+  accountant's posting map (new rule `opening_stock_cost`; suggested accounts `inventory` and a NEW account
+  `opening_balance_adjustment`, class equity — the CA confirms). Once per approved line: a replay or two people pressing
+  Approve at once never posts twice. Until the accountant has the rule, the approval still values the stock and the
+  journal WAITS, said in words on the approval ("its opening stock journal waits for the accountant's posting rule"), on
+  **Month-end → Into the books → Opening stock costs typed and approved** (English and Tamil), and the month-end stock
+  adjustment waits for it too; once mapped, **Post what is not in the books** puts it in once. Month end: cost of goods
+  sold is not moved by a typed opening cost (the journal and the closing stock value hold the same amount — tested with
+  numbers: oil bought ₹500, soap typed ₹150 and dal ₹215, one oil and one soap sold → cost of goods sold ₹80). OB-961's rule
+  unchanged. **Fixed in passing (D-186):** two people pressing Approve at the same moment were BOTH told "Approved" (only
+  the first one's decision was kept); now the second is told someone else decided a moment ago. The "Into the books"
+  buttons were smaller than a finger (30 px); now the full 44 px.
+  - Decided under OB-801: see OB-963 (the rule's kind and account names; one journal per line keyed on the line; posted in
+    the approval's own save; the debit must be the account the month-end adjustment uses, else it waits; a closed month
+    posts to the next open month with its real date; its home on "Into the books").
+  - Tests: unit 13; integration on memory and real PostgreSQL with cold restarts; browser test (approve with no rule →
+    waits → Into the books → map → Post once → again nothing; Tamil). Each new test failed first.
+  - **Owner, in the store:** 1. Ask the CA to confirm the account for the opening-balance adjustment (suggested
+    `opening_balance_adjustment`, an equity / capital-side account) and add the rule `opening_stock_cost` on **Accounts and
+    Tally names** (the suggested map already has it). 2. After a cost is approved, open **Month-end → Into the books →
+    Opening stock costs typed and approved → Read**: it shows "in the books" (or why not). 3. If it waits, after the CA's
+    rule press **Post what is not in the books** once.
 - **Not done:** nothing else.
 
 ## Opening stock: a line with no cost loads with its cost not known (OB-958, D-182, 8 Dec 2026)

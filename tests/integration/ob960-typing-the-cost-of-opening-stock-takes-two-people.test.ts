@@ -115,11 +115,12 @@ describe.each(backings)('OB-960: the cost of opening stock with no cost is typed
     expect((await list()).rows).toEqual([]);
 
     // ── the month's books: a typed opening cost is NOT a purchase (opening loads never are; nothing is put on the
-    // goods-received clearing a supplier bill would clear) — the opening stock's value is said beside the purchases ──────
+    // goods-received clearing a supplier bill would clear) — the opening stock's value is said beside the purchases, and
+    // (OB-963) it reaches the books by its own journal (tests/integration/ob963-a-typed-opening-cost-posts-its-own-journal.test.ts) ─
     const at = ((await list()).done[0] as unknown as { at: string }).at;
     const period = new Date(Date.parse(at) + 330 * 60_000).toISOString().slice(0, 7); // the shop's (IST) month
     const month = (await ok(req('GET', `/v1/finance/periods/${period}/stock-valuation`, undefined, OWNER), 'month stock valuation')).body as { valuation: { purchases: { receivedMinor: number; purchasesMinor: number }; openingCostsTyped?: { valueMinor: number; lines: number; words: string } } };
     expect(month.valuation.purchases).toMatchObject({ receivedMinor: 0, purchasesMinor: 0 });
-    expect(month.valuation.openingCostsTyped).toEqual({ valueMinor: 36_500, lines: 2, words: '2 opening stock line(s) had their cost typed and approved this month (₹365.00) — in the closing stock value, not a purchase. How this value goes into the books is the owner\'s decision (OB-960).' });
+    expect(month.valuation.openingCostsTyped).toEqual({ valueMinor: 36_500, lines: 2, words: '2 opening stock line(s) had their cost typed and approved this month (₹365.00) — in the closing stock value, not a purchase; each is in the books by its own opening stock journal (Dr inventory, Cr opening balance adjustment — OB-963), so it is not in cost of goods sold.' });
   }, 120_000);
 });

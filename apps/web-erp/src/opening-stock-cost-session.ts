@@ -28,6 +28,8 @@ export const OPENING_COST_WORDS = Object.freeze({
     sheetType: 'Check before you send', sheetApprove: 'Approve this cost?', sheetRefuse: 'Refuse this cost?',
     adds: 'adds', toValue: 'to the stock value once another person approves it', valueNow: 'to the stock value when you approve it',
     proposed: 'Sent. It waits for a second person to approve it.', approved: 'Approved. The item is now in the stock value.',
+    approvedBooked: 'Approved. The item is now in the stock value, and its opening stock journal is in the books.',
+    approvedBooksWait: 'Approved. The item is now in the stock value. Its opening stock journal waits for the accountant\'s posting rule — it is not in the books yet.',
     refused: 'Refused. The cost can be typed again.', zero: 'A cost of ₹0.00 or below is never typed. Type the cost of one unit.',
     invalid: 'Type the cost of one unit in rupees and paise, for example 32.50.', reasonNeeded: 'Write why it is refused.',
     notPermitted: 'Your role does not type or approve costs.', refusedBy_: 'Head office did not save it:',
@@ -49,6 +51,8 @@ export const OPENING_COST_WORDS = Object.freeze({
     sheetType: 'அனுப்பும் முன் சரிபார்க்கவும்', sheetApprove: 'இந்த விலையை ஒப்புக்கொள்ளவா?', sheetRefuse: 'இந்த விலையை மறுக்கவா?',
     adds: 'சேர்க்கும்', toValue: 'வேறொருவர் ஒப்புக்கொண்டதும் இருப்பு மதிப்பில்', valueNow: 'நீங்கள் ஒப்புக்கொண்டதும் இருப்பு மதிப்பில்',
     proposed: 'அனுப்பப்பட்டது. இரண்டாவது நபர் ஒப்புக்கொள்ளக் காத்திருக்கிறது.', approved: 'ஒப்புக்கொள்ளப்பட்டது. பொருள் இப்போது இருப்பு மதிப்பில் உள்ளது.',
+    approvedBooked: 'ஒப்புக்கொள்ளப்பட்டது. பொருள் இப்போது இருப்பு மதிப்பில் உள்ளது, அதன் தொடக்க இருப்புப் பதிவு கணக்குப் புத்தகத்தில் உள்ளது.',
+    approvedBooksWait: 'ஒப்புக்கொள்ளப்பட்டது. பொருள் இப்போது இருப்பு மதிப்பில் உள்ளது. அதன் தொடக்க இருப்புப் பதிவு கணக்காளரின் பதிவு விதிக்காகக் காத்திருக்கிறது — இன்னும் புத்தகத்தில் இல்லை.',
     refused: 'மறுக்கப்பட்டது. விலையை மீண்டும் தட்டச்சு செய்யலாம்.', zero: '₹0.00 அல்லது அதற்குக் குறைவான விலை ஒருபோதும் தட்டச்சு செய்யப்படாது. ஒரு அலகின் விலையைத் தட்டச்சு செய்யவும்.',
     invalid: 'ஒரு அலகின் விலையை ரூபாய் மற்றும் பைசாவில் தட்டச்சு செய்யவும், எ.கா. 32.50.', reasonNeeded: 'மறுக்கும் காரணத்தை எழுதவும்.',
     notPermitted: 'உங்கள் பங்கு விலைகளைத் தட்டச்சு செய்வதோ ஒப்புக்கொள்வதோ இல்லை.', refusedBy_: 'தலைமை அலுவலகம் சேமிக்கவில்லை:',
@@ -75,7 +79,7 @@ export interface OpeningCostDoneView {
 }
 
 export type OpeningCostOutcome =
-  | { readonly kind: 'proposed' } | { readonly kind: 'approved' } | { readonly kind: 'refused_done' }
+  | { readonly kind: 'proposed' } | { readonly kind: 'approved'; readonly books?: 'posted' | 'waiting' } | { readonly kind: 'refused_done' }
   | { readonly kind: 'zero' } | { readonly kind: 'invalid' } | { readonly kind: 'reason_needed' } | { readonly kind: 'not_permitted' }
   | { readonly kind: 'refused'; readonly whatHappened: string } | { readonly kind: 'lost_link' };
 
@@ -173,13 +177,16 @@ export function createOpeningCostSession(viewer: { readonly userId?: string; rea
       if (decision === 'refuse' && reason.trim() === '') return { kind: 'reason_needed' };
       const got = await http.post(`/v1/inventory/opening-stock-cost/${encodeURIComponent(proposalId)}/decision`, { decision, ...(reason.trim() === '' ? {} : { reason: reason.trim() }) });
       if (got.result !== 'ok') return refusal(got);
-      return decision === 'approve' ? { kind: 'approved' } : { kind: 'refused_done' };
+      if (decision !== 'approve') return { kind: 'refused_done' };
+      // OB-963: where the approval's own opening-stock journal stands — in the books, or waiting for the accountant's rule.
+      const books = isRec(got.body) && isRec(got.body['books']) ? got.body['books']['state'] : undefined;
+      return books === 'posted' || books === 'waiting' ? { kind: 'approved', books } : { kind: 'approved' };
     },
     outcomeWords(lang: Lang, o: OpeningCostOutcome): string {
       const w = (k: OpeningCostWord): string => words(lang, k);
       switch (o.kind) {
         case 'proposed': return w('proposed');
-        case 'approved': return w('approved');
+        case 'approved': return w(o.books === 'posted' ? 'approvedBooked' : o.books === 'waiting' ? 'approvedBooksWait' : 'approved');
         case 'refused_done': return w('refused');
         case 'zero': return w('zero');
         case 'invalid': return w('invalid');

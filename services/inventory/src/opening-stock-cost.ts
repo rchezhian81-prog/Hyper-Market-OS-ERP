@@ -14,6 +14,9 @@
 //     the same id a bill match would take, so a line is never valued twice). The loaded line is NEVER overwritten (hard rule
 //     #2): its captured cost stays the placeholder and its `costNotKnown` entry stays; the average buying cost and the stock
 //     value follow the existing rule for a cost that became known (OB-509 · OB-39) — nothing new is invented here.
+//   • OB-963 (owner, 8 Dec 2026, in writing: "books A"): the approval's write also carries the line's opening-stock journal
+//     (Dr inventory / Cr opening-balance adjustment, through the accountant's posting map — `books`, worked out by
+//     services/finance/src/opening-stock-cost-books.ts); unmapped, the journal waits and the answer says so in words.
 //   • A refusal records why; nothing is valued and the line can be typed again.
 //   • Two people deciding at once, or a proposal racing a decision: the receipt's guard lets one land and refuses the other
 //     by name (hard rule #10) — never silent last-write-wins.
@@ -51,6 +54,39 @@ export interface OpeningCostFact {
   readonly reason?: string;
 }
 
+/** OB-963: an approved typed cost as the books read it (the shape services/finance/src/opening-stock-cost-books.ts takes). */
+export interface OpeningCostForBooks {
+  readonly grnId: string;
+  readonly receiptNumber: string;
+  readonly lineId: string;
+  readonly proposalId: string;
+  readonly productId: string;
+  readonly name?: string;
+  readonly quantityMinor: number;
+  readonly uom: string;
+  readonly unitCostMinor: number;
+  readonly valueMinor: number;
+  readonly typedBy: string;
+  readonly approvedBy: string;
+  readonly at: string;
+}
+/** A finance journal, as this module passes it through untouched to the write. */
+export interface OpeningCostJournalOut { readonly entryId: string; readonly period: string }
+/** OB-963: where the approval's journal stands — written with the approval, or waiting (said in words, P-08). */
+export type OpeningCostBooks =
+  | { readonly state: 'posted'; readonly entryId: string; readonly period: string; readonly journal: OpeningCostJournalOut }
+  | { readonly state: 'waiting'; readonly reason: string; readonly words: string };
+
+/** The approved facts the books read, with each receipt's number and the item's name. Pure. */
+export function approvedForBooks(facts: readonly OpeningCostFact[], receipts: readonly GrnRecord[], names: ReadonlyMap<string, string> = new Map()): readonly OpeningCostForBooks[] {
+  const numberOf = new Map(receipts.map((r) => [r.grnId, r.documentNumber ?? r.number] as const));
+  return facts.filter((f) => f.kind === 'approved').map((f) => forBooks(f, numberOf.get(f.grnId) ?? f.grnId, names.get(f.productId)));
+}
+const forBooks = (f: OpeningCostFact, receiptNumber: string, name: string | undefined): OpeningCostForBooks => ({
+  grnId: f.grnId, receiptNumber, lineId: f.lineId, proposalId: f.proposalId, productId: f.productId, ...(name === undefined || name.trim() === '' ? {} : { name }),
+  quantityMinor: f.quantityMinor, uom: f.uom, unitCostMinor: f.unitCost.minor, valueMinor: f.valueMinor, typedBy: f.proposedBy ?? '', approvedBy: f.by, at: f.at,
+});
+
 /** The guard every write about one receipt's typed costs holds (proposals and decisions; hard rule #10). */
 export const openingCostGuardKey = (grnId: string): string => `opening-stock-cost:${grnId}`;
 /** The pseudo invoice id a typed cost carries on the receipt and its posting — never a supplier bill. */
@@ -68,8 +104,15 @@ export interface OpeningCostDeps {
    */
   readonly commit: (
     tenantId: string, fact: OpeningCostFact, guard: { readonly key: string; readonly expectedVersion: number },
-    valued?: { readonly record: GrnRecord; readonly postings: readonly BillCostPosting[] },
+    valued?: { readonly record: GrnRecord; readonly postings: readonly BillCostPosting[]; readonly journal?: OpeningCostJournalOut },
   ) => Promise<void> | void;
+  /**
+   * OB-963 (owner, 8 Dec 2026, in writing: "books A"): the approval's opening-stock journal (Dr inventory / Cr the
+   * opening-balance adjustment, through the accountant's posting map — services/finance/src/opening-stock-cost-books.ts),
+   * worked out BEFORE the approval is written so it is appended in the same write; or why it waits (in words). Absent: the
+   * books are not wired here (nothing is said about them).
+   */
+  readonly books?: (tenantId: string, approved: OpeningCostForBooks) => Promise<OpeningCostBooks> | OpeningCostBooks;
   /** The product master's names, so a row reads by name. */
   readonly productNames?: (tenantId: string) => Promise<ReadonlyMap<string, string>> | ReadonlyMap<string, string>;
   readonly locationBranches?: LocationBranches;
@@ -171,11 +214,11 @@ const refuse = (status: number, code: string, whatHappened: string, nextSafeActi
   apiError(status, { code, whatHappened, wasItSaved: 'not_saved', nextSafeAction });
 
 export function openingCostRoutes(deps: OpeningCostDeps): readonly Route[] {
-  const audit = async (ctx: RequestContext, action: string, f: OpeningCostFact, before: Record<string, string> | null, reason?: string) => {
+  const audit = async (ctx: RequestContext, action: string, f: OpeningCostFact, before: Record<string, string> | null, reason?: string, books?: string) => {
     await deps.recordAudit?.(ctx.tenantId, {
       actorId: ctx.userId, action, objectType: 'goods_receipt', objectId: f.grnId, at: f.at,
       origin: { tenantId: ctx.tenantId, branchId: ctx.branchId ?? null }, before,
-      after: { proposalId: f.proposalId, step: f.kind, lineId: f.lineId, productId: f.productId, quantityMinor: String(f.quantityMinor), uom: f.uom, unitCostMinor: String(f.unitCost.minor), valueMinor: String(f.valueMinor), proposedBy: f.proposedBy ?? f.by },
+      after: { proposalId: f.proposalId, step: f.kind, lineId: f.lineId, productId: f.productId, quantityMinor: String(f.quantityMinor), uom: f.uom, unitCostMinor: String(f.unitCost.minor), valueMinor: String(f.valueMinor), proposedBy: f.proposedBy ?? f.by, ...(books === undefined ? {} : { books }) },
       ...(reason === undefined || reason === '' ? {} : { reason }), correlationId: f.grnId,
     });
   };
@@ -302,9 +345,14 @@ export function openingCostRoutes(deps: OpeningCostDeps): readonly Route[] {
           ? [{ lineId: p.lineId, productId: p.productId, locationId: rec.warehouseId, quantityMinor, uom: line.uom, valueMinor, invoiceId: ref, poId: rec.poId }]
           : [];
         const approved: OpeningCostFact = { ...fact, quantityMinor, valueMinor };
-        await commitOrSay(ctx, approved, version, { record, postings });
-        await audit(ctx, 'opening_stock.cost.approve', approved, { proposalId, state: 'waiting', cost: 'not_known' }, reason);
-        return { status: 200, body: { decision: approved } };
+        // OB-963 "A": the opening-stock journal goes in the SAME write as the approval (once per line), or waits in words.
+        const names = deps.books === undefined ? undefined : await deps.productNames?.(ctx.tenantId);
+        const books = deps.books === undefined ? undefined : await deps.books(ctx.tenantId, forBooks(approved, rec.documentNumber ?? rec.number, names?.get(p.productId)));
+        await commitOrSay(ctx, approved, version, { record, postings, ...(books?.state === 'posted' ? { journal: books.journal } : {}) });
+        await audit(ctx, 'opening_stock.cost.approve', approved, { proposalId, state: 'waiting', cost: 'not_known' }, reason,
+          books === undefined ? undefined : books.state === 'posted' ? `posted ${books.entryId}` : `waiting ${books.reason}`);
+        const said = books === undefined ? {} : { books: books.state === 'posted' ? { state: 'posted', entryId: books.entryId, period: books.period } : { state: 'waiting', reason: books.reason, words: books.words } };
+        return { status: 200, body: { decision: approved, ...said } };
       },
     },
   ];

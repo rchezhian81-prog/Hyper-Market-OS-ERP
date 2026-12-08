@@ -123,7 +123,8 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('Opening st
       expect(await sheetOpens(b.page)).toMatch(/Approve this cost\?/);
       expect(await b.page.textContent('#sre-confirm-detail')).toContain('TEST SOAP 100G · 5 · ₹30.00 each · adds ₹150.00 to the stock value when you approve it');
       await confirmIt(b.page);
-      await says(b.page, '#status', /Approved\. The item is now in the stock value\./);
+      // OB-963: the e2e shop has no posting map, so the approval's opening stock journal waits — said in the same line.
+      await says(b.page, '#status', /^Approved\. The item is now in the stock value\. Its opening stock journal waits for the accountant's posting rule/);
       await says(b.page, '#opening-cost-done-grid', /TEST SOAP 100G[\s\S]*₹30\.00 each[\s\S]*₹150\.00/);
       await b.page.waitForFunction(() => (globalThis as unknown as { document: { querySelectorAll(x: string): { length: number } } }).document.querySelectorAll('#opening-cost-grid tbody tr[data-line]').length === 0, null, { timeout: 15_000 });
       expect((await soapValue())).toMatchObject({ value: { minor: 15_000 }, unvaluedMinor: 0 });

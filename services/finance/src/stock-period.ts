@@ -77,8 +77,9 @@ export interface StockValuation {
   readonly openingLoadsMinor: number;
   /**
    * OB-960: costs TYPED and approved this month for opening stock the old system held no cost for — not purchases (no
-   * supplier bill), now in the closing stock value; said so the reader sees them. How they enter the books is asked of the
-   * owner (OB-960). Absent when there are none.
+   * supplier bill), now in the closing stock value; said so the reader sees them. OB-963 (owner, "books A"): each enters the
+   * books by its own journal (Dr inventory / Cr opening-balance adjustment), so cost of goods sold is not moved by it. Absent
+   * when there are none.
    */
   readonly openingCostsTyped?: { readonly valueMinor: number; readonly lines: number; readonly words: string };
 }
@@ -129,7 +130,10 @@ export interface StockPeriodDeps extends Pick<FinanceDeps, 'periodStates' | 'app
   readonly postingMap: (tenantId: string) => Promise<StoredPostingMap | undefined> | StoredPostingMap | undefined;
   readonly journals: (tenantId: string) => Promise<readonly JournalEntry[]>;
   readonly valuation: (tenantId: string, period: string) => Promise<StockValuation>;
-  /** Valued count differences, write-offs and shortfalls of the month or earlier that the books do not hold yet. */
+  /**
+   * Valued count differences, write-offs and shortfalls of the month or earlier that the books do not hold yet — and (OB-963)
+   * typed and approved opening stock costs whose own journal is not posted yet (the closing value already holds them).
+   */
   readonly outstandingStockPostings: (tenantId: string, period: string) => Promise<readonly string[]>;
   /**
    * The months BEFORE this one in which the shop's own stock moved (YYYY-MM, oldest first). Absent on a bare stub (no order
@@ -215,9 +219,9 @@ export function stockPeriodRoutes(deps: StockPeriodDeps): readonly Route[] {
         if (outstanding.length > 0) {
           throw apiError(409, {
             code: 'stock_postings_outstanding',
-            whatHappened: `${outstanding.length} count difference(s), write-off(s) or shortfall(s) of ${period} or earlier are not in the books yet: ${outstanding.join(', ')}. Adjusting now would put them into cost of goods sold, and posting them afterwards would book them a second time.`,
+            whatHappened: `${outstanding.length} count difference(s), write-off(s), shortfall(s) or typed opening stock cost(s) of ${period} or earlier are not in the books yet: ${outstanding.join(', ')}. Adjusting now would put them into cost of goods sold, and posting them afterwards would book them a second time.`,
             wasItSaved: 'not_saved',
-            nextSafeAction: 'Post them first (POST /v1/finance/stock-adjustments/post and /v1/finance/stock-losses/post), then the month-end adjustment. Nothing was posted.',
+            nextSafeAction: 'Post them first (POST /v1/finance/stock-adjustments/post, /v1/finance/stock-losses/post and /v1/finance/opening-stock-costs/post — a typed opening stock cost needs the accountant\'s "opening_stock_cost" rule on the posting map), then the month-end adjustment. Nothing was posted.',
           });
         }
         const [valuation, journals] = await Promise.all([deps.valuation(t, period), deps.journals(t)]);

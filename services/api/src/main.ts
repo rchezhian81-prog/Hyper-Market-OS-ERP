@@ -179,7 +179,8 @@ import { stockHistoryRoutes } from '../../inventory/src/stock-history'; // S3, S
 import { stockHistoryAdapter } from './b20b-adapters'; // S3, S4, S5 (batch 20b)
 import { goodsReceiptCorrectionRoutes } from '../../inventory/src/goods-receipt-corrections'; // R2 (batch 18c)
 import { openingCostRoutes } from '../../inventory/src/opening-stock-cost'; // OB-960: typing the cost of opening stock — two people
-import { openingCostAdapter } from './ob960-opening-cost-adapters'; // OB-960
+import { openingCostAdapter, openingCostBooksFor, openingCostBooksAdapter } from './ob960-opening-cost-adapters'; // OB-960, OB-963
+import { openingCostBooksRoutes } from '../../finance/src/opening-stock-cost-books'; // OB-963: a typed opening cost posts its own journal
 import { goodsReceiptAttachmentRoutes } from '../../inventory/src/goods-receipt-attachments'; // R6 (batch 20e)
 import { receiptAttachmentsAdapter, receiptAttachmentCounts } from './b20e-adapters'; // R6 (batch 20e)
 import { coldChainRoutes } from '../../inventory/src/cold-chain';
@@ -1326,7 +1327,9 @@ export function buildSurface(deps: {
     // R2 (batch 18c · OB-873): a saved goods receipt corrected by a compensating entry, a second person approving.
     ...(store === undefined ? [] : goodsReceiptCorrectionRoutes({ ...receiptCorrectionsAdapter({ store, now }), recordAudit: auditTrail?.recordAudit, approvals: approvalRequestsAdapter({ store, now }), locationBranches: locationBranchesOf(store, now) })),
     // OB-960 (owner, 8 Dec 2026, "1 B"): opening stock loaded with its cost not known — one person types the cost, another approves.
-    ...(store === undefined ? [] : openingCostRoutes({ ...openingCostAdapter({ store, now }), recordAudit: auditTrail?.recordAudit, locationBranches: locationBranchesOf(store, now) })),
+    // OB-963 (owner, 8 Dec 2026, "books A"): on approval, its own journal Dr inventory / Cr opening-balance adjustment (or it waits, said).
+    ...(store === undefined ? [] : openingCostRoutes({ ...openingCostAdapter({ store, now }), books: openingCostBooksFor({ store, now, calendar: shopCalendar }), recordAudit: auditTrail?.recordAudit, locationBranches: locationBranchesOf(store, now) })),
+    ...(store === undefined ? [] : openingCostBooksRoutes(openingCostBooksAdapter({ store, now, calendar: shopCalendar }))),
     // R6 (batch 20e · M07-FR-04 · OB-904 – OB-907): photos and scans kept with a goods receipt — from the store computer and the
     // handheld (relayed) or added at head office; never deleted, a wrong one marked "attached by mistake" with a reason.
     ...(store === undefined ? [] : goodsReceiptAttachmentRoutes({ ...receiptAttachmentsAdapter({ store, now }), recordAudit: auditTrail?.recordAudit, locationBranches: locationBranchesOf(store, now) })),
