@@ -21,6 +21,10 @@
 //     is kept whole AND can read the shop's data as it is now; otherwise the page says why not and offers nothing. The
 //     request is left in the same file as an update request, and the updater takes it and goes the same safe way as its
 //     automatic undo (a backup first, the running version kept, put back by itself if anything fails).
+//   • OB-959 (owner, 8 Dec 2026: "allow going back even in reduced mode" — changes OB-951 A): in licence REDUCED MODE the
+//     Update button is replaced by the reduced-mode words (an update stays refused), while Go back is offered by the same
+//     rules — provided status\go-back.json says the earlier version keeps the licence (the same seller key and the licence
+//     check), so going back never lifts reduced mode. Every record and the request say it was made in reduced mode.
 
 import { withOneLanguage } from './system-page-language';
 export const UPDATE_PATHS = Object.freeze({ page: '/update/', request: '/update/request', openShifts: '/update/open-shifts', goBack: '/update/go-back' });
@@ -42,6 +46,11 @@ export interface GoBackView {
   readonly running: string | null;
   readonly previous: string | null;
   readonly said: string;
+  /**
+   * OB-959: whether the earlier version keeps the licence as the running one does — 'kept' (the same seller key and the
+   * licence check), 'not-kept', or 'not-in-force' (the running version carries no seller key). Absent: not said.
+   */
+  readonly licence?: 'kept' | 'not-kept' | 'not-in-force';
 }
 
 /** Read status\go-back.json; anything unreadable is "not known" (undefined) — never a made-up offer. */
@@ -53,7 +62,8 @@ export function readGoBack(text: string | undefined): GoBackView | undefined {
     const ver = (k: string): string | null => (typeof r[k] === 'string' && /^\d+\.\d+\.\d+$/.test(r[k] as string) ? (r[k] as string) : null);
     const state = r['state'] as GoBackView['state'];
     if (state !== 'none' && (ver('running') === null || ver('previous') === null)) return undefined;
-    return { checkedAt: r['checkedAt'] as string, state, running: ver('running'), previous: ver('previous'), said: r['said'] as string };
+    const licence = ['kept', 'not-kept', 'not-in-force'].includes(String(r['licence'])) ? { licence: r['licence'] as NonNullable<GoBackView['licence']> } : {};
+    return { checkedAt: r['checkedAt'] as string, state, running: ver('running'), previous: ver('previous'), said: r['said'] as string, ...licence };
   } catch { return undefined; }
 }
 
@@ -120,7 +130,7 @@ export function readUpdateCheck(text: string | undefined): UpdateCheckView | und
 export interface OpenShift { readonly tillId: string; readonly custodian: string; readonly openedAt: string }
 
 export type UpdateRefusal = 'not_signed_in' | 'not_the_owner' | 'pin_not_confirmed' | 'licence_reduced' | 'shift_open' | 'nothing_to_install' | 'not_checked' | 'not_recorded'
-  | 'busy' | 'go_back_not_known' | 'no_previous' | 'data_moved_on' | 'go_back_changed';
+  | 'busy' | 'go_back_not_known' | 'no_previous' | 'data_moved_on' | 'go_back_changed' | 'licence_not_kept';
 
 export const REFUSAL_WORDS: Readonly<Record<UpdateRefusal, { readonly en: string; readonly ta: string }>> = Object.freeze({
   not_signed_in: { en: 'Your office sign-in has ended. Sign in again with your own PIN.', ta: 'உங்கள் அலுவலக உள்நுழைவு முடிந்தது. உங்கள் PIN-உடன் மீண்டும் உள்நுழையவும்.' },
@@ -136,6 +146,7 @@ export const REFUSAL_WORDS: Readonly<Record<UpdateRefusal, { readonly en: string
   go_back_not_known: { en: 'This PC has not yet looked for an earlier version to go back to. Nothing was changed.', ta: 'திரும்பச் செல்ல முந்தைய பதிப்பை இந்தக் கணினி இன்னும் பார்க்கவில்லை. எதுவும் மாற்றப்படவில்லை.' },
   no_previous: { en: 'There is no earlier version kept on this PC to go back to. Nothing was changed.', ta: 'திரும்பச் செல்ல முந்தைய பதிப்பு எதுவும் இந்தக் கணினியில் வைக்கப்படவில்லை. எதுவும் மாற்றப்படவில்லை.' },
   data_moved_on: { en: 'Going back is refused: the shop\'s data has moved on in a way the earlier version cannot read. Nothing was changed. If this version misbehaves, use Sheet 1 (old till only) and call for help.', ta: 'திரும்பச் செல்வது மறுக்கப்பட்டது: முந்தைய பதிப்பால் படிக்க முடியாத வகையில் கடையின் தரவு மாறிவிட்டது. எதுவும் மாற்றப்படவில்லை. இந்தப் பதிப்பு சரியாக வேலை செய்யவில்லை என்றால் தாள் 1-ஐப் பயன்படுத்தி உதவி அழைக்கவும்.' },
+  licence_not_kept: { en: 'The licence is in reduced mode, and the earlier version kept on this PC would not keep it (it does not carry the same licence check), so going back could lift reduced mode. Going back is refused; nothing was changed. Load a licence (or a renewal) on the Licence screen first.', ta: 'உரிமம் குறைந்த பயன்முறையில் உள்ளது; இந்தக் கணினியில் உள்ள முந்தைய பதிப்பு அதே உரிமச் சரிபார்ப்பைக் கொண்டிருக்கவில்லை, அதனால் திரும்பச் சென்றால் குறைந்த பயன்முறை நீங்கிவிடலாம். திரும்பச் செல்வது மறுக்கப்பட்டது; எதுவும் மாற்றப்படவில்லை. முதலில் உரிமத் திரையில் உரிமம் (அல்லது புதுப்பித்தல்) ஏற்றவும்.' },
   go_back_changed: { en: 'What can be gone back to has changed since this page was opened. Open the page again. Nothing was changed.', ta: 'இந்தப் பக்கம் திறந்த பிறகு திரும்பச் செல்லும் பதிப்பு மாறிவிட்டது. பக்கத்தை மீண்டும் திறக்கவும். எதுவும் மாற்றப்படவில்லை.' },
 });
 
@@ -214,16 +225,20 @@ export async function requestUpdate(deps: UpdateDeps, who: { readonly userId: st
 }
 
 /**
- * D-172 · OB-948: the owner's "Go back" request — decided in order: the owner → his own PIN again → the licence (as for
- * an update) → nothing waiting or running → no till shift open (OB-718) → an earlier version kept whole AND able to read
+ * D-172 · OB-948 · OB-959: the owner's "Go back" request — decided in order: the owner → his own PIN again → nothing waiting or running → no till shift open (OB-718) → an earlier version kept whole AND able to read
  * the shop's data as it is now (status\go-back.json, for the version this PC runs) → the very version the confirm sheet
- * named. Written down BEFORE the answer, every refusal too; an accepted request is left for the updater, which decides
- * again for itself and goes the same safe way as its automatic undo. This page stops and installs nothing.
+ * named → OB-959: in licence reduced mode, an earlier version that keeps the licence (so going back never lifts reduced
+ * mode). Written down BEFORE the answer, every refusal too (in reduced mode, marked so); an accepted request is left for
+ * the updater, which decides again for itself and goes the same safe way as its automatic undo. This page stops and
+ * installs nothing.
  */
 export async function requestGoBack(deps: UpdateDeps, who: { readonly userId: string } | null, pin: unknown, confirmedVersion: unknown): Promise<UpdateAnswer> {
   const at = deps.now();
+  // OB-959: reduced mode no longer refuses going back by itself; it is written down with every record and the request.
+  const reduced = deps.licenceAllowsUpdates !== undefined && !deps.licenceAllowsUpdates();
+  const marked = reduced ? { licenceReduced: true } : {};
   const write = async (outcome: string, extra: Record<string, unknown>): Promise<boolean> => {
-    try { await deps.record({ kind: 'go_back_request', at, userId: who?.userId ?? null, outcome, ...extra }); return true; } catch { return false; }
+    try { await deps.record({ kind: 'go_back_request', at, userId: who?.userId ?? null, outcome, ...extra, ...marked }); return true; } catch { return false; }
   };
   const refuse = async (why: UpdateRefusal, extra: Record<string, unknown> = {}, detail?: string): Promise<UpdateAnswer> => {
     const kept = await write(`refused:${why}`, extra);
@@ -233,7 +248,6 @@ export async function requestGoBack(deps: UpdateDeps, who: { readonly userId: st
   if (!(deps.rolesOf(who.userId) ?? []).includes(OWNER_ROLE)) return refuse('not_the_owner');
   const confirmed = await deps.verifyPin(who.userId, typeof pin === 'string' ? pin : '', UPDATE_AUTHORITY);
   if (!confirmed.ok) return refuse('pin_not_confirmed', {}, confirmed.laneMessage);
-  if (deps.licenceAllowsUpdates !== undefined && !deps.licenceAllowsUpdates()) return refuse('licence_reduced');
   if (deps.busy?.() === true) return refuse('busy');
   const open = await deps.openShifts();
   if (open.length > 0) {
@@ -246,7 +260,8 @@ export async function requestGoBack(deps: UpdateDeps, who: { readonly userId: st
   if (g.state === 'none' || g.previous === null) return refuse('no_previous', { running }, g.said);
   if (g.state === 'not-safe') return refuse('data_moved_on', { running, previous: g.previous }, g.said);
   if (confirmedVersion !== g.previous) return refuse('go_back_changed', { running, previous: g.previous, confirmed: typeof confirmedVersion === 'string' ? confirmedVersion.slice(0, 20) : null });
-  const request = { kind: GO_BACK_REQUEST_KIND, requestedAt: at, requestedBy: who.userId, version: g.previous, from: running };
+  if (reduced && g.licence !== 'kept') return refuse('licence_not_kept', { running, previous: g.previous, licence: g.licence ?? null });
+  const request = { kind: GO_BACK_REQUEST_KIND, requestedAt: at, requestedBy: who.userId, version: g.previous, from: running, ...marked };
   if (!(await write('requested', { version: g.previous, from: running }))) return refused('not_recorded');
   try { await deps.leaveRequest(request); } catch {
     await write('refused:not_recorded', { version: g.previous, step: 'leave_request' });
@@ -277,6 +292,8 @@ export interface UpdatePageView {
   readonly running?: string | null | undefined;
   /** D-172: what the waiting request asks for — an update (default) or going back. */
   readonly waitingFor?: 'update' | 'go-back' | undefined;
+  /** OB-959: the licence is in reduced mode — Update is shown as refused; Go back stays offered (when it keeps the licence). */
+  readonly licenceReduced?: boolean | undefined;
 }
 
 const PROGRESS_WORDS: Readonly<Record<UpdateProgressView['state'], { readonly en: string; readonly ta: string; readonly tone: string }>> = Object.freeze({
@@ -310,6 +327,10 @@ function goBackPart(v: UpdatePageView, busy: boolean): string {
   if (g.state === 'not-safe') {
     return note('go-back-not-safe', 'warn', `Version ${g.previous} is kept on this PC, but it cannot be put back: the shop's data has moved on in a way it cannot read. Going back is refused so that no data is at risk. If this version misbehaves, use Sheet 1 (old till only) and call for help.`,
       `பதிப்பு ${g.previous} இந்தக் கணினியில் உள்ளது, ஆனால் அதைத் திரும்ப வைக்க முடியாது: அதனால் படிக்க முடியாத வகையில் கடையின் தரவு மாறிவிட்டது. தரவுக்கு ஆபத்து வராமல் இருக்க இது மறுக்கப்படுகிறது. தேவைப்பட்டால் தாள் 1-ஐப் பயன்படுத்தி உதவி அழைக்கவும்.`);
+  }
+  if (v.licenceReduced === true && g.licence !== 'kept') {
+    return note('go-back-licence-not-kept', 'warn', `Version ${g.previous} is kept on this PC, but the licence is in reduced mode and that version would not keep it (it does not carry the same licence check), so it is not offered. Load a licence (or a renewal) on the Licence screen.`,
+      `பதிப்பு ${g.previous} இந்தக் கணினியில் உள்ளது; ஆனால் உரிமம் குறைந்த பயன்முறையில் உள்ளது, அந்தப் பதிப்பு அதே உரிமச் சரிபார்ப்பைக் கொண்டிருக்கவில்லை, அதனால் அது வழங்கப்படவில்லை. உரிமத் திரையில் உரிமம் (அல்லது புதுப்பித்தல்) ஏற்றவும்.`);
   }
   if (!v.isOwner) return note('go-back-owner-only', 'note', `Version ${g.previous} is kept on this PC. Only the owner may go back to it.`, `பதிப்பு ${g.previous} இந்தக் கணினியில் உள்ளது. உரிமையாளர் மட்டுமே அதற்குத் திரும்ப முடியும்.`);
   const prev = esc(g.previous);
@@ -374,6 +395,9 @@ export function updatePage(v: UpdatePageView): string {
   const busy = v.waitingSince !== undefined || v.progress?.state === 'working';
   const action = busy || c?.state !== 'available' ? '' : !v.isOwner
     ? `<p class="note" id="owner-only"><span lang="en">${esc(REFUSAL_WORDS.not_the_owner.en)}</span><span lang="ta">${esc(REFUSAL_WORDS.not_the_owner.ta)}</span></p>`
+    // OB-959: in reduced mode an update stays refused — its own words in place of a button that could only be refused.
+    : v.licenceReduced === true
+      ? `<p class="warn" id="update-licence-reduced"><span lang="en">${esc(REFUSAL_WORDS.licence_reduced.en)}</span><span lang="ta">${esc(REFUSAL_WORDS.licence_reduced.ta)}</span></p>`
     : [
       '<form id="update-form" autocomplete="off">',
       `<label for="pin"><span lang="en">${esc(v.displayName)}, type your own till PIN to confirm</span><span lang="ta">உறுதிசெய்ய உங்கள் PIN-ஐ உள்ளிடவும்</span></label>`,

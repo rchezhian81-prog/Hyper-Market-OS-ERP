@@ -4,6 +4,8 @@ import {
   GO_BACK_FILE, GO_BACK_KIND, GO_BACK_REQUEST_KIND, INSTALL_TASK, KEPT_FOLDER, OUTCOME_LOG, PROGRESS_FILE, REQUEST_MAX_AGE_MS, checkGoBackRequest, goBackState,
 } from '../../scripts/lib/store-pc-updater.mjs';
 import { releaseTag, sha256Of } from '../../scripts/lib/store-pc-update.mjs';
+import { LICENCE_DIR, licenceNow, sellerKeys } from '../../scripts/lib/store-licence.mjs';
+import { win32 } from 'node:path';
 import { COMMIT, KEPT, NEW, OLD, SETUP_BYTES, installedPc, type Pc } from '../support/store-pc-installed';
 
 /**
@@ -239,4 +241,121 @@ describe('the request, checked before anything else (pure)', () => {
   });
   it('a good one passes', () => { expect(checkGoBackRequest(good, NEW, now)).toEqual({ request: good }); });
   it('the running version unknown: refused', () => { expect(checkGoBackRequest(good, null, now)).toEqual({ refuse: 'the running version is not known' }); });
+});
+
+/**
+ * **OB-959 · D-183 (owner, 8 Dec 2026, in writing: "My answer is B: allow going back even in reduced mode. Every other
+ * rule stays: owner only, my own PIN, no till shift open, backup first.") — changes OB-951 A.**
+ *
+ *   The licence's standing is NOT kept by the program: it is worked out from the licence folder in the shop's data
+ *   (edge-data\licence — licence.json, the append-only history, the first-seen day) and the seller's public key the
+ *   release carries (licence-signing.pub). Going back changes the program only, so the data folder is untouched; the
+ *   earlier version stays in reduced mode ONLY IF it carries the same seller key and the licence check itself. When it
+ *   would not (it predates licensing, or carries no key or another key) it would start with licensing "not switched on"
+ *   and the owner could then update past the hold — so in reduced mode that one case is refused (a security question
+ *   put to the owner; nothing is decided around it silently). Outside reduced mode nothing changes.
+ */
+describe('OB-959: going back while the licence is in reduced mode', () => {
+  const EDGE = 'C:\\SRE-data\\till\\edge-data';
+  const io = (pc: Pc) => ({ fs: pc.d.fs as unknown as typeof import('node:fs'), path: win32 });
+  const PUB = '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAseller000000000000000000000000000000000000=\n-----END PUBLIC KEY-----\n';
+  const OTHER_PUB = '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAanother00000000000000000000000000000000000=\n-----END PUBLIC KEY-----\n';
+  /** Both releases as built: the seller key and the licence check, or as told. */
+  const licensing = (pc: Pc, { previousKey = PUB as string | null, previousChecks = true } = {}): void => {
+    for (const root of ['C:\\SRE', KEPT]) pc.d.fs.mkdirSync(`${root}\\scripts\\lib`, { recursive: true });
+    pc.d.fs.writeFileSync('C:\\SRE\\licence-signing.pub', PUB);
+    pc.d.fs.writeFileSync('C:\\SRE\\scripts\\lib\\store-licence.mjs', '// the licence check');
+    if (previousKey !== null) pc.d.fs.writeFileSync(`${KEPT}\\licence-signing.pub`, previousKey);
+    else pc.d.fs.rmSync(`${KEPT}\\licence-signing.pub`, { force: true });
+    if (previousChecks) pc.d.fs.writeFileSync(`${KEPT}\\scripts\\lib\\store-licence.mjs`, '// the licence check');
+    else pc.d.fs.rmSync(`${KEPT}\\scripts\\lib\\store-licence.mjs`, { force: true });
+  };
+  /** Reduced mode: no licence loaded, and the setup period long over. */
+  const reduced = (pc: Pc): void => {
+    pc.d.fs.mkdirSync(`${EDGE}\\${LICENCE_DIR}`, { recursive: true });
+    pc.d.fs.writeFileSync(`${EDGE}\\${LICENCE_DIR}\\licensing-first-seen.json`, JSON.stringify({ kind: 'sre-licensing-first-seen-v1', firstSeenOn: '2020-01-01' }));
+  };
+  const standing = (pc: Pc): string => licenceNow(io(pc), EDGE, { keys: sellerKeys(io(pc), 'C:\\SRE'), shop: {}, now: pc.d.now }).standing.state;
+  const licenceFolder = (pc: Pc): Record<string, string> => Object.fromEntries(pc.d.fs.readdirSync(`${EDGE}\\${LICENCE_DIR}`).map(String).sort().map((f) => [f, pc.d.fs.readFileSync(`${EDGE}\\${LICENCE_DIR}\\${f}`, 'utf8')]));
+
+  it('status\\go-back.json says whether the earlier version keeps the licence: the same seller key AND the licence check', async () => {
+    const pc = await updated();
+    expect(goBackState(pc.d, 'C:\\SRE')).toMatchObject({ state: 'available', licence: 'not-in-force' }); // no seller key in the running release
+    licensing(pc);
+    expect(goBackState(pc.d, 'C:\\SRE')).toMatchObject({ state: 'available', licence: 'kept' });
+    licensing(pc, { previousKey: OTHER_PUB });
+    expect(goBackState(pc.d, 'C:\\SRE')).toMatchObject({ licence: 'not-kept' });
+    licensing(pc, { previousKey: null });
+    expect(goBackState(pc.d, 'C:\\SRE')).toMatchObject({ licence: 'not-kept' });
+    licensing(pc, { previousChecks: false });
+    expect(goBackState(pc.d, 'C:\\SRE')).toMatchObject({ licence: 'not-kept' });
+  });
+
+  it('WENT BACK in reduced mode — the same safe way; the log says reduced mode; the earlier version reads the same licence and STAYS in reduced mode', async () => {
+    const pc = await updated();
+    licensing(pc);
+    reduced(pc);
+    expect(standing(pc)).toBe('reduced');
+    const before = licenceFolder(pc);
+    ownerGoesBack(pc, { licenceReduced: true });
+    const { first, second } = await bothHalves(pc);
+    expect(first).toBe(0);
+    expect(second).toBe(0);
+    expect(version(pc)).toBe(OLD);
+    // Every other rule ran as always: backed up first, the running version kept.
+    expect(said(pc)).toMatch(/^BACKUP DONE — /m);
+    expect(outcomes(pc).filter((o) => o['act'] === 'go-back').map((o) => `${o['step']}: ${o['outcome']}`)).toEqual([
+      'request: taken', 'checks: kept whole and can read the data', 'licence: reduced mode — the earlier version keeps it', 'shifts: none open', 'backup: done',
+      'keep: running version kept', 'handed-over: going back started', 'go-back: started', 'go-back: program put back', 'checks: passed',
+    ]);
+    expect(outcomes(pc).find((o) => o['step'] === 'licence')).toMatchObject({ licence: 'reduced' });
+    expect(progress(pc)).toMatchObject({ state: 'gone-back', act: 'go-back', licence: 'reduced' });
+    expect(String(progress(pc)['said'])).toMatch(/The licence is still in reduced mode/);
+    // The licence is untouched and the earlier version (now in C:\SRE) reads it as reduced: going back lifts nothing.
+    expect(licenceFolder(pc)).toEqual(before);
+    expect(standing(pc)).toBe('reduced');
+  });
+
+  it.each([
+    ['carries another seller key', { previousKey: OTHER_PUB }],
+    ['carries no seller key', { previousKey: null }],
+    ['has no licence check (it predates licensing)', { previousChecks: false }],
+  ])('REFUSED in reduced mode when the earlier version %s — it would not keep reduced mode; nothing changed', async (_n, how) => {
+    const pc = await updated();
+    licensing(pc, how);
+    reduced(pc);
+    ownerGoesBack(pc, { licenceReduced: true });
+    expect(await main(['apply-update'], pc.d)).toBe(2);
+    expect(said(pc)).toMatch(/^NOT STARTED — the licence is in reduced mode and version 1\.0\.2005 would not keep it/m);
+    expect(pc.how.ran).toEqual([]);
+    expect(version(pc)).toBe(NEW);
+    expect(progress(pc)).toMatchObject({ state: 'refused', act: 'go-back' });
+    expect(outcomes(pc).at(-1)).toMatchObject({ step: 'checks', licence: 'reduced' });
+  });
+
+  it('the second half checks the licence again: the earlier version changed after the first half — refused, nothing stopped', async () => {
+    const pc = await updated();
+    licensing(pc);
+    reduced(pc);
+    ownerGoesBack(pc, { licenceReduced: true });
+    expect(await main(['apply-update'], pc.d)).toBe(0);
+    pc.d.fs.writeFileSync(`${KEPT}\\licence-signing.pub`, OTHER_PUB);
+    pc.how.ran.length = 0;
+    const W = /--install '([^']+)'/.exec(installArgs(pc))![1]!;
+    expect(await main(['apply-update', '--install', W], { ...pc.d, repoRoot: KEPT_NEW })).toBe(2);
+    expect(pc.how.ran).toEqual([]);
+    expect(version(pc)).toBe(NEW);
+    expect(said(pc)).toMatch(/NOT STARTED — the licence is in reduced mode and version 1\.0\.2005 would not keep it/);
+  });
+
+  it('outside reduced mode nothing changes: in the setup period an earlier version without the licence check may still be gone back to', async () => {
+    const pc = await updated();
+    licensing(pc, { previousKey: null, previousChecks: false });
+    expect(standing(pc)).toBe('no_licence');
+    ownerGoesBack(pc);
+    const { first, second } = await bothHalves(pc);
+    expect([first, second]).toEqual([0, 0]);
+    expect(version(pc)).toBe(OLD);
+    expect(outcomes(pc).some((o) => o['step'] === 'licence')).toBe(false);
+  });
 });

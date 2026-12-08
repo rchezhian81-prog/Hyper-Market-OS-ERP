@@ -1,8 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { generateKeyPairSync } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { startEdge, type EdgeProcess } from '../../edge/store-edge/src/main';
 import { openFileLog, readLog } from '../../edge/store-edge/src/file-log';
 import { GO_BACK_FILE, UPDATE_LOG, UPDATE_PATHS, UPDATE_REQUEST_FILE } from '../../edge/store-edge/src/update-page';
@@ -32,18 +33,30 @@ const PACK = {
   roleAssignments: [{ userId: 'u-owner', roleId: 'owner', branchScope: 'all' }, { userId: 'u-mgr', roleId: 'store_manager', branchScope: 'all' }],
 };
 const UP_TO_DATE = { kind: 'sre-store-pc-update-check-v1', checkedAt: '2026-12-03T03:00:00.000Z', running: '1.0.2012', withKey: false, state: 'up-to-date', latest: '1.0.2012', said: 'this PC runs the newest version' };
+const READY = { ...UP_TO_DATE, state: 'available', latest: '1.0.2020', tag: 'store-pc-v1.0.2020', commit: 'a'.repeat(40), sha256: 'b'.repeat(64), said: 'ready' };
 const AVAILABLE = { kind: GO_BACK_KIND, checkedAt: '2026-12-03T03:00:00.000Z', state: 'available', running: '1.0.2012', previous: '1.0.2005', said: 'version 1.0.2005 is kept whole on this PC and can run on the shop\'s data as it is now', problems: [] };
 
 const cleanups: Array<() => Promise<void>> = [];
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
-async function box(opts: { openShift?: boolean; goBack?: Record<string, unknown> } = {}): Promise<{ edge: EdgeProcess; dir: string; url: string }> {
+async function box(opts: { openShift?: boolean; goBack?: Record<string, unknown>; reduced?: boolean; update?: boolean } = {}): Promise<{ edge: EdgeProcess; dir: string; url: string }> {
   const dir = await mkdtemp(join(tmpdir(), 'sre-d172-'));
   cleanups.push(async () => { await rm(dir, { recursive: true, force: true }); await rm(`${dir}-witness`, { recursive: true, force: true }); });
   const env = await prepareTillBox({ dir, key: KEY, pack: PACK, people: [{ userId: 'u-owner', displayName: 'The Owner' }, { userId: 'u-mgr', displayName: 'Manager' }, { userId: 'u-lanecash', displayName: 'Lane Cashier' }] });
   const statusDir = join(dir, 'status');
   await mkdir(statusDir, { recursive: true });
-  await writeFile(join(statusDir, 'update-check.json'), JSON.stringify(UP_TO_DATE), 'utf8');
+  await writeFile(join(statusDir, 'update-check.json'), JSON.stringify(opts.update === true ? READY : UP_TO_DATE), 'utf8');
+  // OB-959: a release carrying the seller's public key, no licence loaded, the setup period long over — REDUCED MODE.
+  let appsDir = 'apps';
+  if (opts.reduced === true) {
+    const release = await mkdtemp(join(tmpdir(), 'sre-d172-release-'));
+    cleanups.push(async () => { await rm(release, { recursive: true, force: true }); });
+    await symlink(resolve('apps'), join(release, 'apps'), 'dir');
+    await writeFile(join(release, 'licence-signing.pub'), generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'pem' }) as string);
+    await mkdir(join(dir, 'licence'), { recursive: true });
+    await writeFile(join(dir, 'licence', 'licensing-first-seen.json'), JSON.stringify({ kind: 'sre-licensing-first-seen-v1', firstSeenOn: '2020-01-01' }));
+    appsDir = join(release, 'apps');
+  }
   await writeFile(join(statusDir, GO_BACK_FILE), JSON.stringify(opts.goBack ?? AVAILABLE), 'utf8');
   if (opts.openShift === true) {
     const cash = await openFileLog({ dataDir: dir, capacityBytes: 10_485_760, fileName: 'till-cash.log' });
@@ -52,7 +65,7 @@ async function box(opts: { openShift?: boolean; goBack?: Record<string, unknown>
   }
   const edge = (await startEdge({
     EDGE_DATA_DIR: dir, EDGE_TENANT_ID: 't-sre', PACK_SIGNING_KEY: KEY, EDGE_CAPACITY_BYTES: '10485760',
-    EDGE_LANE_PORT: '0', EDGE_SCREEN_PORT: '0', EDGE_APPS_DIR: 'apps', EDGE_OFFICE_SIGN_IN: 'pin',
+    EDGE_LANE_PORT: '0', EDGE_SCREEN_PORT: '0', EDGE_APPS_DIR: appsDir, EDGE_OFFICE_SIGN_IN: 'pin',
     EDGE_STORE_COMPUTER_STATUS_FILE: join(statusDir, 'store-computer-status.json'), ...env,
   }, () => {}))!;
   cleanups.push(async () => { await edge.stop(); });
@@ -151,6 +164,66 @@ describe('"Go back to the previous version" on the real till (D-172)', () => {
     expect((await goBack(url, cookie, pinOf('u-owner'), '1.0.2005', 'cross-site')).status).toBe(403);
     expect((await goBack(url, undefined, pinOf('u-owner'))).status).toBe(401);
     expect((await fetch(`${url}${UPDATE_PATHS.goBack}`, { headers: { cookie } })).status).toBe(405);
+    expect(existsSync(join(dir, UPDATE_REQUEST_FILE))).toBe(false);
+  });
+});
+
+/**
+ * **OB-959 · D-183 (owner, 8 Dec 2026, in writing: "My answer is B") on the REAL till service: in licence REDUCED MODE the
+ * owner may go back; an update stays refused.** The release carries the seller's public key, no licence is loaded, and
+ * the setup period is long over. go-back.json says the earlier version keeps the licence (the same key and check).
+ */
+describe('"Go back" in licence reduced mode on the real till (OB-959)', () => {
+  const KEEPS = { ...AVAILABLE, licence: 'kept' };
+
+  it('the page offers Go back and shows Update as refused; the owner goes back with his own PIN — written down as in reduced mode; Update is still refused', async () => {
+    const { url, dir } = await box({ reduced: true, update: true, goBack: KEEPS });
+    const cookie = await signIn(url, 'u-owner');
+    const html = await (await fetch(`${url}${UPDATE_PATHS.page}`, { headers: { cookie } })).text();
+    expect(html).toContain('id="go-back-button"');
+    expect(html).toContain('Go back from version 1.0.2012 to version 1.0.2005?');
+    expect(html).not.toContain('id="update-button"');
+    expect(html).toContain('id="update-licence-reduced"');
+
+    const update = await fetch(`${url}${UPDATE_PATHS.request}`, { method: 'POST', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', cookie }, body: JSON.stringify({ pin: pinOf('u-owner') }) });
+    expect(update.status).toBe(409);
+    expect(await update.json()).toMatchObject({ refusedBecause: 'licence_reduced' });
+    expect(existsSync(join(dir, UPDATE_REQUEST_FILE))).toBe(false);
+
+    const wrong = await goBack(url, cookie, '000000');
+    expect(wrong.status).toBe(403);
+    const right = await goBack(url, cookie, pinOf('u-owner'));
+    expect(right.status).toBe(200);
+    expect(await right.json()).toMatchObject({ ok: true, version: '1.0.2005' });
+    const left = JSON.parse(await readFile(join(dir, UPDATE_REQUEST_FILE), 'utf8')) as Record<string, unknown>;
+    expect(left).toMatchObject({ kind: 'sre-store-pc-go-back-request-v1', requestedBy: 'u-owner', version: '1.0.2005', from: '1.0.2012', licenceReduced: true });
+    expect(checkGoBackRequest(left, '1.0.2012', new Date(String(left['requestedAt'])))).toEqual({ request: left });
+    expect((await logged(dir)).map((r) => `${r['kind']} ${r['outcome']} ${r['licenceReduced'] ?? '-'}`)).toEqual([
+      'update_request refused:licence_reduced -', 'go_back_request refused:pin_not_confirmed true', 'go_back_request requested true',
+    ]);
+  });
+
+  it('the store manager is still refused as not the owner; an open till shift still refuses it', async () => {
+    const a = await box({ reduced: true, goBack: KEEPS });
+    const r = await goBack(a.url, await signIn(a.url, 'u-mgr'), pinOf('u-mgr'));
+    expect(r.status).toBe(403);
+    expect(await r.json()).toMatchObject({ refusedBecause: 'not_the_owner' });
+    const b = await box({ reduced: true, goBack: KEEPS, openShift: true });
+    const s = await goBack(b.url, await signIn(b.url, 'u-owner'), pinOf('u-owner'));
+    expect(s.status).toBe(409);
+    expect(await s.json()).toMatchObject({ refusedBecause: 'shift_open' });
+    expect(existsSync(join(a.dir, UPDATE_REQUEST_FILE)) || existsSync(join(b.dir, UPDATE_REQUEST_FILE))).toBe(false);
+  });
+
+  it('an earlier version that would not keep the licence: named, not offered, and refused', async () => {
+    const { url, dir } = await box({ reduced: true, goBack: { ...AVAILABLE, licence: 'not-kept' } });
+    const cookie = await signIn(url, 'u-owner');
+    const html = await (await fetch(`${url}${UPDATE_PATHS.page}`, { headers: { cookie } })).text();
+    expect(html).toContain('id="go-back-licence-not-kept"');
+    expect(html).not.toContain('id="go-back-button"');
+    const r = await goBack(url, cookie, pinOf('u-owner'));
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ refusedBecause: 'licence_not_kept' });
     expect(existsSync(join(dir, UPDATE_REQUEST_FILE))).toBe(false);
   });
 });

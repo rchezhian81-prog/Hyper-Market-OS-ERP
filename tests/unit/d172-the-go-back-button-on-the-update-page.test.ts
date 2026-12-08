@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  GO_BACK_REQUEST_KIND, OWNER_ROLE, REFUSAL_WORDS, UPDATE_AUTHORITY, readGoBack, readUpdateProgress, requestGoBack, updatePage,
+  GO_BACK_REQUEST_KIND, OWNER_ROLE, REFUSAL_WORDS, UPDATE_AUTHORITY, readGoBack, readUpdateProgress, requestGoBack, requestUpdate, updatePage,
   type GoBackView, type UpdateCheckView, type UpdateDeps, type UpdateRefusal,
 } from '../../edge/store-edge/src/update-page';
 import { GO_BACK_KIND, GO_BACK_REQUEST_KIND as UPDATER_GO_BACK_REQUEST_KIND, PROGRESS_KIND } from '../../scripts/lib/store-pc-updater.mjs';
@@ -76,7 +76,8 @@ describe('who may go back: only the owner, with his own PIN again', () => {
 describe('the same conditions as an update, and never risk data', () => {
   it.each<[string, Partial<UpdateDeps> & { open?: number }, UpdateRefusal]>([
     ['a till shift is open (OB-718)', { open: 1 }, 'shift_open'],
-    ['the licence in reduced mode (as for an update)', { licenceAllowsUpdates: () => false }, 'licence_reduced'],
+    // OB-959 (8 Dec 2026, changes OB-951 A): reduced mode no longer refuses going back by itself — see the OB-959 block.
+    ['reduced mode, and the earlier version would not keep it (OB-959)', { licenceAllowsUpdates: () => false, goBack: () => ({ ...AVAILABLE, licence: 'not-kept' as const }) }, 'licence_not_kept'],
     ['a request already waits, or an update runs', { busy: () => true }, 'busy'],
     ['this PC has not looked for an earlier version', { goBack: () => undefined }, 'go_back_not_known'],
     ['what was looked at was for another version than the one running', { running: () => '1.0.2020' }, 'go_back_not_known'],
@@ -168,7 +169,82 @@ describe('the page: the button, its confirm sheet naming both versions, or why t
   });
 });
 
+describe('OB-959 · D-183: in licence reduced mode the owner may go back (owner, 8 Dec 2026: "My answer is B") — every other rule stays', () => {
+  const KEPT_LICENCE: GoBackView = { ...AVAILABLE, licence: 'kept' };
+  const reducedDeps = (over: Partial<UpdateDeps> & { pinOk?: boolean; open?: number } = {}) => deps({ licenceAllowsUpdates: () => false, goBack: () => KEPT_LICENCE, ...over });
+
+  it('the owner, his own PIN, nothing open: REQUESTED — the record and the request say it was in reduced mode', async () => {
+    const { d, records, left } = reducedDeps();
+    const a = await requestGoBack(d, { userId: 'u-owner' }, '123456', '1.0.2005');
+    expect(a).toMatchObject({ ok: true, version: '1.0.2005' });
+    expect(records).toEqual([{ kind: 'go_back_request', at: '2026-12-03T04:00:00.000Z', userId: 'u-owner', outcome: 'requested', version: '1.0.2005', from: '1.0.2012', licenceReduced: true }]);
+    expect(left).toEqual([{ kind: GO_BACK_REQUEST_KIND, requestedAt: '2026-12-03T04:00:00.000Z', requestedBy: 'u-owner', version: '1.0.2005', from: '1.0.2012', licenceReduced: true }]);
+  });
+
+  it.each<[string, { who: { userId: string } | null } & Partial<UpdateDeps> & { pinOk?: boolean; open?: number }, UpdateRefusal]>([
+    ['the store manager', { who: { userId: 'u-mgr' } }, 'not_the_owner'],
+    ['a wrong PIN', { who: { userId: 'u-owner' }, pinOk: false }, 'pin_not_confirmed'],
+    ['a till shift open', { who: { userId: 'u-owner' }, open: 1 }, 'shift_open'],
+    ['nothing earlier kept', { who: { userId: 'u-owner' }, goBack: () => ({ ...KEPT_LICENCE, state: 'none', previous: null }) }, 'no_previous'],
+    ['the data has moved on', { who: { userId: 'u-owner' }, goBack: () => ({ ...KEPT_LICENCE, state: 'not-safe' }) }, 'data_moved_on'],
+    ['a request already waits', { who: { userId: 'u-owner' }, busy: () => true }, 'busy'],
+    ['the earlier version would not keep the licence (another key, none, or no licence check)', { who: { userId: 'u-owner' }, goBack: () => ({ ...AVAILABLE, licence: 'not-kept' }) }, 'licence_not_kept'],
+    ['the store-computer tool has not said whether it would (an older go-back.json)', { who: { userId: 'u-owner' }, goBack: () => AVAILABLE }, 'licence_not_kept'],
+  ])('still refused in reduced mode: %s — written down as in reduced mode, nothing left', async (_n, { who, ...over }, why) => {
+    const { d, records, left } = reducedDeps(over);
+    const a = await requestGoBack(d, who, '123456', '1.0.2005');
+    expect(a).toMatchObject({ ok: false, refusedBecause: why, en: REFUSAL_WORDS[why].en });
+    expect(records).toEqual([expect.objectContaining({ outcome: `refused:${why}`, licenceReduced: true })]);
+    expect(left).toHaveLength(0);
+  });
+
+  it('outside reduced mode the licence is not asked about, and nothing new is written', async () => {
+    const { d, records, left } = deps({ licenceAllowsUpdates: () => true, goBack: () => ({ ...AVAILABLE, licence: 'not-kept' }) });
+    expect(await requestGoBack(d, { userId: 'u-owner' }, '123456', '1.0.2005')).toMatchObject({ ok: true });
+    expect(records[0]).not.toHaveProperty('licenceReduced');
+    expect(left[0]).not.toHaveProperty('licenceReduced');
+  });
+
+  it('an UPDATE in reduced mode is still refused with its own words', async () => {
+    const { d, records, left } = reducedDeps({ check: () => ({ ...UP_TO_DATE, state: 'available', latest: '1.0.2020', commit: 'a'.repeat(40), sha256: 'b'.repeat(64) }) });
+    expect(await requestUpdate(d, { userId: 'u-owner' }, '123456')).toMatchObject({ ok: false, refusedBecause: 'licence_reduced', en: REFUSAL_WORDS.licence_reduced.en });
+    expect(records[0]).toMatchObject({ kind: 'update_request', outcome: 'refused:licence_reduced' });
+    expect(left).toHaveLength(0);
+  });
+
+  const view = { check: { ...UP_TO_DATE, state: 'available' as const, latest: '1.0.2020' }, isOwner: true, displayName: 'The Owner', openShifts: [], updaterPending: false, goBack: KEPT_LICENCE, running: '1.0.2012', licenceReduced: true };
+
+  it('the page: "Go back to 1.0.2005" offered with the same words; Update replaced by the reduced-mode words (English and Tamil)', () => {
+    const html = updatePage(view);
+    expect(html).toMatch(/<button type="button" class="second" id="go-back-button"><span lang="en">Go back to 1\.0\.2005<\/span>/);
+    expect(html).toContain('Go back from version 1.0.2012 to version 1.0.2005?');
+    expect(html).not.toContain('id="update-button"');
+    expect(html).toContain('id="update-licence-reduced"');
+    expect(html).toContain(REFUSAL_WORDS.licence_reduced.en);
+    const ta = html; // both languages are in the page; the toggle shows one at a time
+    expect(ta).toContain(REFUSAL_WORDS.licence_reduced.ta);
+    expect(ta).toContain('1.0.2005-க்குத் திரும்பவும்');
+  });
+
+  it('the page: in reduced mode, an earlier version that would not keep the licence is named but not offered', () => {
+    const html = updatePage({ ...view, goBack: { ...AVAILABLE, licence: 'not-kept' } });
+    expect(html).not.toContain('id="go-back-button"');
+    expect(html).toContain('id="go-back-licence-not-kept"');
+    expect(html).toContain('Version 1.0.2005 is kept on this PC, but the licence is in reduced mode and that version would not keep it');
+  });
+
+  it('every new word has Tamil', () => {
+    expect(REFUSAL_WORDS.licence_not_kept.ta).toMatch(/[஀-௿]/);
+  });
+});
+
 describe('status\\go-back.json, read', () => {
+  it('OB-959: what it says about the licence is carried; an unknown word is dropped, never made up', () => {
+    expect(readGoBack(JSON.stringify({ kind: GO_BACK_KIND, ...AVAILABLE, licence: 'kept', problems: [] }))).toEqual({ ...AVAILABLE, licence: 'kept' });
+    expect(readGoBack(JSON.stringify({ kind: GO_BACK_KIND, ...AVAILABLE, licence: 'not-kept', problems: [] }))).toEqual({ ...AVAILABLE, licence: 'not-kept' });
+    expect(readGoBack(JSON.stringify({ kind: GO_BACK_KIND, ...AVAILABLE, licence: 'maybe', problems: [] }))).toEqual(AVAILABLE);
+  });
+
   it('a good one; anything unreadable is "not known" — never a made-up offer', () => {
     expect(readGoBack(JSON.stringify({ kind: GO_BACK_KIND, ...AVAILABLE, problems: [] }))).toEqual(AVAILABLE);
     expect(readGoBack(undefined)).toBeUndefined();
