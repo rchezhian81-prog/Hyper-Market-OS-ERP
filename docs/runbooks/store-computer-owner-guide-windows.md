@@ -765,8 +765,8 @@ When the GO is written:
      first, each saying exactly what is wrong and what to do: a file it cannot tell (named, with its columns), a report
      missing, the same file twice, two Stock Reports, the Stock Report not adding up to its own total row (to the paisa,
      and the Qty). Amber **!** lines are for you to read but do not block: items still waiting for a fix, a department of
-     the export sheet not found in the files, Stock Report lines set aside (counted by kind, with the download). The
-     opening stock's "as at" day is shown beside today's. The page tells which file is which by its columns (OB-706). The
+     the export sheet not found in the files, Stock Report lines set aside (counted by kind, with the download), Stock
+     Report lines that load with their cost not known (Amount 0 in Bpal, OB-958). The opening stock's "as at" day is shown beside today's. The page tells which file is which by its columns (OB-706). The
      GST rates are taken from the day you read them. **The first time only**, a red line asks the day Bpal's backup was
      restored on another PC and checked (MG-02): type it and the page reads again by itself; after that it remembers it
      (a **Change** link is there for a newer check). The files are kept on this PC (`<data folder>\imports`) and never
@@ -818,13 +818,20 @@ When the GO is written:
        still has a gap, its stock **waits**. The same item at two prices (two MRPs) is two lines — both load, each with
        its MRP; stock at an MRP different from the item's price is marked for the buyer to check on the receipt.
      - **Set aside, with the reason** (never dropped): an item not in the EANCODE/HSN/purchase reports, an item left
-       out of the load, tobacco/medicines/gold, a zero or negative Qty, a number that cannot be read, an Amount with no
-       Qty. They are on the list (**Show: Set aside**) and in **Download what was set aside**.
+       out of the load, tobacco/medicines/gold, a zero or negative Qty, a **negative** Amount, a number that cannot be read,
+       an Amount with no Qty. They are on the list (**Show: Set aside**) and in **Download what was set aside**.
+     - **A line with Qty but Amount 0 (OB-958, your decision of 8 Dec 2026, "My answer is B").** Bpal holds no cost for
+       it, so its **quantity loads** and its **cost stays "not known"** — never zero, never a guess. The check panel has
+       an amber line **"N item line(s) load with cost not known — type their cost"**; the opening stock part has a
+       **Cost not known** tile and **Show: Cost not known** lists each item with **Cost: not known**; **Download the items
+       with cost not known (Excel)** gives the list. Such stock is in no stock value until its cost is typed: the stock
+       value says "₹… — N items have no cost yet". (The way to type the cost is waiting for your decision — see
+       docs/STATUS.md.)
      - **Money:** the value ("Amount") is kept **to the paisa**. When one piece's cost does not divide into whole paise
        (23 for ₹2,021.71 is ₹87.90 and a bit), the page shows ₹87.90 "rounded" and says so; the stock is still booked at
        exactly ₹2,021.71.
      - The store manager sees **Opening stock in this load: … line(s) · … pieces · … kg · value ₹… · as at …** on the
-       load before he presses **Accept**. Loading writes ONE opening goods receipt for the store; pressing Load again
+       load before he presses **Accept** (and, when there are any, "N item line(s) load with cost not known"). Loading writes ONE opening goods receipt for the store; pressing Load again
        changes nothing.
      - **Download the opening stock lines (Excel)** gives every line with its place and reason.
 

@@ -19,6 +19,13 @@
 //   openingStockFile    the lines going into a load → the slice's opening-stock.csv (sealed, staged, accepted, loaded)
 //   openingStockSummary the counts, quantity per unit and value — and the report's own total row against them.
 //
+// OB-958 (owner, 8 Dec 2026, in writing: "My answer is B: load the quantity with its cost 'not known' until a person types
+// it. Never load it at zero cost.") — changes OB-944 A. A line with Qty above zero and an Amount of exactly 0 (Bpal holds no
+// cost for it) is READ as a line whose cost is NOT KNOWN (`costNotKnown`): its quantity loads, its cost is never 0, never
+// guessed, never the MRP or the selling price. It goes in through the opening receipt as a cost-not-known line (OB-509's
+// mechanism: the stock is UNVALUED, left out of every value and average, and said). A NEGATIVE Amount is not "no cost": it
+// stays set aside (decided under OB-801).
+//
 // Each line becomes ONE opening stock line of the opening goods receipt (load.ts — append-only, hard rule #2), at the store's
 // own location, in the item's unit (kg items in kg). Two lines of one item stay two lines, each carrying its MRP on the
 // receipt line (the receipt's printed-MRP mechanism: an MRP that differs from the item's master MRP is flagged for the
@@ -89,8 +96,10 @@ export interface StockReportLine {
   readonly sellMinor?: number;
   /** The quantity × 1000 (whole thousandths), above zero. */
   readonly qtyMilli: number;
-  /** The value at cost the report gives (its "Amount"), in paise, above zero. */
+  /** The value at cost the report gives (its "Amount"), in paise, above zero — or 0 when `costNotKnown` (OB-958). */
   readonly amountMinor: number;
+  /** OB-958 B: Bpal's Amount is 0 — the cost is NOT KNOWN (never zero); the quantity loads unvalued until a person types it. */
+  readonly costNotKnown?: true;
 }
 
 export interface StockReportRefusal {
@@ -196,13 +205,16 @@ export function readStockReport(grid: readonly (readonly string[])[]): StockRepo
     if (qty === undefined) { refuse('qty_unreadable', `the Qty "${qtyText}" could not be read as a number (at most three decimals)`); continue; }
     if (qty <= 0) { refuse('qty_not_above_zero', `the Qty is ${milliText(qty)} — only stock above zero opens; a zero or negative figure is for the old ERP to correct (MG-04)`); continue; }
     if (amount === undefined) { refuse('amount_unreadable', `the Amount "${amountText}" could not be read as rupees and paise — the value is never guessed`); continue; }
-    if (amount <= 0) { refuse('amount_not_above_zero', `the Amount is ${rupeesText(amount)} — the old ERP gives no cost for this stock, and a cost is never loaded as zero`); continue; }
+    // OB-958 B: an Amount of exactly 0 is "no cost in Bpal" — the line loads with its cost NOT KNOWN (never as zero). A negative
+    // Amount is not "no cost" (decided under OB-801): it stays set aside for the old ERP to correct.
+    if (amount < 0) { refuse('amount_not_above_zero', `the Amount is ${rupeesText(amount)} — a negative value at cost is for the old ERP to correct; it is never loaded`); continue; }
+    const noCost = amount === 0;
     const mrpText = cellAt(r, 'mrp'); const sellText = cellAt(r, 'sell');
     const mrp = mrpText === '' ? undefined : amountToPaise(mrpText);
     if (mrpText !== '' && (mrp === undefined || mrp <= 0)) { refuse('mrp_unreadable', `the MRP "${mrpText}" could not be read as rupees and paise above zero`); continue; }
     const sell = sellText === '' ? undefined : amountToPaise(sellText);
     if (sellText !== '' && (sell === undefined || sell < 0)) { refuse('selling_unreadable', `the Selling "${sellText}" could not be read as rupees and paise`); continue; }
-    lines.push({ line, itemId, name, ...(mrp === undefined ? {} : { mrpMinor: mrp }), ...(sell === undefined ? {} : { sellMinor: sell }), qtyMilli: qty, amountMinor: amount });
+    lines.push({ line, itemId, name, ...(mrp === undefined ? {} : { mrpMinor: mrp }), ...(sell === undefined ? {} : { sellMinor: sell }), qtyMilli: qty, amountMinor: amount, ...(noCost ? { costNotKnown: true as const } : {}) });
   }
   return { asAt: asAt!, ...(fromDate === undefined ? {} : { fromDate }), lines, refused, ...(total === undefined ? {} : { total }), problems: [] };
 }
@@ -265,6 +277,8 @@ export interface OpeningStockLine {
   readonly cost?: { readonly minor: number; readonly per?: number };
   readonly eachMinor?: number;
   readonly roundingWords?: string;
+  /** OB-958 B: the cost is NOT KNOWN (Bpal's Amount is 0) — no `cost`, no `eachMinor`; it loads unvalued, never at zero. */
+  readonly costNotKnown?: true;
 }
 
 /**
@@ -279,7 +293,7 @@ export function matchOpeningStock(report: Pick<StockReport, 'lines' | 'refused'>
   const out: OpeningStockLine[] = [];
   for (const r of report.refused) out.push({ line: r.line, itemId: r.itemId, name: r.name, status: 'set_aside', code: r.code, reason: r.reason, ...(r.amountMinor === undefined ? {} : { amountMinor: r.amountMinor }) });
   for (const l of report.lines) {
-    const base = { line: l.line, itemId: l.itemId, name: l.name, qtyMilli: l.qtyMilli, amountMinor: l.amountMinor, ...(l.mrpMinor === undefined ? {} : { mrpMinor: l.mrpMinor }), ...(l.sellMinor === undefined ? {} : { sellMinor: l.sellMinor }) };
+    const base = { line: l.line, itemId: l.itemId, name: l.name, qtyMilli: l.qtyMilli, amountMinor: l.amountMinor, ...(l.mrpMinor === undefined ? {} : { mrpMinor: l.mrpMinor }), ...(l.sellMinor === undefined ? {} : { sellMinor: l.sellMinor }), ...(l.costNotKnown === true ? { costNotKnown: true as const } : {}) };
     const aside = (code: StockAsideCode, reason: string): void => { out.push({ ...base, status: 'set_aside', code, reason }); };
     const it = byId.get(l.itemId);
     if (it === undefined) { aside('not_in_the_reports', `item ${l.itemId} is not in the barcode (EANCODE), HSN or purchase report, so it is not in this load — its stock is not loaded`); continue; }
@@ -294,9 +308,11 @@ export function matchOpeningStock(report: Pick<StockReport, 'lines' | 'refused'>
     }
     if (part) { aside('part_quantity_in_pieces', `the Qty ${milliText(l.qtyMilli)} is a part, but item ${l.itemId} is sold in pieces — if it is sold loose by weight, mark it "Sold loose" (by weight); otherwise correct the count in the old ERP`); continue; }
     const quantityMinor = uom === 'kg' ? l.qtyMilli : l.qtyMilli / 1000;
-    const cost = exactCost(l.amountMinor, quantityMinor, uom);
-    const each = costEach(l.amountMinor, quantityMinor, uom);
-    const priced = { ...base, uom, quantityMinor, cost, eachMinor: each.eachMinor, ...(each.words === undefined ? {} : { roundingWords: each.words }) };
+    // OB-958 B: a cost not known carries NO cost at all — never exactCost(0, …), never a guess.
+    const each = l.costNotKnown === true ? undefined : costEach(l.amountMinor, quantityMinor, uom);
+    const priced = l.costNotKnown === true || each === undefined
+      ? { ...base, uom, quantityMinor }
+      : { ...base, uom, quantityMinor, cost: exactCost(l.amountMinor, quantityMinor, uom), eachMinor: each.eachMinor, ...(each.words === undefined ? {} : { roundingWords: each.words }) };
     if (it.loaded) { out.push({ ...priced, status: 'loaded', reason: '' }); continue; }
     if (it.gaps.length > 0) { out.push({ ...priced, status: 'waiting', code: 'item_waiting', reason: `waits for item ${l.itemId}: ${it.gaps.length} gap(s) to fix on this page — its stock loads with it` }); continue; }
     out.push({ ...priced, status: 'ready', reason: '' });
@@ -309,10 +325,13 @@ export function matchOpeningStock(report: Pick<StockReport, 'lines' | 'refused'>
 const csvCell = (v: string): string => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 const paise = (p: number): string => (p / 100).toFixed(2);
 
-/** The opening stock lines going into a load → the slice's opening-stock.csv (one row per report line). */
+/**
+ * The opening stock lines going into a load → the slice's opening-stock.csv (one row per report line). OB-958: a line whose
+ * cost is not known has its value BLANK and `cost_not_known` "yes" — never a value of 0.
+ */
 export function openingStockFile(lines: readonly OpeningStockLine[], asAt: string): string {
-  const header = ['item_code', 'quantity', 'uom', 'value', 'mrp', 'selling_price', 'report_line', 'as_at'];
-  const rows = lines.map((l) => [l.itemId, milliText(l.qtyMilli!), l.uom!, paise(l.amountMinor!), l.mrpMinor === undefined ? '' : paise(l.mrpMinor), l.sellMinor === undefined ? '' : paise(l.sellMinor), String(l.line), asAt]);
+  const header = ['item_code', 'quantity', 'uom', 'value', 'mrp', 'selling_price', 'report_line', 'as_at', 'cost_not_known'];
+  const rows = lines.map((l) => [l.itemId, milliText(l.qtyMilli!), l.uom!, l.costNotKnown === true ? '' : paise(l.amountMinor!), l.mrpMinor === undefined ? '' : paise(l.mrpMinor), l.sellMinor === undefined ? '' : paise(l.sellMinor), String(l.line), asAt, l.costNotKnown === true ? 'yes' : '']);
   return [header.join(','), ...rows.map((r) => r.map(csvCell).join(','))].join('\r\n') + '\r\n';
 }
 
@@ -324,7 +343,10 @@ export interface StockFigures {
   readonly pcs: number;
   readonly kgGrams: number;
   readonly otherMilli: number;
+  /** The value of the lines whose cost is known — a line with its cost not known adds nothing (it is not zero, it is unknown). */
   readonly valueMinor: number;
+  /** OB-958 B: how many of these lines have their cost NOT KNOWN (not in `valueMinor`). */
+  readonly costNotKnown: number;
 }
 
 export interface OpeningStockSummary {
@@ -355,12 +377,12 @@ export interface OpeningStockSummary {
 }
 
 export function figuresOf(lines: readonly OpeningStockLine[]): StockFigures {
-  let pcs = 0; let kgGrams = 0; let otherMilli = 0; let valueMinor = 0;
+  let pcs = 0; let kgGrams = 0; let otherMilli = 0; let valueMinor = 0; let costNotKnown = 0;
   for (const l of lines) {
     if (l.uom === 'pcs') pcs += l.quantityMinor!; else if (l.uom === 'kg') kgGrams += l.quantityMinor!; else otherMilli += l.qtyMilli ?? 0;
-    valueMinor += l.amountMinor ?? 0;
+    if (l.costNotKnown === true) costNotKnown += 1; else valueMinor += l.amountMinor ?? 0;
   }
-  return { lines: lines.length, pcs, kgGrams, otherMilli, valueMinor };
+  return { lines: lines.length, pcs, kgGrams, otherMilli, valueMinor, costNotKnown };
 }
 
 export function openingStockSummary(lines: readonly OpeningStockLine[], report: Pick<StockReport, 'asAt' | 'total'> & Partial<Pick<StockReport, 'lines' | 'refused'>>): OpeningStockSummary {

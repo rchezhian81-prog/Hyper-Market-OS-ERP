@@ -364,7 +364,11 @@ export interface CostNotKnownLine {
   readonly productId: string;
   readonly quantityMinor: number;
   readonly uom: string;
-  readonly because: 'no_issued_order' | 'not_on_order';
+  /**
+   * `no_cost_in_old_system` — OB-958 B (owner, 8 Dec 2026): an OPENING-stock line whose cost the old ERP does not hold
+   * (Bpal's Amount 0). Its quantity is loaded unvalued until a person types its cost; no supplier bill is matched to it.
+   */
+  readonly because: 'no_issued_order' | 'not_on_order' | 'no_cost_in_old_system';
   /** What the receiver typed, when they typed a cost — kept beside the line, NOT booked. */
   readonly typedUnitCost?: OrderLineCost;
   readonly detail: string;
@@ -455,6 +459,23 @@ export const costingFields = (c: ReceiptCosting): Pick<GrnRecord, 'costDiscrepan
   ...(c.costDiscrepancies.length === 0 ? {} : { costDiscrepancies: c.costDiscrepancies }),
   ...(c.costNotKnown.length === 0 ? {} : { costNotKnown: c.costNotKnown }),
 });
+
+/**
+ * OB-958 B — an opening-stock load's lines as booked: each at the old ERP's cost (the extract), except a line the old ERP
+ * held NO cost for, booked with its cost NOT KNOWN (placeholder 0, `costNotKnown`, listed) — never a cost of zero.
+ */
+export function openingCosting(lines: readonly CapturedLine[], noCost: ReadonlySet<string>): ReceiptCosting {
+  const costNotKnown: CostNotKnownLine[] = [];
+  const out = lines.map((l): CapturedLine => {
+    if (!noCost.has(l.lineId)) return l;
+    costNotKnown.push({
+      lineId: l.lineId, productId: l.productId, quantityMinor: l.countedMinor, uom: l.uom, because: 'no_cost_in_old_system',
+      detail: `${l.productId} is opening stock the old ERP holds no cost for (its Stock Report Amount is 0) — loaded with its cost NOT KNOWN, never at zero: unvalued until a person types its cost (OB-958)`,
+    });
+    return { ...l, unitCost: { minor: 0, currency: l.unitCost.currency }, costNotKnown: true };
+  });
+  return { lines: out, costDiscrepancies: [], costNotKnown };
+}
 
 /** An opening-stock load's receipt id (`opening-<loadId>[-<location>]`, packages/migration `openingGrnId`). */
 export const isOpeningReceipt = (grnId: string): boolean => grnId.startsWith('opening-');
@@ -1783,7 +1804,8 @@ export async function matchBillToReceipt(deps: GoodsReceiptDeps, input: {
     return { ok: false, refusedBecause: 'bill_for_another_order', detail: `Bill ${bill.invoiceId} is for ${bill.poId === null ? 'no purchase order' : `order ${bill.poId}`}, but receipt ${rec.grnId} was received ${rec.poId === null ? 'with no purchase order' : `against order ${rec.poId}`}.` };
   }
   const billed = rec.billCosts ?? [];
-  const waiting = (rec.costNotKnown ?? []).filter((l) => !billed.some((b) => b.lineId === l.lineId));
+  // OB-958: an opening-stock line with no cost in the old ERP waits for a person to type its cost, never for a supplier bill.
+  const waiting = waitingForABill(rec).filter((l) => !billed.some((b) => b.lineId === l.lineId));
   // OB-530: a line whose cost WAS known (the order's) and that no bill is matched to yet — matched here so the price-difference
   // report compares with the bill matched to this exact receipt. Nothing is revalued for it.
   const notKnownIds = new Set((rec.costNotKnown ?? []).map((l) => l.lineId));
@@ -1833,6 +1855,9 @@ export async function matchBillToReceipt(deps: GoodsReceiptDeps, input: {
   return { ok: true, record, matched, alreadyMatched: false };
 }
 
+/** OB-958: the cost-not-known lines a supplier bill can make known — never an opening line whose old ERP held no cost. */
+const waitingForABill = (g: GrnRecord): readonly CostNotKnownLine[] => (g.costNotKnown ?? []).filter((l) => l.because !== 'no_cost_in_old_system');
+
 /** OB-509: lines whose cost is still not known (no bill matched to them yet). */
 export const stillCostNotKnown = (g: GrnRecord): readonly CostNotKnownLine[] =>
   (g.costNotKnown ?? []).filter((l) => !(g.billCosts ?? []).some((b) => b.lineId === l.lineId));
@@ -1871,7 +1896,7 @@ export interface ReceiptWaitingForBill {
  */
 export function receiptsWaitingForBill(receipts: readonly GrnRecord[], bills: readonly SupplierBillForReceipt[], viewer: string): readonly ReceiptWaitingForBill[] {
   return receipts
-    .map((g) => ({ g, waiting: stillCostNotKnown(g) }))
+    .map((g) => ({ g, waiting: stillCostNotKnown(g).filter((l) => l.because !== 'no_cost_in_old_system') /* OB-958 */ }))
     .filter(({ waiting }) => waiting.length > 0)
     .sort((a, b) => a.g.receivedAt.localeCompare(b.g.receivedAt) || a.g.grnId.localeCompare(b.g.grnId))
     .map(({ g, waiting }) => {
@@ -1986,7 +2011,14 @@ export function goodsReceiptRoutes(deps: GoodsReceiptDeps): readonly Route[] {
         // OB-31 · SF-11: every line in the product's own unit (spelling normalised, packs converted) — or refused by name.
         const inUnits: CapturedLine[] = [];
         const known = await withProductFacts(deps, ctx.tenantId, (lines as CapturedLine[]).map((l) => l.productId));
-        for (const l of lines as CapturedLine[]) inUnits.push(await lineInProductUnit(known, ctx.tenantId, l, flags));
+        // OB-958: "cost not known" is never the sender's to claim on a delivery — head office decides it (OB-509). Only an
+        // opening-stock load's line (below) may say the old ERP held no cost for it.
+        const saysNoCost = new Set((lines as CapturedLine[]).filter((l) => (l as { costNotKnown?: unknown }).costNotKnown === true).map((l) => l.lineId));
+        for (const l of lines as CapturedLine[]) {
+          const line: CapturedLine = { ...l };
+          delete (line as { costNotKnown?: boolean }).costNotKnown;
+          inUnits.push(await lineInProductUnit(known, ctx.tenantId, line, flags));
+        }
         const order = await orderForReceipt(deps, ctx.tenantId, isStr(b['poId']) ? b['poId'] : null, flags, b['warehouseId'] as string);
         // An OPENING-stock load (the migration's `opening-<load>` receipts, no order): the stock already on the shelves at
         // cutover, valued at the legacy system's cost the load reconciles to (MG-08) — not a delivery, so OB-509 does not apply.
@@ -1997,9 +2029,12 @@ export function goodsReceiptRoutes(deps: GoodsReceiptDeps): readonly Route[] {
         const openingLoad = isOpeningReceipt(grnId) && order.poId === null && !afterGo;
         // Round 6 (M07-FR-01/02): booked at the cost the ISSUED order agreed — a typed cost that differs is kept, valued, flagged.
         // OB-509: a line with no issued order, or not on the order, is booked with its cost NOT KNOWN — never the typed figure.
+        // OB-958 B (owner, 8 Dec 2026): an opening line whose old ERP held no cost is booked with its cost NOT KNOWN — unvalued
+        // (OB-509's own mechanism), never at the 0 placeholder — until a person types its cost.
         const costed: ReceiptCosting = openingLoad
-          ? { lines: alignToOrder(inUnits, order.ordered, flags), costDiscrepancies: [], costNotKnown: [] }
+          ? openingCosting(alignToOrder(inUnits, order.ordered, flags), saysNoCost)
           : await costFromOrder(deps, ctx.tenantId, order, alignToOrder(inUnits, order.ordered, flags), flags);
+        if (costed.costNotKnown.length > 0 && !flags.includes('cost_unknown')) flags.push('cost_unknown');
         if (openingLoad) flags.push('opening_stock_cost_from_extract');
         const aligned = costed.lines;
         // The product master's rules and the tenant's policy — never the body (F03). Unknown is SAID, then the safe fallback.

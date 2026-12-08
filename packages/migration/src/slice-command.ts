@@ -112,9 +112,11 @@ export function openingStockWords(staged: Pick<StagedSlice, 'bundle' | 'openingS
   const rows = staged.bundle.openingStock;
   const pcs = rows.filter((r) => minorPerUnitOf(r.uom) === 1).reduce((n, r) => n + r.quantityMinor, 0);
   const grams = rows.filter((r) => minorPerUnitOf(r.uom) === 1000).reduce((n, r) => n + r.quantityMinor, 0);
-  const value = rows.reduce((n, r) => n + valueAtCost(r.quantityMinor, r.uom, { minor: r.unitCostMinor, ...(r.unitCostPer === undefined ? {} : { per: r.unitCostPer }) }), 0);
+  // OB-958 B: a line whose cost is not known adds no value (it is unknown, not zero) — and is said.
+  const value = rows.filter((r) => r.costNotKnown !== true).reduce((n, r) => n + valueAtCost(r.quantityMinor, r.uom, { minor: r.unitCostMinor, ...(r.unitCostPer === undefined ? {} : { per: r.unitCostPer }) }), 0);
+  const noCost = rows.filter((r) => r.costNotKnown === true).length;
   const qty = [pcs > 0 ? `${pcs} piece(s)` : '', grams > 0 ? `${milliText(grams)} kg` : ''].filter((x) => x !== '').join(' and ');
-  return `${rows.length} line(s), ${qty}, value ${rupeesText(value)} at cost, as at ${staged.openingStockAsAt ?? '?'}`;
+  return `${rows.length} line(s), ${qty}, value ${rupeesText(value)} at cost${noCost > 0 ? ` — ${noCost} line(s) have no cost yet (cost not known, not in that value)` : ''}, as at ${staged.openingStockAsAt ?? '?'}`;
 }
 
 export async function runSliceCommand(input: SliceCommandInput): Promise<SliceCommandOutcome> {

@@ -122,7 +122,7 @@ export interface GrnRecordView {
   /** Batch 2: the held lines a second person disposed of as a RETURN to the supplier, and whether each has gone back. */
   readonly returnLines?: readonly GrnReturnLineView[];
   /** OB-509: the lines booked with their cost NOT KNOWN that still wait for the supplier's bill. */
-  readonly costNotKnown?: readonly { readonly lineId: string; readonly productId: string; readonly because: 'no_issued_order' | 'not_on_order' }[];
+  readonly costNotKnown?: readonly { readonly lineId: string; readonly productId: string; readonly because: 'no_issued_order' | 'not_on_order' | 'no_cost_in_old_system' }[];
   /** OB-509: some difference has no value yet, so the total is incomplete. */
   readonly discrepancyValueIncomplete?: boolean;
   /** OB-534: the supplier bills matched to THIS receipt's lines (head office's `billCosts`), as head office holds them. */
@@ -276,7 +276,7 @@ export type CopyKey =
   | 'dispatchEwbRequired' | 'dispatchRefused' | 'dispatchLostLink' | 'dispatchNoLink' | 'dispatchNotPermitted' | 'dispatchLineUnknown'
   | 'dispatchNotNeeded' | 'dispatchReasonMissing' | 'returnNeedsDispatch' | 'returnWaitsForDispatch'
   | 'dkCostDifference' | 'dkAsnDifference' | 'ownerLabel' | 'ownerBuyer' | 'ownerStoreManager' | 'ownerNoPo' | 'ownerOrderNotHeld' | 'ownerNoStoreManager' | 'ownerNotDecided'
-  | 'valueNotKnown' | 'valueIncomplete' | 'costNotKnownHeading' | 'costNotKnownNoOrder' | 'costNotKnownNotOnOrder'
+  | 'valueNotKnown' | 'valueIncomplete' | 'costNotKnownHeading' | 'costNotKnownNoOrder' | 'costNotKnownNotOnOrder' | 'costNotKnownOpening'
   | 'scrReady' | 'scrEmpty' | 'scrNoReceipts' | 'stateNotPermitted'
   | 'billMatchHeading' | 'billMatchLabel' | 'billMatchPlaceholder' | 'billMatchBtn' | 'billMatchNotYou' | 'billMatchedLine' | 'billMatchedKnown'
   | 'billMatchDone' | 'billMatchAlready' | 'billMatchSelf' | 'billMatchUnknownBill' | 'billMatchRefused' | 'billMatchLostLink' | 'billMatchNoLink'
@@ -311,6 +311,7 @@ export const GOODS_RECEIPT_COPY: BilingualCopy<CopyKey> = {
     valueIncomplete: 'Some differences have no value yet (cost not known)',
     costNotKnownHeading: 'Cost not known until the supplier bill is matched',
     costNotKnownNoOrder: 'no purchase order', costNotKnownNotOnOrder: 'not on the order',
+    costNotKnownOpening: 'Cost not known — opening stock with no cost in the old system, until a person types it',
     returnsHeading: 'Going back to the supplier', returnAwaiting: 'Waiting to go back to the supplier', returnGone: 'Gone back to the supplier',
     returnNeedsCount: 'Count it first — handheld scans may have put it on the shelf', returnChoiceLabel: 'Which held line went back',
     returnReasonLabel: 'How it went back', returnReasonPlaceholder: 'e.g. the supplier’s driver collected it, van KA-01', returnBtn: 'Record it as gone back',
@@ -397,6 +398,7 @@ export const GOODS_RECEIPT_COPY: BilingualCopy<CopyKey> = {
     valueIncomplete: 'சில வேறுபாடுகளுக்கு இன்னும் மதிப்பு இல்லை (விலை தெரியவில்லை)',
     costNotKnownHeading: 'சப்ளையர் பில் பொருத்தப்படும் வரை விலை தெரியாது',
     costNotKnownNoOrder: 'கொள்முதல் ஆர்டர் இல்லை', costNotKnownNotOnOrder: 'ஆர்டரில் இல்லை',
+    costNotKnownOpening: 'விலை தெரியாது — பழைய முறையில் அடக்க விலை இல்லாத தொடக்க இருப்பு, ஒருவர் பதியும் வரை',
     returnsHeading: 'சப்ளையருக்குத் திரும்புபவை', returnAwaiting: 'சப்ளையருக்குத் திரும்பக் காத்திருக்கிறது', returnGone: 'சப்ளையருக்குத் திரும்பியது',
     returnNeedsCount: 'முதலில் எண்ணுங்கள் — கைக்கருவி ஸ்கேன்கள் அதை அடுக்கில் வைத்திருக்கலாம்', returnChoiceLabel: 'எந்தத் தடுத்த வரி திரும்பியது',
     returnReasonLabel: 'எப்படித் திரும்பியது', returnReasonPlaceholder: 'எ.கா. சப்ளையரின் ஓட்டுநர் எடுத்துச் சென்றார், வண்டி KA-01', returnBtn: 'திரும்பியதாகப் பதிவு செய்',
@@ -974,7 +976,7 @@ export function createGoodsReceiptSession(config: GoodsReceiptConfig, ports: Goo
           sellableItems: (g.items ?? []).map((i) => ({ productId: i.productId, label: `${i.name ?? i.productId} — ${quantityInWords(i.sellableMinor, i.uom, lang)}` })),
           discrepancies,
           returnLines: (g.returnLines ?? []).map((l) => presentReturnLine(lang, g.grnId, l)),
-          costNotKnown: (g.costNotKnown ?? []).map((c) => ({ productId: c.productId, label: `${c.productId} — ${t('costNotKnownHeading')} (${t(c.because === 'no_issued_order' ? 'costNotKnownNoOrder' : 'costNotKnownNotOnOrder')})` })),
+          costNotKnown: (g.costNotKnown ?? []).map((c) => ({ productId: c.productId, label: c.because === 'no_cost_in_old_system' ? `${c.productId} — ${t('costNotKnownOpening')}` : `${c.productId} — ${t('costNotKnownHeading')} (${t(c.because === 'no_issued_order' ? 'costNotKnownNoOrder' : 'costNotKnownNotOnOrder')})` })),
           valueIncomplete: g.discrepancyValueIncomplete === true,
           // OB-534: the bills matched to this receipt, line by line, and whether this reader may match one now.
           billMatch: ((): PresentedReceipt['billMatch'] => {

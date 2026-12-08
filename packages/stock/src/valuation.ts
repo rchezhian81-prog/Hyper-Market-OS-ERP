@@ -225,3 +225,17 @@ export function weightedAverageValuation(
       unvaluedMinor: a.unvaluedMinor,
     }));
 }
+
+/**
+ * OB-958 (P-08 · same spirit as OB-877 A "Not known for this period"): a stock value whose rows include stock held with NO
+ * known cost — an opening line the old ERP held no cost for, a delivery waiting for its bill (OB-509) — says so in words:
+ * "₹X — N items have no cost yet (not in this value)". The figure never counts such stock as zero. Undefined when every
+ * row on hand is valued.
+ */
+export function notValuedWords(rows: readonly Pick<ProductValuation, 'productId' | 'value' | 'unvaluedMinor'>[]): { readonly items: number; readonly words: string } | undefined {
+  const items = new Set(rows.filter((r) => r.unvaluedMinor > 0).map((r) => r.productId)).size;
+  if (items === 0) return undefined;
+  const total = rows.reduce((s, r) => s + r.value.minor, 0);
+  const rupees = `${total < 0 ? '-' : ''}₹${(Math.abs(total) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return { items, words: `${rupees} — ${items} item${items === 1 ? ' has' : 's have'} no cost yet (not in this value)` };
+}
