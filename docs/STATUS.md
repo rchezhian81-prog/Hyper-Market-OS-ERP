@@ -19,6 +19,19 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## The demo box's health alarm says why, and reads what it must (D-185, 8 Dec 2026)
+**What was wrong.** Since about 2 Dec the hosted demo's alarm (Healthchecks.io "SRE demo VM3") sent "Failure" every 5 minutes.
+The owner's copy of one message (7 Dec): services running, readiness GREEN, disk 65%, audit chain intact — but "Dead letters:
+could not read the store box" and "Unsent sales: could not read the store box sales log". The demo itself was up (the 4 Dec
+release deployed and reconciled cleanly).
+**What changed (infra/pilot/health-probe/probe.mjs).** (1) The store box's sales log is read with room to 512 MB — Node's default
+1 MB limit failed for ever once the append-only log passed 1 MB. (2) Every dead-letter list is checked by pattern
+(`dead-letters*`): the old fixed list of four failed outright if one name was missing and missed four newer lists. (3) A failed
+read says why (too large / did not answer in time / exit code or signal and the first line of the error, redacted).
+**Tests.** tests/unit/pilot-health-probe.test.ts: 3 new tests failed first, 14 of 14 pass.
+**Owner check.** After the next release reaches the demo box, the Healthchecks page should turn "up". If it still fails, open one
+Failure line: the message now says why, and send it to me.
+
 ## A list's column headings no longer break letter by letter (D-181, OB-957, 4 Dec 2026)
 **What was wrong.** On a list with many columns (seen on **Weighing scales**), a short heading such as "Store" was
 squeezed so hard that its word broke one letter per line down the column, and its sort button was 43 px wide — less than
