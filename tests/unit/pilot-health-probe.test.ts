@@ -5,8 +5,9 @@
 // a secret can leave the box in the report body.
 
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 // @ts-expect-error — plain .mjs operational script, no type declarations
-import { countFrames, unsentVerdict, redact, summarise, UNSENT_ALERT_MINUTES } from '../../infra/pilot/health-probe/probe.mjs';
+import { countFrames, unsentVerdict, redact, summarise, UNSENT_ALERT_MINUTES, readProblem, LOG_READ_MAX_BYTES, DEAD_LETTER_COMMAND, deadLetterBytes } from '../../infra/pilot/health-probe/probe.mjs';
 
 const MIN = 60_000;
 const frame = (s: string): string => `${Buffer.byteLength(s)} ${s}\n`;
@@ -73,5 +74,30 @@ describe('health probe — the report', () => {
     const out = redact(leaky);
     expect(out).not.toMatch(/pw@|eyJhbGciOi|abcd-1234/);
     expect(summarise([{ name: 'X', ok: false, line: leaky }]).body).not.toMatch(/pw@|eyJhbGciOi|abcd-1234/);
+  });
+});
+
+// D-185 (8 Dec 2026): on the hosted demo the two store-box checks failed for days with only "could not read the store box".
+describe('health probe — reading the store box (D-185)', () => {
+  it('names WHY a read failed: the error, the exit code or the signal, and the first line it said — redacted', () => {
+    expect(readProblem({ status: null, error: { code: 'ENOBUFS' } , stderr: '' })).toMatch(/too large/);
+    expect(readProblem({ status: null, error: { code: 'ETIMEDOUT' } , stderr: '' })).toMatch(/did not answer in time/);
+    expect(readProblem({ status: 1, stderr: 'wc: dead-letters-x: No such file or directory\nmore' })).toBe('exit 1: wc: dead-letters-x: No such file or directory');
+    expect(readProblem({ status: null, signal: 'SIGKILL', stderr: '' })).toBe('stopped by SIGKILL');
+    const conn = ['postgres', '://', 'u', ':', 'pw', '@', 'db/x'].join('');
+    expect(readProblem({ status: 126, stderr: `OCI runtime exec failed: ${conn}` })).not.toContain('pw@');
+  });
+
+  it('reads a sales log far larger than 1 MB — the log only grows (append-only), so a 1 MB limit fails for ever', () => {
+    expect(LOG_READ_MAX_BYTES).toBeGreaterThanOrEqual(256 * 1024 * 1024);
+  });
+
+  it('checks EVERY dead-letter file the store box keeps, by pattern — never a fixed list that misses the newer ones', () => {
+    expect(DEAD_LETTER_COMMAND).toContain('dead-letters*');
+    const kept = [...readFileSync('edge/store-edge/src/main.ts', 'utf8').matchAll(/fileName: '(dead-letters[a-z-]*)'/g)].map((m) => m[1]);
+    expect(kept.length).toBeGreaterThanOrEqual(8);
+    // wc -c over the pattern: one line per file, then "total" — every file counted, the total ignored.
+    const out = kept.map((f: string | undefined, i: number) => `${i === 2 ? 120 : 0} ${f}`).concat(['120 total']).join('\n');
+    expect(deadLetterBytes(out)).toEqual(kept.map((_: unknown, i: number) => (i === 2 ? 120 : 0)));
   });
 });

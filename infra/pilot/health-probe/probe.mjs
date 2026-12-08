@@ -61,6 +61,31 @@ export function unsentVerdict(unsent, state, nowMs) {
   return { ok: true, state: next, line: `Unsent sales: ${unsent} (for ${minutes} min — alert after ${UNSENT_ALERT_MINUTES}).` };
 }
 
+/** D-185: the store box's sales log only grows (append-only, hard rule #2); reading it with Node's default 1 MB limit
+ *  failed for ever once it passed 1 MB. Room for a very large log; the probe reads it once every 5 minutes. */
+export const LOG_READ_MAX_BYTES = 512 * 1024 * 1024;
+
+/** D-185: every dead-letter file the store box keeps, by pattern — a fixed list missed the newer ones and failed outright
+ *  when one named file was absent. `wc -c` prints one line per file, then "total". */
+export const DEAD_LETTER_COMMAND = 'cd /var/lib/sre-edge && wc -c dead-letters*';
+
+/** The byte size of each dead-letter file from `wc -c` output (the "total" line ignored). */
+export function deadLetterBytes(stdout) {
+  return String(stdout).trim().split('\n').filter((l) => l.trim() !== '' && !/\stotal$/.test(l.trim()))
+    .map((l) => Number(l.trim().split(/\s+/)[0]));
+}
+
+/** D-185: WHY a read of the store box failed, in a few plain words — never only "could not read". Redacted. */
+export function readProblem(r) {
+  const code = r && r.error && r.error.code;
+  if (code === 'ENOBUFS') return 'the file is too large to read in one go';
+  if (code === 'ETIMEDOUT') return 'the store box did not answer in time';
+  if (code) return `could not run the command (${code})`;
+  if (r && r.signal) return `stopped by ${r.signal}`;
+  const first = String((r && r.stderr) || '').split('\n')[0].trim().slice(0, 160);
+  return redact(`exit ${r ? r.status : '?'}${first ? `: ${first}` : ''}`);
+}
+
 /** Remove anything shaped like a secret before text leaves the box. */
 export function redact(text) {
   return String(text)
@@ -115,15 +140,15 @@ function runChecks(nowMs) {
   checks.push({ name: 'Readiness (standup:check)', ok: standup.status === 0, line: standup.status === 0 ? 'GREEN' : 'RED — run `pnpm run standup:check` on the box for the failing line' });
 
   // 3. Dead letters at the store box: any is an alert; they are read by a person, never deleted.
-  const dl = quiet('docker', ['exec', 'sre-pilot-edge-1', 'sh', '-c', 'cd /var/lib/sre-edge && wc -c dead-letters dead-letters-returns dead-letters-completions dead-letters-day-close']);
-  const dlBytes = dl.status === 0 ? dl.stdout.trim().split('\n').filter((l) => !/total$/.test(l)).map((l) => Number(l.trim().split(/\s+/)[0])) : [];
-  const dlOk = dl.status === 0 && dlBytes.every((b) => b === 0);
-  checks.push({ name: 'Dead letters (store box)', ok: dlOk, line: dl.status !== 0 ? 'could not read the store box' : dlOk ? 'none' : 'there are dead-lettered items — a person must review them (never delete)' });
+  const dl = quiet('docker', ['exec', 'sre-pilot-edge-1', 'sh', '-c', DEAD_LETTER_COMMAND]);
+  const dlBytes = dl.status === 0 ? deadLetterBytes(dl.stdout) : [];
+  const dlOk = dl.status === 0 && dlBytes.length > 0 && dlBytes.every((b) => b === 0);
+  checks.push({ name: 'Dead letters (store box)', ok: dlOk, line: dl.status !== 0 ? `could not read the store box — ${readProblem(dl)}` : dlOk ? `none (${dlBytes.length} lists checked)` : 'there are dead-lettered items — a person must review them (never delete)' });
 
   // 4. Unsent sales, with memory (alert only when not draining for > 30 min).
   let state = {};
   try { state = JSON.parse(readFileSync(STATE_FILE, 'utf8')); } catch { /* first run */ }
-  const log = quiet('docker', ['exec', 'sre-pilot-edge-1', 'cat', '/var/lib/sre-edge/sales.log'], { encoding: 'buffer' });
+  const log = quiet('docker', ['exec', 'sre-pilot-edge-1', 'cat', '/var/lib/sre-edge/sales.log'], { encoding: 'buffer', maxBuffer: LOG_READ_MAX_BYTES });
   const cursor = quiet('docker', ['exec', 'sre-pilot-edge-1', 'cat', '/var/lib/sre-edge/sync-cursor']);
   if (log.status === 0) {
     const unsent = countFrames(log.stdout) - Number((cursor.stdout ?? '').trim() || '0');
@@ -131,7 +156,7 @@ function runChecks(nowMs) {
     checks.push({ name: 'Unsent sales (sync lag)', ok: v.ok, line: v.line });
     state = v.state;
   } else {
-    checks.push({ name: 'Unsent sales (sync lag)', ok: false, line: 'could not read the store box sales log' });
+    checks.push({ name: 'Unsent sales (sync lag)', ok: false, line: `could not read the store box sales log — ${readProblem({ ...log, stderr: log.stderr ? log.stderr.toString('utf8') : '' })}` });
   }
 
   // 5. Disk.
