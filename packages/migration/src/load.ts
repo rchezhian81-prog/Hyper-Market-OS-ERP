@@ -115,6 +115,11 @@ export interface ExtractStockRow {
   readonly mrpMinor?: number;
   /** OB-940: the line of the old ERP's report this row came from — two lines of one item (two prices) stay two lines. */
   readonly reportLine?: number;
+  /**
+   * OB-958 B (owner, 8 Dec 2026): the old ERP holds NO cost for this stock — the quantity loads with its cost NOT KNOWN
+   * (`unitCostMinor` is then 0 only as the receipt's placeholder; the line is booked unvalued, OB-509), never at zero.
+   */
+  readonly costNotKnown?: true;
 }
 
 /** GT-05 (MG-08 "loyalty/gift balances") — a gift card or store-credit balance still unspent at cutover. */
@@ -378,6 +383,9 @@ export function validateBundle(bundle: ExtractBundle): readonly string[] {
     if (!products.has(r.productId)) problems.push(`opening stock row ${i + 1}: product "${r.productId}" is not in the extract`);
     if (!Number.isInteger(r.quantityMinor) || r.quantityMinor <= 0) problems.push(`opening stock row ${i + 1} (${r.productId}): quantity must be a positive whole number of minor units`);
     if (!isMinor(r.unitCostMinor)) problems.push(`opening stock row ${i + 1} (${r.productId}): unit cost must be whole non-negative minor units`);
+    // OB-958 B: a cost is never loaded as zero — a line with no cost says so, and then carries none.
+    else if (r.costNotKnown === true && (r.unitCostMinor !== 0 || r.unitCostPer !== undefined)) problems.push(`opening stock row ${i + 1} (${r.productId}): a line whose cost is not known carries no cost (OB-958)`);
+    else if (r.costNotKnown !== true && r.unitCostMinor === 0) problems.push(`opening stock row ${i + 1} (${r.productId}): a unit cost of 0 is never loaded — a stock line with no cost is marked "cost not known" (OB-958)`);
     if (r.unitCostPer !== undefined && !(Number.isSafeInteger(r.unitCostPer) && r.unitCostPer > 1)) problems.push(`opening stock row ${i + 1} (${r.productId}): the cost's "for so many units" must be a whole number above 1 when given`);
     if (r.mrpMinor !== undefined && !(Number.isSafeInteger(r.mrpMinor) && r.mrpMinor > 0)) problems.push(`opening stock row ${i + 1} (${r.productId}): the MRP, when given, must be whole paise above 0`);
     if (r.reportLine !== undefined && !(Number.isSafeInteger(r.reportLine) && r.reportLine > 0)) problems.push(`opening stock row ${i + 1} (${r.productId}): the report line, when given, must be a line number`);
@@ -647,6 +655,8 @@ export function planLoad(bundle: ExtractBundle, req: LoadRequest): LoadPlan {
           lines: rows.map((r) => ({
             lineId: `L${lineNo.get(r)!}`, productId: r.productId, orderedMinor: r.quantityMinor, countedMinor: r.quantityMinor,
             uom: r.uom, unitCost: { minor: r.unitCostMinor, currency: req.currency, ...(r.unitCostPer === undefined ? {} : { per: r.unitCostPer }) }, condition: 'good',
+            // OB-958 B: head office books this line with its cost NOT KNOWN (unvalued), never at the 0 placeholder.
+            ...(r.costNotKnown === true ? { costNotKnown: true } : {}),
             ...(r.mrpMinor === undefined ? {} : { mrp: { minor: r.mrpMinor, currency: req.currency } }),
             ...(batchTracked.get(r.productId) === true ? { batchId: r.batchId, expiry: r.expiry } : {}),
           })),
@@ -825,12 +835,19 @@ export async function readBackOpening(
     const vrows = (Array.isArray(valuation.body['rows']) ? valuation.body['rows'] : []) as { productId?: unknown; value?: { minor?: unknown } }[];
     const expectedValue = new Map<string, number>();
     // OB-31 rule 3 · OB-46 A: the value the receipt books — per whole unit (kg in grams), or "so much for so many units".
-    for (const r of bundle.openingStock) expectedValue.set(r.productId, (expectedValue.get(r.productId) ?? 0) + valueAtCost(r.quantityMinor, r.uom, { minor: r.unitCostMinor, ...(r.unitCostPer === undefined ? {} : { per: r.unitCostPer }) }));
+    // OB-958 B: a line whose cost is not known adds NO value (it is unvalued, not zero) — and is said beside its product.
+    const noCost = new Map<string, number>();
+    for (const r of bundle.openingStock) {
+      if (r.costNotKnown === true) { noCost.set(r.productId, (noCost.get(r.productId) ?? 0) + r.quantityMinor); expectedValue.set(r.productId, expectedValue.get(r.productId) ?? 0); continue; }
+      expectedValue.set(r.productId, (expectedValue.get(r.productId) ?? 0) + valueAtCost(r.quantityMinor, r.uom, { minor: r.unitCostMinor, ...(r.unitCostPer === undefined ? {} : { per: r.unitCostPer }) }));
+    }
     const valueRowsOf = new Map<string, typeof vrows>();
     for (const x of vrows) valueRowsOf.set(String(x.productId), [...(valueRowsOf.get(String(x.productId)) ?? []), x]);
     for (const [productId, expected] of expectedValue) {
       const mine = valueRowsOf.get(productId) ?? [];
-      line('stock_value', productId, expected, mine.length === 0 ? null : mine.reduce((s, x) => s + (num(x.value?.minor) ?? 0), 0));
+      const unvalued = noCost.get(productId);
+      line('stock_value', productId, expected, mine.length === 0 ? null : mine.reduce((s, x) => s + (num(x.value?.minor) ?? 0), 0),
+        unvalued === undefined ? undefined : `${unvalued} unit(s) have no cost yet (cost not known, OB-958) — not in this value`);
     }
   }
 

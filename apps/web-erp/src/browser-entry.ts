@@ -3579,7 +3579,7 @@ export async function fetchGoodsReceipt(path = '/v1/inventory/goods-receipt'): P
     const billed = new Set((Array.isArray(g['billCosts']) ? g['billCosts'] as Record<string, unknown>[] : []).map((b) => String(b['lineId'] ?? '')));
     const costNotKnown = (Array.isArray(g['costNotKnown']) ? g['costNotKnown'] as Record<string, unknown>[] : [])
       .filter((c) => !billed.has(String(c['lineId'] ?? '')))
-      .map((c) => ({ lineId: String(c['lineId'] ?? ''), productId: String(c['productId'] ?? ''), because: c['because'] === 'not_on_order' ? 'not_on_order' as const : 'no_issued_order' as const }));
+      .map((c) => ({ lineId: String(c['lineId'] ?? ''), productId: String(c['productId'] ?? ''), because: c['because'] === 'not_on_order' ? 'not_on_order' as const : c['because'] === 'no_cost_in_old_system' ? 'no_cost_in_old_system' as const : 'no_issued_order' as const }));
     return {
       grnId: String(g['grnId'] ?? ''), number: String(g['documentNumber'] ?? g['number'] ?? '') /* OB-847: its format-A number when it has one */,
       ...(typeof g['documentNumber'] === 'string' ? { reference: String(g['number'] ?? g['grnId'] ?? '') } : {}),

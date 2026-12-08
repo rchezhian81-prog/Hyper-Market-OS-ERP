@@ -162,8 +162,8 @@ describe('OB-940: each line\'s place against the import\'s items', () => {
   it('the figures — lines, quantity per unit and value — and the report\'s total row agree to the paisa, or the difference is said', () => {
     const report = readStockReport(GRID);
     const s = openingStockSummary(lines, report);
-    expect(s.byStatus.ready).toEqual({ lines: 2, pcs: 23, kgGrams: 12_345, otherMilli: 0, valueMinor: 257_724 });
-    expect(s.byStatus.waiting).toEqual({ lines: 2, pcs: 53, kgGrams: 0, otherMilli: 0, valueMinor: 954_000 });
+    expect(s.byStatus.ready).toEqual({ lines: 2, pcs: 23, kgGrams: 12_345, otherMilli: 0, valueMinor: 257_724, costNotKnown: 0 });
+    expect(s.byStatus.waiting).toEqual({ lines: 2, pcs: 53, kgGrams: 0, otherMilli: 0, valueMinor: 954_000, costNotKnown: 0 });
     expect(s.agrees).toBe(true);
     expect(s.words).toBe('The lines add up to ₹1,21,497.74 — exactly the report\'s total row (16 item line(s)).');
     expect(s.roundedLines).toBe(2); // 1008 (23 at ₹2,021.71) and the sugar (12.345 kg at ₹555.53)
@@ -175,7 +175,8 @@ describe('OB-940: each line\'s place against the import\'s items', () => {
 
   it('the lines going into a load → opening-stock.csv, one row per report line, as at the To Date', () => {
     const file = openingStockFile(lines.filter((l) => l.status === 'ready'), '2026-12-02');
-    expect(file).toBe('item_code,quantity,uom,value,mrp,selling_price,report_line,as_at\r\n1008,23,pcs,2021.71,100.00,95.00,5,2026-12-02\r\n2001,12.345,kg,555.53,48.00,45.00,14,2026-12-02\r\n');
+    // OB-958: a ninth column, cost_not_known — blank for a line with its cost.
+    expect(file).toBe('item_code,quantity,uom,value,mrp,selling_price,report_line,as_at,cost_not_known\r\n1008,23,pcs,2021.71,100.00,95.00,5,2026-12-02,\r\n2001,12.345,kg,555.53,48.00,45.00,14,2026-12-02,\r\n');
   });
 });
 

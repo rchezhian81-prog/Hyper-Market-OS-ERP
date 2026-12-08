@@ -58,6 +58,7 @@
   /* OB-940: the opening stock from the old system's Stock Report */
   .stock-line { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; background: #fff; }
   .stock-line .what { font-weight: 600; overflow-wrap: anywhere; } .stock-line .nums { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .stock-line.no-cost .cost { color: var(--warn); font-weight: 600; }
   .stock-line.set_aside { border-left: 4px solid var(--bad); } .stock-line.waiting { border-left: 4px solid var(--warn); } .stock-line.ready, .stock-line.loaded { border-left: 4px solid var(--ok); }
   .stock-line .why { font-size: 14px; }
   /* OB-950: the one check panel — green "All checks passed", or the red lines first */
@@ -149,7 +150,9 @@
     <div class="row">
       <label><span id="stock-show-label"></span> <select id="stock-show"></select></label>
       <button id="dl-stock" class="small" type="button"></button>
+      <button id="dl-no-cost" class="small" type="button" hidden></button>
     </div>
+    <p id="stock-no-cost" class="msg info" hidden></p>
     <div id="stock-lines" class="items"></div>
     <div class="pager"><button id="stock-prev" class="small" type="button"></button><span id="stock-page"></span><button id="stock-next" class="small" type="button"></button></div>
   </section>
@@ -209,12 +212,17 @@ const SW = {
       ? (s.agrees ? `The lines add up to ${inr(s.readValueMinor)} — exactly the report's total row.` : `The lines add up to ${inr(s.readValueMinor)}, but the report's total row says ${inr(s.reportTotal.amountMinor)}: a difference of ${inr(Math.abs(s.differenceMinor))}. Check the report in the old system before loading.`)
       : `The report has no total row to agree with: its lines add up to ${inr(s.readValueMinor)}.`) + (s.unreadAmounts ? ` ${s.unreadAmounts} line(s) whose Amount could not be read are not in that figure.` : ''),
     rounded: (n) => `${n} line(s): the cost of one does not divide into whole paise, so it is shown rounded — each line's value is kept to the paisa, exactly as the report gives it.`,
-    show: 'Show', shows: { set_aside: 'Set aside', waiting: 'Waiting for their item', ready: 'Going into the next load', loaded: 'Loaded', all: 'All lines' },
+    show: 'Show', shows: { set_aside: 'Set aside', waiting: 'Waiting for their item', ready: 'Going into the next load', loaded: 'Loaded', cost_not_known: 'Cost not known', all: 'All lines' },
+    // OB-958 B: the lines that load with their cost NOT KNOWN (Bpal's Amount 0) — never at zero.
+    noCostTile: 'Cost not known', noCostFigs: (n) => `${n} line(s) — no cost in Bpal`,
+    noCost: (n) => `${n} item line(s) load with cost not known — type their cost. Their quantity loads; their cost stays "not known" (never zero) and they are left out of every stock value until a person types it.`,
+    noCostDownload: 'Download the items with cost not known (Excel)', costNotKnown: 'Cost: not known',
+    noCostWhy: 'Bpal gives no cost for this stock (Amount 0): its quantity loads with its cost not known — never zero.',
     download: 'Download the opening stock lines (Excel)', prev: 'Previous', next: 'Next', page: (a, b) => `Page ${a} of ${b}`,
-    line: (l) => [`Line ${l.line}`, `item ${l.itemId}`, l.mrpMinor !== undefined ? `MRP ${inr(l.mrpMinor)}` : '', l.sellMinor !== undefined ? `selling ${inr(l.sellMinor)}` : '', l.qtyMilli !== undefined ? `Qty ${qtyText(l.qtyMilli)}${l.uom === 'kg' ? ' kg' : l.uom === 'pcs' ? ' pieces' : ''}` : '', l.amountMinor !== undefined ? `value ${inr(l.amountMinor)}` : '', l.eachMinor !== undefined ? `cost each ${inr(l.eachMinor)}${l.roundingWords ? ' (rounded)' : ''}` : ''].filter(Boolean).join(' · '),
+    line: (l) => [`Line ${l.line}`, `item ${l.itemId}`, l.mrpMinor !== undefined ? `MRP ${inr(l.mrpMinor)}` : '', l.sellMinor !== undefined ? `selling ${inr(l.sellMinor)}` : '', l.qtyMilli !== undefined ? `Qty ${qtyText(l.qtyMilli)}${l.uom === 'kg' ? ' kg' : l.uom === 'pcs' ? ' pieces' : ''}` : '', l.costNotKnown ? '' : l.amountMinor !== undefined ? `value ${inr(l.amountMinor)}` : '', l.eachMinor !== undefined ? `cost each ${inr(l.eachMinor)}${l.roundingWords ? ' (rounded)' : ''}` : ''].filter(Boolean).join(' · '),
     status: { ready: 'Goes into the next load', waiting: 'Waits for its item', loaded: 'Loaded', set_aside: 'Set aside' },
     why: (l) => l.reason,
-    inLoad: (st) => `Opening stock in this load: ${st.lines} line(s) · ${SW.en.figs(st)} at cost · as at ${st.asAt}.${st.roundedLines ? ` ${st.roundedLines} line(s) show the cost of one rounded; the value is kept to the paisa.` : ''}`,
+    inLoad: (st) => `Opening stock in this load: ${st.lines} line(s) · ${SW.en.figs(st)} at cost · as at ${st.asAt}.${st.roundedLines ? ` ${st.roundedLines} line(s) show the cost of one rounded; the value is kept to the paisa.` : ''}${st.costNotKnown ? ` ${st.costNotKnown} item line(s) load with cost not known — not in that value; type their cost.` : ''}`,
     lines: (n) => `${n} line(s).`,
   },
   ta: {
@@ -227,9 +235,13 @@ const SW = {
       ? (s.agrees ? `வரிகளின் கூட்டுத்தொகை ${inr(s.readValueMinor)} — அறிக்கையின் மொத்த வரிக்குச் சரியாகச் சமம்.` : `வரிகளின் கூட்டுத்தொகை ${inr(s.readValueMinor)}, ஆனால் அறிக்கையின் மொத்த வரி ${inr(s.reportTotal.amountMinor)} என்கிறது: வேறுபாடு ${inr(Math.abs(s.differenceMinor))}. ஏற்றுவதற்கு முன் பழைய முறையில் அறிக்கையைச் சரிபார்க்கவும்.`)
       : `அறிக்கையில் ஒப்பிட மொத்த வரி இல்லை: அதன் வரிகளின் கூட்டுத்தொகை ${inr(s.readValueMinor)}.`) + (s.unreadAmounts ? ` தொகையைப் படிக்க முடியாத ${s.unreadAmounts} வரிகள் அந்தக் கூட்டுத்தொகையில் இல்லை.` : ''),
     rounded: (n) => `${n} வரிகளில் ஒன்றின் அடக்க விலை முழு காசுகளாகப் பிரியாது; அது சுற்றிக் காட்டப்படுகிறது — ஒவ்வொரு வரியின் மதிப்பும் அறிக்கை சொல்வது போலவே காசு வரை சரியாக வைக்கப்படுகிறது.`,
-    show: 'காட்டு', shows: { set_aside: 'ஒதுக்கி வைக்கப்பட்டவை', waiting: 'பொருளுக்காகக் காத்திருப்பவை', ready: 'அடுத்த ஏற்றத்தில் செல்பவை', loaded: 'ஏற்றப்பட்டவை', all: 'அனைத்து வரிகளும்' },
+    show: 'காட்டு', shows: { set_aside: 'ஒதுக்கி வைக்கப்பட்டவை', waiting: 'பொருளுக்காகக் காத்திருப்பவை', ready: 'அடுத்த ஏற்றத்தில் செல்பவை', loaded: 'ஏற்றப்பட்டவை', cost_not_known: 'விலை தெரியாதவை', all: 'அனைத்து வரிகளும்' },
+    noCostTile: 'விலை தெரியாதவை', noCostFigs: (n) => `${n} வரிகள் — Bpal-இல் அடக்க விலை இல்லை`,
+    noCost: (n) => `${n} பொருள் வரிகள் அடக்க விலை தெரியாமல் ஏறும் — அவற்றின் விலையைப் பதியவும். அளவு ஏறும்; அடக்க விலை "தெரியாது" என்றே இருக்கும் (ஒருபோதும் பூஜ்யம் அல்ல), ஒருவர் பதியும் வரை எந்த இருப்பு மதிப்பிலும் சேராது.`,
+    noCostDownload: 'விலை தெரியாத பொருட்களைப் பதிவிறக்கு (Excel)', costNotKnown: 'அடக்க விலை: தெரியாது',
+    noCostWhy: 'Bpal-இல் இந்த இருப்புக்கு அடக்க விலை இல்லை (தொகை 0): அளவு ஏறும், அடக்க விலை தெரியாது என்றே — ஒருபோதும் பூஜ்யம் அல்ல.',
     download: 'தொடக்க இருப்பு வரிகளைப் பதிவிறக்கு (Excel)', prev: 'முந்தையது', next: 'அடுத்தது', page: (a, b) => `பக்கம் ${a} / ${b}`,
-    line: (l) => [`வரி ${l.line}`, `பொருள் ${l.itemId}`, l.mrpMinor !== undefined ? `MRP ${inr(l.mrpMinor)}` : '', l.sellMinor !== undefined ? `விற்பனை ${inr(l.sellMinor)}` : '', l.qtyMilli !== undefined ? `அளவு ${qtyText(l.qtyMilli)}${l.uom === 'kg' ? ' கிலோ' : l.uom === 'pcs' ? ' துண்டுகள்' : ''}` : '', l.amountMinor !== undefined ? `மதிப்பு ${inr(l.amountMinor)}` : '', l.eachMinor !== undefined ? `ஒன்றின் அடக்கம் ${inr(l.eachMinor)}${l.roundingWords ? ' (சுற்றியது)' : ''}` : ''].filter(Boolean).join(' · '),
+    line: (l) => [`வரி ${l.line}`, `பொருள் ${l.itemId}`, l.mrpMinor !== undefined ? `MRP ${inr(l.mrpMinor)}` : '', l.sellMinor !== undefined ? `விற்பனை ${inr(l.sellMinor)}` : '', l.qtyMilli !== undefined ? `அளவு ${qtyText(l.qtyMilli)}${l.uom === 'kg' ? ' கிலோ' : l.uom === 'pcs' ? ' துண்டுகள்' : ''}` : '', l.costNotKnown ? '' : l.amountMinor !== undefined ? `மதிப்பு ${inr(l.amountMinor)}` : '', l.eachMinor !== undefined ? `ஒன்றின் அடக்கம் ${inr(l.eachMinor)}${l.roundingWords ? ' (சுற்றியது)' : ''}` : ''].filter(Boolean).join(' · '),
     status: { ready: 'அடுத்த ஏற்றத்தில் செல்லும்', waiting: 'பொருளுக்காகக் காத்திருக்கிறது', loaded: 'ஏற்றப்பட்டது', set_aside: 'ஒதுக்கி வைக்கப்பட்டது' },
     why: (l) => ({
       not_in_the_reports: `பொருள் ${l.itemId} பார்கோடு (EANCODE), HSN அல்லது கொள்முதல் அறிக்கையில் இல்லை; அதனால் அதன் இருப்பு ஏற்றப்படாது.`,
@@ -242,11 +254,11 @@ const SW = {
       qty_not_above_zero: 'அளவு பூஜ்யம் அல்லது அதற்குக் குறைவு — பூஜ்யத்துக்கு மேலான இருப்பு மட்டுமே தொடங்கும்; பழைய முறையில் திருத்தவும்.',
       amount_without_qty: 'தொகை (Amount) உள்ளது, அளவு (Qty) இல்லை — அளவில்லாத மதிப்பு இருப்பு அல்ல.',
       amount_unreadable: 'தொகையை (Amount) ரூபாய், காசுகளாகப் படிக்க முடியவில்லை — மதிப்பு ஒருபோதும் ஊகிக்கப்படாது.',
-      amount_not_above_zero: 'தொகை பூஜ்யம் அல்லது அதற்குக் குறைவு — பழைய முறையில் இந்த இருப்புக்கு அடக்க விலை இல்லை; பூஜ்ய அடக்க விலை ஒருபோதும் ஏற்றப்படாது.',
+      amount_not_above_zero: 'தொகை பூஜ்யத்துக்குக் குறைவு (எதிர்மறை) — பழைய முறையில் திருத்த வேண்டியது; அது ஒருபோதும் ஏற்றப்படாது.',
       mrp_unreadable: 'MRP-ஐ ரூபாய், காசுகளாகப் படிக்க முடியவில்லை.',
       selling_unreadable: 'விற்பனை விலையை ரூபாய், காசுகளாகப் படிக்க முடியவில்லை.',
     }[l.code] || l.reason),
-    inLoad: (st) => `இந்த ஏற்றத்தில் தொடக்க இருப்பு: ${st.lines} வரிகள் · ${SW.ta.figs(st)} (அடக்க விலையில்) · ${st.asAt} அன்றைய இருப்பு.${st.roundedLines ? ` ${st.roundedLines} வரிகளில் ஒன்றின் அடக்க விலை சுற்றிக் காட்டப்படுகிறது; மதிப்பு காசு வரை சரியாக வைக்கப்படுகிறது.` : ''}`,
+    inLoad: (st) => `இந்த ஏற்றத்தில் தொடக்க இருப்பு: ${st.lines} வரிகள் · ${SW.ta.figs(st)} (அடக்க விலையில்) · ${st.asAt} அன்றைய இருப்பு.${st.roundedLines ? ` ${st.roundedLines} வரிகளில் ஒன்றின் அடக்க விலை சுற்றிக் காட்டப்படுகிறது; மதிப்பு காசு வரை சரியாக வைக்கப்படுகிறது.` : ''}${st.costNotKnown ? ` ${st.costNotKnown} பொருள் வரிகள் அடக்க விலை தெரியாமல் ஏறும் — அந்த மதிப்பில் இல்லை; அவற்றின் விலையைப் பதியவும்.` : ''}`,
     lines: (n) => `${n} வரிகள்.`,
   },
 };
@@ -429,8 +441,9 @@ function drawStock() {
   $('stock-title').textContent = w.title; $('stock-take').textContent = w.take;
   $('stock-show-label').textContent = w.show; $('dl-stock').textContent = w.download; $('stock-prev').textContent = w.prev; $('stock-next').textContent = w.next;
   const parts = ['stock-tiles', 'stock-agree', 'stock-show', 'dl-stock', 'stock-lines', 'stock-prev', 'stock-next', 'stock-page'];
+  $('dl-no-cost').textContent = w.noCostDownload;
   if (!st) {
-    $('stock-when').textContent = w.none; $('stock-rounded').hidden = true;
+    $('stock-when').textContent = w.none; $('stock-rounded').hidden = true; $('dl-no-cost').hidden = true; $('stock-no-cost').hidden = true;
     for (const id of parts) $(id).hidden = true; $('stock-show-label').parentElement.hidden = true;
     return;
   }
@@ -444,10 +457,19 @@ function drawStock() {
   tile('waiting', w.tiles.waiting, s.byStatus.waiting, s.byStatus.waiting.lines > 0 ? 'later' : 'good');
   tile('loaded', w.tiles.loaded, s.byStatus.loaded, 'good');
   tile('set_aside', w.tiles.set_aside, s.byStatus.set_aside, s.byStatus.set_aside.lines > 0 ? 'bad' : 'good');
+  // OB-958 B: the lines whose cost is not known — amber (the owner chose to load them), with their own list and download.
+  const noCost = st.lines.filter((l) => l.costNotKnown && l.status !== 'set_aside');
+  if (noCost.length > 0) {
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'tile-no-cost'; b.dataset.status = 'cost_not_known'; b.className = `tile later ${stockShow === 'cost_not_known' ? 'on' : ''}`; b.innerHTML = '<span class="k"></span><span class="v"></span><span class="k"></span>';
+    b.children[0].textContent = w.noCostTile; b.children[1].textContent = noCost.length; b.children[2].textContent = w.noCostFigs(noCost.length);
+    b.addEventListener('click', () => { stockShow = 'cost_not_known'; stockPage = 0; drawStock(); }); t.append(b);
+  }
+  $('dl-no-cost').hidden = noCost.length === 0;
+  $('stock-no-cost').hidden = noCost.length === 0; $('stock-no-cost').textContent = noCost.length === 0 ? '' : w.noCost(noCost.length);
   const agree = $('stock-agree'); agree.textContent = w.agree(s); agree.className = `msg ${s.agrees === false ? 'bad' : s.agrees ? 'good' : 'info'}`;
   $('stock-rounded').hidden = !s.roundedLines; $('stock-rounded').textContent = s.roundedLines ? w.rounded(s.roundedLines) : '';
-  const sel = $('stock-show'); sel.replaceChildren(...['set_aside', 'waiting', 'ready', 'loaded', 'all'].map((k) => new Option(w.shows[k], k, false, k === stockShow)));
-  const lines = st.lines.filter((l) => stockShow === 'all' || l.status === stockShow);
+  const sel = $('stock-show'); sel.replaceChildren(...['set_aside', 'waiting', 'ready', 'loaded', ...(noCost.length > 0 ? ['cost_not_known'] : []), 'all'].map((k) => new Option(w.shows[k], k, false, k === stockShow)));
+  const lines = stockShow === 'cost_not_known' ? noCost : st.lines.filter((l) => stockShow === 'all' || l.status === stockShow);
   const pages = Math.max(1, Math.ceil(lines.length / PAGE)); if (stockPage >= pages) stockPage = pages - 1;
   $('stock-page').textContent = `${w.lines(lines.length)} ${w.page(stockPage + 1, pages)}`; $('stock-prev').disabled = stockPage === 0; $('stock-next').disabled = stockPage >= pages - 1;
   const list = $('stock-lines'); list.replaceChildren();
@@ -456,6 +478,10 @@ function drawStock() {
     const what = document.createElement('div'); what.className = 'what'; what.textContent = `${l.name || '—'} — ${w.status[l.status]}`;
     const nums = document.createElement('div'); nums.className = 'nums'; nums.textContent = w.line(l);
     card.append(what, nums);
+    if (l.costNotKnown && l.status !== 'set_aside') {
+      card.classList.add('no-cost'); card.dataset.costNotKnown = 'yes';
+      card.append(Object.assign(document.createElement('div'), { className: 'cost', textContent: w.costNotKnown }), Object.assign(document.createElement('div'), { className: 'why', textContent: w.noCostWhy }));
+    }
     const why = l.status === 'set_aside' || l.status === 'waiting' ? w.why(l) : '';
     if (why) card.append(Object.assign(document.createElement('div'), { className: 'why', textContent: why }));
     if (l.roundingWords && lang === 'en') card.append(Object.assign(document.createElement('div'), { className: 'nums', textContent: l.roundingWords }));
@@ -467,6 +493,7 @@ $('stock-show').addEventListener('change', () => { stockShow = $('stock-show').v
 $('stock-prev').addEventListener('click', () => { if (stockPage > 0) { stockPage -= 1; drawStock(); } });
 $('stock-next').addEventListener('click', () => { stockPage += 1; drawStock(); });
 $('dl-stock').addEventListener('click', () => { location.href = `/api/imports/${encodeURIComponent(current.importId)}/export/stock.csv`; });
+$('dl-no-cost').addEventListener('click', () => { location.href = `/api/imports/${encodeURIComponent(current.importId)}/export/cost-not-known.csv`; });
 async function refresh() { if (current) await openImport(current.importId); }
 
 function drawTiles() {

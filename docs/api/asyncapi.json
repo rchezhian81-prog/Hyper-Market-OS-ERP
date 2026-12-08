@@ -5577,6 +5577,7 @@
           "because": {
             "type": "string",
             "enum": [
+              "no_cost_in_old_system",
               "no_issued_order",
               "not_on_order"
             ]

@@ -102,17 +102,18 @@ export const SLICE_TEMPLATES: Readonly<Record<SliceFile, SliceTemplate>> = Objec
   },
   'opening-stock.csv': {
     file: 'opening-stock.csv',
-    columns: ['item_code', 'quantity', 'uom', 'value', 'mrp', 'selling_price', 'report_line', 'as_at'],
-    required: ['item_code', 'quantity', 'uom', 'value', 'as_at'],
+    columns: ['item_code', 'quantity', 'uom', 'value', 'mrp', 'selling_price', 'report_line', 'as_at', 'cost_not_known'],
+    required: ['item_code', 'quantity', 'uom', 'as_at'],
     help: {
       item_code: 'An item code in products.csv. One row per line of the old ERP\'s Stock Report — an item held at two prices has two rows.',
       quantity: 'The quantity on hand in the item\'s own unit (pieces whole; kg up to three decimals).',
       uom: 'The item\'s unit, as in products.csv.',
-      value: 'The value at cost in rupees with paise (the report\'s Amount). Kept to the paisa: the cost each is worked out from it, never the other way round.',
+      value: 'The value at cost in rupees with paise (the report\'s Amount). Kept to the paisa: the cost each is worked out from it, never the other way round. Blank only when cost_not_known is "yes" — never 0.',
       mrp: 'Optional: the MRP printed on this stock.',
       selling_price: 'Optional: the selling price the old ERP held this stock at (for the record).',
       report_line: 'Optional: the line of the old ERP\'s report this row came from.',
       as_at: 'The day the stock is true at (the report\'s To Date), YYYY-MM-DD — the same on every row.',
+      cost_not_known: 'Optional: "yes" when the old ERP has no cost for this stock (its Amount is 0) — the quantity loads with its cost NOT KNOWN until a person types it, never at zero (OB-958). Leave the value blank then.',
     },
   },
 }) as Readonly<Record<SliceFile, SliceTemplate>>;
@@ -518,8 +519,14 @@ export function stageSlice(input: {
     if (uom === undefined || uom.toLowerCase() !== product.product.baseUom.toLowerCase()) { q('unit_differs', `the unit "${uom ?? ''}" is not the item's own unit (${product.product.baseUom}) — the stock is counted in the unit the item is sold in`, 'uom'); continue; }
     const quantityMinor = quantityToMinor(cell(r.row, 'quantity'), uom);
     if (quantityMinor === undefined || quantityMinor <= 0) { q('bad_value', `the quantity "${cell(r.row, 'quantity') ?? ''}" is not a quantity above zero in ${uom} (pieces whole, kg to the gram)`, 'quantity'); continue; }
-    const value = moneyToMinor(cell(r.row, 'value'));
-    if (value === undefined || value <= 0) { q('bad_value', `the value "${cell(r.row, 'value') ?? ''}" is not an amount in rupees above zero — a cost is never loaded as zero`, 'value'); continue; }
+    // OB-958 B: "cost_not_known" = yes — the quantity loads with its cost NOT KNOWN (no value, never 0). Otherwise a value above zero.
+    const notKnownText = (cell(r.row, 'cost_not_known') ?? '').trim().toLowerCase();
+    if (notKnownText !== '' && notKnownText !== 'yes' && notKnownText !== 'no') { q('bad_value', `cost_not_known "${cell(r.row, 'cost_not_known') ?? ''}" is not "yes" or blank`, 'cost_not_known'); continue; }
+    const costNotKnown = notKnownText === 'yes';
+    const valueText = cell(r.row, 'value');
+    if (costNotKnown && valueText !== undefined && valueText.trim() !== '') { q('bad_value', `the row gives a value (${valueText}) AND says its cost is not known — it is one or the other`, 'value'); continue; }
+    const value = costNotKnown ? undefined : moneyToMinor(valueText);
+    if (!costNotKnown && (value === undefined || value <= 0)) { q('bad_value', `the value "${valueText ?? ''}" is not an amount in rupees above zero — a cost is never loaded as zero (leave the value blank and write "yes" under cost_not_known when the old ERP has no cost)`, 'value'); continue; }
     const mrpText = cell(r.row, 'mrp');
     const mrp = mrpText === undefined ? undefined : moneyToMinor(mrpText);
     if (mrpText !== undefined && (mrp === undefined || mrp <= 0)) { q('bad_value', `the MRP "${mrpText}" is not an amount in rupees above zero`, 'mrp'); continue; }
@@ -527,9 +534,11 @@ export function stageSlice(input: {
     const reportLine = lineText === undefined ? r.line : Number(lineText);
     if (!Number.isSafeInteger(reportLine) || reportLine <= 0 || stockLines.has(reportLine)) { q(stockLines.has(reportLine) ? 'duplicate' : 'bad_value', stockLines.has(reportLine) ? `report line ${reportLine} is given twice — it would be counted twice` : `report line "${lineText}" is not a line number`, 'report_line'); continue; }
     stockLines.add(reportLine);
-    // MONEY (OB-940): the value is the report's, to the paisa; the cost is worked out from it — "so much for so many".
-    const cost = exactCost(value, quantityMinor, uom);
     asAt = day;
+    // OB-958 B: no cost at all — the 0 is the receipt's placeholder only, marked `costNotKnown` (OB-509: booked unvalued).
+    if (costNotKnown) { openingStock.push({ productId: id, quantityMinor, uom, unitCostMinor: 0, costNotKnown: true, ...(mrp === undefined ? {} : { mrpMinor: mrp }), reportLine }); continue; }
+    // MONEY (OB-940): the value is the report's, to the paisa; the cost is worked out from it — "so much for so many".
+    const cost = exactCost(value!, quantityMinor, uom);
     openingStock.push({ productId: id, quantityMinor, uom, unitCostMinor: cost.minor, ...(cost.per === undefined ? {} : { unitCostPer: cost.per }), ...(mrp === undefined ? {} : { mrpMinor: mrp }), reportLine });
   }
   // Only the tax classes a staged product uses are sent — and every one the file listed is accounted for.
