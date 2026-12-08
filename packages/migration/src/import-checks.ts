@@ -293,8 +293,8 @@ function costNotKnownLine(lines: readonly OpeningStockLine[]): ImportCheck | und
   const n = lines.filter((l) => l.costNotKnown === true && l.status !== 'set_aside').length;
   if (n === 0) return undefined;
   return line('cost-not-known', 'warn',
-    `${n} item line(s) load with cost not known — type their cost. Bpal gives them no cost (Amount 0), so their quantity loads and their cost stays "not known" — never zero — and they are left out of every stock value until a person types it. The list: "Show: Cost not known" below.`,
-    `${n} பொருள் வரிகள் அடக்க விலை தெரியாமல் ஏறும் — அவற்றின் விலையைப் பதியவும். Bpal-இல் அவற்றுக்கு அடக்க விலை இல்லை (தொகை 0); அளவு ஏறும், அடக்க விலை "தெரியாது" என்றே இருக்கும் — ஒருபோதும் பூஜ்யம் அல்ல — ஒருவர் பதியும் வரை எந்த இருப்பு மதிப்பிலும் சேராது. பட்டியல்: கீழே "காட்டு: விலை தெரியாதவை".`);
+    `${n} item line(s) load with cost not known — type their cost on the office screen “Opening stock cost” (Stock & counts); a second person approves it. Bpal gives them no cost (Amount 0), so their quantity loads and their cost stays "not known" — never zero — and they are left out of every stock value until a person types it. The list: "Show: Cost not known" below.`,
+    `${n} பொருள் வரிகள் அடக்க விலை தெரியாமல் ஏறும் — அவற்றின் விலையை அலுவலகத் திரை “தொடக்க இருப்பின் விலை” (சரக்கும் எண்ணிக்கையும்) இல் பதியவும்; இன்னொருவர் ஒப்புக்கொள்வார். Bpal-இல் அவற்றுக்கு அடக்க விலை இல்லை (தொகை 0); அளவு ஏறும், அடக்க விலை "தெரியாது" என்றே இருக்கும் — ஒருபோதும் பூஜ்யம் அல்ல — ஒருவர் பதியும் வரை எந்த இருப்பு மதிப்பிலும் சேராது. பட்டியல்: கீழே "காட்டு: விலை தெரியாதவை".`);
 }
 
 /** f. The "as at" day — said in words beside today's, never judged (OB-940: no rule refuses an older report). */

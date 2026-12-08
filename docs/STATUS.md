@@ -19,6 +19,67 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Typing the cost of opening stock with cost not known — two people (OB-960–OB-963, D-184, D-186, 8 Dec 2026)
+Owner, in writing (8 Dec 2026): **"1 B, 2 B, licence A"**. Branch `claude/opening-stock-type-the-cost` (built on
+`claude/opening-stock-cost-not-known`, PR #1017; no pull request yet).
+- **Done (OB-960, "1 B"):** new office screen **Opening stock cost** (Stock & counts; Tamil **தொடக்க இருப்பின் விலை**).
+  It lists every item of opening stock that loaded with its cost not known (and only those), with its quantity and
+  "Cost: not known", and downloads to Excel. **Type the cost** (one unit; one kg for a loose item) shows a sheet with the
+  value it adds and only PROPOSES the cost: nothing is valued and the row says "Waiting for approval by a second person".
+  A **different** person presses **Approve** or **Refuse** (with a reason). After the approval the item is in the stock
+  value and the average buying cost (the same way a matched supplier bill makes a cost known, OB-509), it leaves the list
+  and shows under **Costs typed and approved**. The loaded receipt line is never changed. ₹0 is refused in words; the
+  person who typed it, a cashier and a receiver are refused. The Import page's amber line now names the screen. The
+  month's books do not count a typed opening cost as a purchase; the month's stock valuation says it in words.
+- **Recorded (no change):** OB-961 ("2 B") month-end closing stock keeps today's rule; OB-962 ("licence A") going back to
+  an older version that would not keep licence reduced mode stays refused (as built in #1016).
+- **Decided under OB-801:** see OB-960 — the permission pair is the receipt correction's and the write-off's
+  (`inventory.movement.append` types, a different holder approves; no new role, nobody newly holds anything — in practice
+  the owner and the store manager); the screen's own two steps rather than the Approvals inbox; its home beside **Adjust a
+  quantity**; one cost per whole unit; one proposal per item at a time; the value covers the units that came in; with no
+  internet the screen says nothing was changed (like a receipt correction — nothing queued); approved items stay visible.
+- **Tests:** unit 15; integration on memory and real PostgreSQL with a cold restart (typed → refused to the typer, a
+  receiver and a cashier → approved → valued; refused → typed again → approved; not a purchase); browser test (list,
+  ₹0 refused, sheet, Go back, waiting, Tamil, second manager approves, gone from the list, valued). Each failed first.
+  OB-958 tests updated for the Import page's words.
+- **Owner, in the store (after the next update):**
+  1. On the office screens open **Stock & counts → Opening stock cost**. Each item Bpal had no cost for shows "Cost: not
+     known". **Download to Excel** gives the list to look the costs up (supplier bills, or Bpal).
+  2. Type what ONE unit cost (one kg for loose goods) in the box on its row and press **Type the cost**. Check the sheet
+     (item · quantity · cost each · the value it adds) and press **Send for approval**. The row says "Waiting for approval
+     by a second person".
+  3. Ask the store manager to open the same screen and press **Approve** (or **Refuse** and say why). You cannot approve
+     your own; he cannot approve his own.
+  4. The item disappears from the list and shows under **Costs typed and approved**. On **Reports → Stock on hand**, the
+     value goes up by that amount and "Lines with stock at no known cost" goes down by one.
+- **Owner decision — ANSWERED (8 Dec 2026, in writing: "books A"):** how a typed opening cost goes into the books — A, its
+  own opening-stock journal (built in OB-963, below).
+- **Books (OB-963, owner A):** when the second person approves a typed cost, ONE journal goes into the books in the same
+  save: **Dr inventory / Cr opening balance adjustment** for the value it adds (quantity × cost each), dated the shop day of
+  the approval, its narration naming the item, quantity, cost each, who typed it and who approved it — through the
+  accountant's posting map (new rule `opening_stock_cost`; suggested accounts `inventory` and a NEW account
+  `opening_balance_adjustment`, class equity — the CA confirms). Once per approved line: a replay or two people pressing
+  Approve at once never posts twice. Until the accountant has the rule, the approval still values the stock and the
+  journal WAITS, said in words on the approval ("its opening stock journal waits for the accountant's posting rule"), on
+  **Month-end → Into the books → Opening stock costs typed and approved** (English and Tamil), and the month-end stock
+  adjustment waits for it too; once mapped, **Post what is not in the books** puts it in once. Month end: cost of goods
+  sold is not moved by a typed opening cost (the journal and the closing stock value hold the same amount — tested with
+  numbers: oil bought ₹500, soap typed ₹150 and dal ₹215, one oil and one soap sold → cost of goods sold ₹80). OB-961's rule
+  unchanged. **Fixed in passing (D-186):** two people pressing Approve at the same moment were BOTH told "Approved" (only
+  the first one's decision was kept); now the second is told someone else decided a moment ago. The "Into the books"
+  buttons were smaller than a finger (30 px); now the full 44 px.
+  - Decided under OB-801: see OB-963 (the rule's kind and account names; one journal per line keyed on the line; posted in
+    the approval's own save; the debit must be the account the month-end adjustment uses, else it waits; a closed month
+    posts to the next open month with its real date; its home on "Into the books").
+  - Tests: unit 13; integration on memory and real PostgreSQL with cold restarts; browser test (approve with no rule →
+    waits → Into the books → map → Post once → again nothing; Tamil). Each new test failed first.
+  - **Owner, in the store:** 1. Ask the CA to confirm the account for the opening-balance adjustment (suggested
+    `opening_balance_adjustment`, an equity / capital-side account) and add the rule `opening_stock_cost` on **Accounts and
+    Tally names** (the suggested map already has it). 2. After a cost is approved, open **Month-end → Into the books →
+    Opening stock costs typed and approved → Read**: it shows "in the books" (or why not). 3. If it waits, after the CA's
+    rule press **Post what is not in the books** once.
+- **Not done:** nothing else.
+
 ## The demo box's health alarm says why, and reads what it must (D-185, 8 Dec 2026)
 **What was wrong.** Since about 2 Dec the hosted demo's alarm (Healthchecks.io "SRE demo VM3") sent "Failure" every 5 minutes.
 The owner's copy of one message (7 Dec): services running, readiness GREEN, disk 65%, audit chain intact — but "Dead letters:
@@ -56,14 +117,11 @@ zero cost."** (changes OB-944 A). Branch `claude/opening-stock-cost-not-known` (
   4. Prepare, Accept (store manager), Load as before. The store manager's load card says the same count.
   5. Next day, in the office Reports page, **Stock on hand**: "Lines with stock at no known cost" shows the same number;
      those items are on hand but not in the ₹ value.
-- **Owner decision needed (security/money, for the daily batch):** (1) who may TYPE a cost for these items, and with what
-  approval — no rule exists today (options A/B/C in the report). Until decided, the cost cannot be typed; the items stay on
-  hand with their cost not known and are listed. (2) The month-end closing stock in the books: an item that also has
-  costed deliveries has ALL its units valued at their average (today's rule for any stock received without a cost); an
-  item with no costed delivery at all is unvalued and the month's stock adjustment waits for it — keep, or change (options
-  in the report).
-- **Not done:** typing the cost (stopped on the decision above); the list is on the Import page only (no office list yet —
-  it belongs with the typing screen).
+- **Owner decisions — ANSWERED (8 Dec 2026, in writing: "1 B, 2 B"):** (1) who may type a cost — B, two people: one types,
+  a different person approves (built in OB-960, section above); (2) month-end closing stock in the books — B, keep
+  today's rule (OB-961, record only).
+- **Not done:** nothing (typing the cost and the office list are built in OB-960).
+
 ## Going back to the previous version is allowed in licence reduced mode (OB-959, D-183, 8 Dec 2026)
 Owner, in writing (8 Dec 2026): "My answer is B: allow going back even in reduced mode. Every other rule stays: owner
 only, my own PIN, no till shift open, backup first." This changes his answer of 3 Dec (OB-951 A). Branch
@@ -92,7 +150,7 @@ only, my own PIN, no till shift open, backup first." This changes his answer of 
   licensing is switched on and if the licence ever runs out: Office → About → **Software update**, sign in with your own
   PIN — the red words say no new version is installed, and **Go back to …** is still there if the new version
   misbehaves; going back does not end reduced mode (load the renewal on the Licence screen for that).
-- **Owner decision needed (security/licence, batched):** an earlier version that would not keep reduced mode — A keep
+- **Owner decision — ANSWERED (8 Dec 2026, in writing: "licence A", OB-962):** keep refusing it (as built). The question was: an earlier version that would not keep reduced mode — A keep
   refusing it in reduced mode (built); B allow it anyway (the shop could then update past the licence hold); C allow it
   but make the store computer remember reduced mode outside the program (more work, needs a release that every later
   version reads). Recommended A.

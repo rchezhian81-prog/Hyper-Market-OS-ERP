@@ -533,6 +533,18 @@ export const STOCK_PERIOD_POSTING_RULES: PostingMap['rules'] = [
 ];
 
 /**
+ * OB-963 "A" (owner, 8 Dec 2026, in writing: "books A"): a cost TYPED and APPROVED for opening stock the old system held no
+ * cost for (OB-960) is put in the books by its own journal — the inventory account up by the value the approval adds,
+ * against an opening-balance ADJUSTMENT account (equity: the opening trial balance understated stock by that value). A
+ * SUGGESTION like the rest: the CA confirms the account. Not `opening_balances` — that is the sub-ledger openings' clearing,
+ * which must net to nothing (services/finance/src/account-openings.ts). The debit must be the account the month-end stock
+ * adjustment carries stock in, or cost of goods sold would move (services/finance/src/opening-stock-cost-books.ts checks it).
+ */
+export const OPENING_STOCK_COST_POSTING_RULES: PostingMap['rules'] = [
+  { kind: 'opening_stock_cost', legs: [{ account: 'inventory', side: 'debit', component: 'amount' }, { account: 'opening_balance_adjustment', side: 'credit', component: 'amount' }] },
+];
+
+/**
  * OB-57 "A" (D10-FR-05): the fixed-asset register's journals — suggested accounts (the CA commits their own). An asset into
  * service at cost (against a clearing the supplier bill or bank payment settles); each month's straight-line depreciation;
  * a disposal taking the cost and its depreciation out, with what it fetched and the gain or loss.
@@ -664,6 +676,8 @@ export const DEFAULT_RETAIL_POSTING_MAP: PostingMap = {
     ...STOCK_ADJUSTMENT_POSTING_RULES,
     // OB-56: the month-end stock adjustment (cost of goods sold) — suggested like the rest.
     ...STOCK_PERIOD_POSTING_RULES,
+    // OB-963: a typed and approved opening stock cost — its own journal against the opening-balance adjustment.
+    ...OPENING_STOCK_COST_POSTING_RULES,
     // OB-57: the fixed-asset register's acquisition, depreciation and disposal — suggested like the rest.
     ...FIXED_ASSET_POSTING_RULES,
     // SP-7b (M23-FR-01): the supplier account — a matched invoice's payable, its reversal, a debit note — through a

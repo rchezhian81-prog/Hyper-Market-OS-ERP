@@ -16,7 +16,7 @@ function say(id, text, cls = '') { const el = $(id); if (el) { el.className = `s
 async function busy(button, work) { button.disabled = true; try { await work(); } finally { button.disabled = false; } }
 const tile = (value, label, key) => { const t = node('div', { className: 'tile sre-summary-card' }, node('small', { className: 'sre-summary-label', textContent: label }), node('b', { className: 'sre-summary-value', textContent: value })); t.dataset.tile = key; return t; };
 
-const views = { b2b: null, stock: null, losses: null, fleet: null, display: null };
+const views = { b2b: null, stock: null, losses: null, fleet: null, opening: null, display: null };
 let evidence = null; let results = null; let pack = null; let centres = null;
 
 // ── Into the books ──────────────────────────────────────────────────────────────────────────────────────────
@@ -28,7 +28,8 @@ function streamBox(stream) {
   box.dataset.stream = stream;
   box.append(
     node('h3', { id: `bk-${stream}-h` }),
-    node('div', { className: 'row' }, node('button', { id: `bk-${stream}-read`, type: 'button', className: 'quiet' }), ...(stream === 'display' ? [] : [node('button', { id: `bk-${stream}-post`, type: 'button', hidden: !may.post })])),
+    // D-186 (OB-963): the shared button look (sre-btn) — a full 44 px tap target like every other button on this page.
+    node('div', { className: 'row' }, node('button', { id: `bk-${stream}-read`, type: 'button', className: 'quiet sre-btn sre-btn-quiet' }), ...(stream === 'display' ? [] : [node('button', { id: `bk-${stream}-post`, type: 'button', className: 'sre-btn', hidden: !may.post })])),
     node('p', { id: `bk-${stream}-status`, className: 'status', role: 'status' }),
     node('div', { id: `bk-${stream}-tiles`, className: 'tiles sre-summary' }),
     node('ul', { id: `bk-${stream}-rows`, className: 'register' }),
@@ -55,7 +56,8 @@ function paintStream(stream) {
     tile(inr(v.valueMinor), w('valueRegister'), 'value'), tile(inr(v.postedValueMinor), w('valueBooks'), 'posted-value'));
   if (v.unvalued > 0) tiles.append(tile(String(v.unvalued), w('unvalued'), 'unvalued'));
   // The fleet register says which kinds the map cannot post (not posted, not zero) — shown whether or not there are rows.
-  if (v.detail !== null && stream === 'fleet') say(`bk-${stream}-status`, v.detail);
+  // OB-963: a typed opening cost whose journal waits for the accountant's rule says why, likewise.
+  if (v.detail !== null && (stream === 'fleet' || stream === 'opening')) say(`bk-${stream}-status`, v.detail);
   if (v.rows.length === 0) { rows.append(node('li', { className: 'empty-state', textContent: w('noRows') })); return; }
   for (const r of v.rows) {
     const li = node('li', { className: r.posted ? '' : 'open' });
@@ -97,7 +99,7 @@ function paintDisplay(v, tiles, rows) {
 
 async function readStream(stream) {
   say(`bk-${stream}-status`, w('reading'));
-  const out = stream === 'display' ? await session.displayFunding() : await session.read(stream);
+  const out = stream === 'display' ? await session.displayFunding() : await session.read(stream, lang());
   if (out.result !== 'ok') { views[stream] = null; paintStream(stream); say(`bk-${stream}-status`, api.outcomeWords(lang(), out), 'err'); return; }
   views[stream] = out.value; say(`bk-${stream}-status`, ''); paintStream(stream);
 }

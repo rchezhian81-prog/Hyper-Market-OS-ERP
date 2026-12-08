@@ -20,6 +20,7 @@ import { stockPeriodAccounts, stockValueCheck, type ClosingStockLine, type Stock
 import type { ControlTotalCheck } from '../../finance/src/index';
 import type { BudgetAssetDeps, BudgetVersion, FixedAssetFact } from '../../finance/src/budgets-assets';
 import { shopClock, tradingMonthIn, type ShopCalendarOf } from '../../../packages/calendar/src/shop-clock';
+import { openingCostJournalsIn, openingCostSourceId } from '../../finance/src/opening-stock-cost-books'; // OB-963
 
 const digest = (key: string): string => createHash('sha256').update(key).digest('hex').slice(0, 16);
 const all = async <T>(store: EventStore, tenantId: string, stream: string, type: string): Promise<T[]> =>
@@ -199,7 +200,18 @@ export async function stockValuationFor(input: { readonly store: EventStore; rea
   const unvaluedPurchases: string[] = [];
   const isOpening = (m: Movement): boolean => m.movementId.startsWith('opening-');
   // OB-288 P3 (M07-FR-04): a matched bill's landed charges posted into stock this month are part of the month's purchases.
-  for (const adj of await stockCostAdjustments(input.store, tenantId)) if (monthOf(adj.occurredAt) === period) receivedMinor += adj.valueMinor;
+  // OB-960: a cost TYPED and approved for opening stock the old system held no cost for (`typed-cost:` — no supplier bill) is
+  // not a purchase: opening loads never are (the books carry opening stock through the opening trial balance), and nothing
+  // may be put on the goods-received clearing that no bill will ever clear. OB-963 (owner, "books A"): its value enters the
+  // books by its OWN journal (Dr inventory / Cr opening-balance adjustment), so it is in "stock in the books before" and in the
+  // closing value alike — cost of goods sold is not moved by it; the adjustment waits while that journal is not posted.
+  let typedMinor = 0;
+  let typedLines = 0;
+  for (const adj of await stockCostAdjustments(input.store, tenantId)) {
+    if (monthOf(adj.occurredAt) !== period) continue;
+    if (adj.invoiceId.startsWith('typed-cost:')) { typedMinor += adj.valueMinor; typedLines += 1; continue; }
+    receivedMinor += adj.valueMinor;
+  }
   for (const m of movements.filter((x) => monthOf(x.occurredAt) === period)) {
     const storeId = storeOf(m.locationId);
     const atAverage = (): number | undefined => { const u = avg.costOf(m.productId, storeId); return u === undefined ? undefined : valueAtCost(m.quantityMinor, m.uom, { minor: u }); };
@@ -225,6 +237,10 @@ export async function stockValuationFor(input: { readonly store: EventStore; rea
     negative: closing.filter((l) => l.onHandMinor < 0),
     purchases: { receivedMinor, returnedToSupplierMinor, purchasesMinor: receivedMinor - returnedToSupplierMinor, unvalued: unvaluedPurchases },
     openingLoadsMinor,
+    ...(typedLines === 0 ? {} : { openingCostsTyped: {
+      valueMinor: typedMinor, lines: typedLines,
+      words: `${typedLines} opening stock line(s) had their cost typed and approved this month (₹${(typedMinor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) — in the closing stock value, not a purchase; each is in the books by its own opening stock journal (Dr inventory, Cr opening balance adjustment — OB-963), so it is not in cost of goods sold.`,
+    } }),
   };
 }
 
@@ -242,6 +258,18 @@ export async function outstandingStockPostingsFor(input: { readonly store: Event
   for (const l of losses) if (l.lostValueMinor > 0 && monthOf(l.resolvedAt) <= period && !lossPosted.has(lossSourceId(l))) out.push(lossSourceId(l));
   // OB-66: a damaged write-off HELD on an open count is a write-off of the month not in the books yet — the adjustment waits.
   out.push(...await unappliedHeldWriteOffs(input.store, tenantId, period, await shopClock(input.calendar).calendar(tenantId)));
+  // OB-963: a typed and approved opening stock cost whose own journal is not in the books yet (waiting for the accountant's
+  // rule) — the closing stock value already holds it, so adjusting now would put it into cost of goods sold. The adjustment waits.
+  const [typed, journals] = await Promise.all([
+    all<{ kind: string; grnId: string; lineId: string; at: string }>(input.store, tenantId, streamName(STREAM.inventory, 'opening-stock-cost'), 'OpeningStockCostFact'),
+    pb.journals(tenantId),
+  ]);
+  const openingPosted = new Set(openingCostJournalsIn(journals).map((j) => j.openingStockCost.sourceId));
+  for (const c of typed) {
+    if (c.kind !== 'approved') continue;
+    const id = openingCostSourceId(c.grnId, c.lineId);
+    if (monthOf(c.at) <= period && !openingPosted.has(id)) out.push(id);
+  }
   return out;
 }
 

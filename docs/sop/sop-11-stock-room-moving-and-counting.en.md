@@ -87,6 +87,8 @@ office**, or **Refused — a person must look at this** (tell the store manager)
 - **Warehouse** — the bins, how full each is, and **Exceptions**; **What a bin holds** → **Show it**.
 - **Adjust a quantity** — the register of corrections asked for, with **Show decided ones too**. Ask for a correction
   from the handheld (**Adjust stock**); asking from this office page is refused for your role.
+- **Opening stock cost** — opening stock the old system held no cost for. The owner or the store manager types its cost
+  and a different one of them approves it; typing or approving it is refused for your role. Tell them if you know a cost.
 - **Stock health** — read only: what needs attention (for example negative stock: count the line, never adjust it to
   zero) and the stock figures.
 - **Record a write-off**, **Packaging and crates** — losses and packaging movements are the store manager's; head

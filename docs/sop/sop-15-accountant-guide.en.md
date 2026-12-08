@@ -123,7 +123,10 @@ list** and **Download to Excel**.
 **Cash, accounts & GST**
 - **Accounts and Tally names** — once, before anything posts: which account each kind of posting goes to, and its name
   in Tally. **Kinds waiting for a rule** post nothing until mapped; **Accounts with no Tally name** keep their vouchers
-  out of the Tally file. Which account is your decision.
+  out of the Tally file. Which account is your decision. **Opening stock cost** (`opening_stock_cost`, OB-963): when a
+  cost typed for opening stock the old system had no cost for is approved, it posts its own journal — debit the
+  inventory account (the SAME account the month-end stock adjustment uses), credit the opening-balance adjustment
+  (suggested `opening_balance_adjustment`, an equity account; confirm it). Until you add the rule, it waits.
 - **Tally files** — every week (or as your CA asks): **Show the daily files**, then download a day and import it in
   Tally. **Make the files now** builds any day not yet made. A day Tally could not be given waits with its reason; it is
   never dropped. **Supplier bills for Tally, for a month**: pick the **Month** and press **Make the month's
@@ -133,6 +136,9 @@ list** and **Download to Excel**.
   **For the CA**. To close, under **Close and sign this month** press **Ask for the signature**; the signature is given
   on **Approvals**; then the owner presses **Close the month**. After that no day of the month can be posted or changed.
   A closed month is reopened only with **Ask for approval** and a reason.
+  On **Into the books**, **Opening stock costs typed and approved** lists each approved opening stock cost, whether its
+  journal is in the books and, if not, why. After you add the rule, press **Post what is not in the books** once. The
+  month-end stock adjustment waits while one is not in the books (else cost of goods sold would take it).
 - **Finance** — the month's figures twice (the shop's own record and what the accounts received) and **What is stopping
   this month closing**. Closing is on Month-end, not here.
 - **Reconciliation** — opens Month-end on **Card and UPI with no answer**.

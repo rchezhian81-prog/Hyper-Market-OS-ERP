@@ -390,6 +390,13 @@ export interface BillCost {
    * so its price-difference report can compare, and nothing is revalued (quantity and value 0 here).
    */
   readonly costWasKnown?: true;
+  /**
+   * OB-960 (owner, 8 Dec 2026, in writing: "1 B"): an OPENING line whose old ERP held no cost (`no_cost_in_old_system`) took
+   * its cost from a person who typed it and a DIFFERENT person who approved it — not from a supplier bill. `invoiceId` is then
+   * `typed-cost:<proposalId>` (no bill), `matchedBy` the approver and `typedBy` the person who typed it.
+   */
+  readonly because?: 'typed_and_approved';
+  readonly typedBy?: string;
 }
 
 /** The figures each receiving path books a receipt's lines at (Round 6 · OB-509). */

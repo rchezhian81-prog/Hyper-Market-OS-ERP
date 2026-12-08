@@ -97,6 +97,8 @@ export const HEAD_OFFICE_PAGE_SCREENS = Object.freeze([
   'production-costs',
   // U6 (UI/UX gap audit, 7 Nov 2026 · §27 Inventory): the stock ledger, the quarantine register, a stock correction with a reason.
   'stock-ledger', 'quarantine', 'stock-adjustments',
+  // OB-960 (owner, 8 Dec 2026): Opening stock cost — the cost of opening stock loaded with its cost not known, two people.
+  'opening-stock-cost',
   // U6 (M21-FR-03 · M21-FR-04 · M16-FR-02): Compensation for approval, Customer satisfaction, Check consent.
   'compensation', 'satisfaction', 'consent-check',
 ] as const);
@@ -228,6 +230,7 @@ const GLOBAL_OF: Readonly<Record<HeadOfficePageScreen, string>> = Object.freeze(
   'stock-ledger': 'stockLedgerData',
   quarantine: 'quarantineData',
   'stock-adjustments': 'stockAdjustmentsData',
+  'opening-stock-cost': 'openingStockCostData',
 });
 
 export const HEAD_OFFICE_PAGES: readonly HeadOfficePage[] = Object.freeze(HEAD_OFFICE_PAGE_SCREENS.map((screen) => Object.freeze({

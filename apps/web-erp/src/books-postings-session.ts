@@ -3,13 +3,15 @@
 // centres tie to the ledger" · D09-FR-06 · D02-FR-06 · M22-FR-02 · P-08 · hard rule #2) — a tested, DOM-free session over
 // head-office routes no screen reached:
 //
-//   INTO THE BOOKS — five registers whose movements reach the books through the accountant's posting map, each read
+//   INTO THE BOOKS — six registers whose movements reach the books through the accountant's posting map, each read
 //   (what is there, what is posted, what is not) and posted by ONE click (head office posts each movement once; a re-run
 //   posts nothing twice; what the map cannot post comes back as an exception, said by name, never zero):
 //     • business-customer invoices and collections       GET /v1/finance/b2b/postings          POST /v1/finance/b2b/post
 //     • count differences and write-offs                 GET /v1/finance/stock-adjustments    POST /v1/finance/stock-adjustments/post
 //     • stock confirmed lost (indents, transfers)        GET /v1/finance/stock-losses         POST /v1/finance/stock-losses/post
 //     • the shop's own delivery fleet settlements        GET /v1/finance/fleet-settlements    POST /v1/finance/fleet-settlements/post
+//     • typed and approved opening stock costs (OB-963)  GET /v1/finance/opening-stock-costs  POST /v1/finance/opening-stock-costs/post
+//       (each posts its own journal with the approval; what waited for the accountant's rule posts here, once)
 //     • supplier display funding — each RECEIPT is recorded as it arrived (amount, day, bank reference), refused by head
 //       office above what the contract still has outstanding:
 //                                                        GET /v1/finance/display-funding      POST /v1/finance/display-funding/:contractId/receipts/:receiptId
@@ -26,13 +28,14 @@ import { makeCaller, outcomeIn, newId, type Outcome } from './r4-insight-call';
 import { signedPaiseOf } from './settlement-bank-session';
 
 export type Lang = 'en' | 'ta';
-export type Stream = 'b2b' | 'stock' | 'losses' | 'fleet' | 'display';
-export const STREAMS: readonly Stream[] = ['b2b', 'stock', 'losses', 'fleet', 'display'];
+export type Stream = 'b2b' | 'stock' | 'losses' | 'fleet' | 'opening' | 'display';
+export const STREAMS: readonly Stream[] = ['b2b', 'stock', 'losses', 'fleet', 'opening', 'display'];
 
 export const BOOKS_POSTINGS_COPY = {
   en: {
     tabBooks: 'Into the books', booksH: 'Movements into the books', booksLede: 'Each register below reaches the books through the accountant\'s posting map. Read it to see what is posted and what is not; post puts every movement not yet posted in the books, once. Anything the map cannot post is listed by name — never posted at zero.',
     b2bH: 'Business customer invoices and collections', stockH: 'Count differences and write-offs', lossesH: 'Stock confirmed lost (indents and transfers)', fleetH: 'Own delivery fleet settlements', displayH: 'Supplier display funding',
+    openingH: 'Opening stock costs typed and approved', each: 'each', typedBy: 'typed by', approvedBy: 'approved by',
     read: 'Read', post: 'Post what is not in the books', posted: '{count} entr(ies) put in the books.', nothingPosted: 'Nothing new was posted.', notPosted: 'Not posted: {id} ({reason}) — {detail}',
     inRegister: 'In the register', inBooks: 'In the books', waiting: 'Not yet in the books', valueRegister: 'Value in the register', valueBooks: 'Value in the books', unvalued: 'Cannot be valued (no cost held)',
     isPosted: 'in the books', notYet: 'not yet in the books', noRows: 'Nothing in this register yet.', notConnected: 'No books are connected here.',
@@ -57,6 +60,7 @@ export const BOOKS_POSTINGS_COPY = {
   ta: {
     tabBooks: 'கணக்குப் புத்தகத்தில்', booksH: 'புத்தகத்தில் சேரும் அசைவுகள்', booksLede: 'கீழே உள்ள ஒவ்வொரு பதிவேடும் கணக்காளரின் பதிவு வரைபடம் மூலம் புத்தகத்தை அடைகிறது. எது பதிந்தது, எது இல்லை என்று பார்க்கப் படிக்கவும்; பதி என்பது இன்னும் பதியாத ஒவ்வொரு அசைவையும் ஒருமுறை புத்தகத்தில் சேர்க்கும். வரைபடம் பதிய முடியாதவை பெயருடன் பட்டியலிடப்படும் — பூஜ்ஜியமாகப் பதியப்படாது.',
     b2bH: 'வணிக வாடிக்கையாளர் விலைப்பட்டியல்களும் வசூலும்', stockH: 'எண்ணிக்கை வேறுபாடுகளும் தள்ளுபடிகளும்', lossesH: 'இழந்ததாக உறுதியான சரக்கு (கோரிக்கைகள், இடமாற்றங்கள்)', fleetH: 'சொந்த விநியோக வாகனத் தீர்வுகள்', displayH: 'சப்ளையர் காட்சி நிதி',
+    openingH: 'தட்டச்சு செய்து ஒப்புக்கொள்ளப்பட்ட தொடக்க இருப்பு விலைகள்', each: 'ஒன்றுக்கு', typedBy: 'தட்டச்சு செய்தவர்', approvedBy: 'ஒப்புக்கொண்டவர்',
     read: 'படி', post: 'புத்தகத்தில் இல்லாததைப் பதி', posted: '{count} பதிவுகள் புத்தகத்தில் சேர்க்கப்பட்டன.', nothingPosted: 'புதிதாக எதுவும் பதியப்படவில்லை.', notPosted: 'பதியப்படவில்லை: {id} ({reason}) — {detail}',
     inRegister: 'பதிவேட்டில்', inBooks: 'புத்தகத்தில்', waiting: 'இன்னும் புத்தகத்தில் இல்லை', valueRegister: 'பதிவேட்டு மதிப்பு', valueBooks: 'புத்தக மதிப்பு', unvalued: 'மதிப்பிட முடியாது (விலை இல்லை)',
     isPosted: 'புத்தகத்தில் உள்ளது', notYet: 'இன்னும் புத்தகத்தில் இல்லை', noRows: 'இந்தப் பதிவேட்டில் இன்னும் எதுவும் இல்லை.', notConnected: 'இங்கே கணக்குப் புத்தகம் இணைக்கப்படவில்லை.',
@@ -91,6 +95,8 @@ const PATHS: Readonly<Record<Exclude<Stream, 'display'>, { readonly read: string
   stock: { read: '/v1/finance/stock-adjustments', post: '/v1/finance/stock-adjustments/post' },
   losses: { read: '/v1/finance/stock-losses', post: '/v1/finance/stock-losses/post' },
   fleet: { read: '/v1/finance/fleet-settlements', post: '/v1/finance/fleet-settlements/post' },
+  // OB-963 (owner, "books A"): a typed and approved opening stock cost's own journal (Dr inventory / Cr opening adjustment).
+  opening: { read: '/v1/finance/opening-stock-costs', post: '/v1/finance/opening-stock-costs/post' },
 };
 
 /** One movement as the screen shows it: what it is, its value (null = not known, never zero), and whether it is posted. */
@@ -108,8 +114,11 @@ const strs = (v: unknown): readonly string[] => (Array.isArray(v) ? v.filter((x)
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
+const inr = (m: number): string => `₹${(m / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const qty = (q: number, uom: string): string => (uom === 'kg' || uom === 'l' || uom === 'ltr' ? `${(q / 1000).toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${uom}` : `${q} ${uom}`);
+
 /** Head office's register answer, laid out the same way for every stream. Pure. */
-export function streamView(stream: Exclude<Stream, 'display'>, body: unknown): StreamView {
+export function streamView(stream: Exclude<Stream, 'display'>, body: unknown, lang: Lang = 'en'): StreamView {
   const b = (body ?? {}) as Raw;
   const unposted = new Set(strs(b['unposted']));
   let rows: StreamRow[] = [];
@@ -122,6 +131,13 @@ export function streamView(stream: Exclude<Stream, 'display'>, body: unknown): S
     rows = arr(b['sources']).map((s) => ({ id: str(s['sourceId']), what: `${str(s['kind'])} · ${str(s['productId'])} ${String(s['quantityMinor'] ?? '')} ${str(s['uom'])} · ${str(s['locationId'])} · ${str(s['reason'])}`, valueMinor: num(s['valueMinor']), posted: !unposted.has(str(s['sourceId'])) }));
   } else if (stream === 'losses') {
     rows = arr(b['losses']).map((l) => ({ id: str(l['sourceId']), what: `${str(l['kind'])} · ${str(l['transferId'])} · ${str(l['fromLocationId'])} → ${str(l['toLocationId'])} · ${str(l['reasonCode'])}`, valueMinor: num(l['lostValueMinor']), posted: !unposted.has(str(l['sourceId'])) }));
+  } else if (stream === 'opening') {
+    const w = (k: string): string => booksWords(lang, k);
+    rows = arr(b['costs']).map((c) => ({
+      id: str(c['sourceId']),
+      what: `${str(c['name']) || str(c['productId'])} · ${qty(num(c['quantityMinor']) ?? 0, str(c['uom']))} at ${inr(num(c['unitCostMinor']) ?? 0)} ${w('each')} · ${w('typedBy')} ${str(c['typedBy'])}, ${w('approvedBy')} ${str(c['approvedBy'])} · ${str(c['receiptNumber'])}`,
+      valueMinor: num(c['valueMinor']), posted: c['posted'] === true,
+    }));
   } else {
     rows = arr(b['movements']).map((m) => ({ id: str(m['movementId']), what: `${str(m['kind'])} · ${str(m['routeId'])}${str(m['reference']) === '' ? '' : ` · ${str(m['reference'])}`}`, valueMinor: num(m['amountMinor']), posted: m['posted'] === true }));
   }
@@ -132,7 +148,7 @@ export function streamView(stream: Exclude<Stream, 'display'>, body: unknown): S
   return {
     rows, inRegister: rows.length, inBooks: rows.length - waiting, waiting, valueMinor, postedValueMinor,
     unvalued: rows.filter((r) => r.valueMinor === null).length,
-    detail: typeof b['detail'] === 'string' ? b['detail'] : null, connected: b['connected'] !== false,
+    detail: typeof b['detail'] === 'string' ? b['detail'] : typeof b['waiting'] === 'string' ? b['waiting'] : null, connected: b['connected'] !== false,
   };
 }
 
@@ -180,7 +196,7 @@ const CUTOFF = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export interface BooksPostingsSession {
   readonly may: { readonly named: boolean; readonly read: boolean; readonly post: boolean };
-  read(stream: Exclude<Stream, 'display'>): Done<StreamView>;
+  read(stream: Exclude<Stream, 'display'>, lang?: Lang): Done<StreamView>;
   post(stream: Exclude<Stream, 'display'>): Done<PostAnswer>;
   displayFunding(): Done<DisplayFunding>;
   recordReceipt(contractId: string, f: ReceiptForm): Done<{ readonly outstandingMinor?: number; readonly alreadyRecorded: boolean }>;
@@ -211,10 +227,10 @@ export function createBooksPostingsSession(input: {
   };
   return {
     may,
-    read: async (stream) => {
+    read: async (stream, lang = 'en') => {
       const g = gate('read'); if (g) return g;
       const out = await call<unknown>('GET', PATHS[stream].read);
-      return out.result === 'ok' ? { result: 'ok', value: streamView(stream, out.value) } : out;
+      return out.result === 'ok' ? { result: 'ok', value: streamView(stream, out.value, lang) } : out;
     },
     post: async (stream) => gate('post') ?? call<PostAnswer>('POST', PATHS[stream].post, {}),
     displayFunding: async () => gate('read') ?? call<DisplayFunding>('GET', '/v1/finance/display-funding'),

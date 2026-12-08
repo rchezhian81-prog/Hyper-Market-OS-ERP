@@ -95,13 +95,13 @@ describe.skipIf(!existsSync(CHROMIUM))('OB-958: a Stock Report line with no cost
     // ── the panel: ONE amber line with the count — not red, Prepare stays open ─────────────────────────────────────────
     const line = page.locator('#check-list .check[data-check="cost-not-known"]');
     expect(await line.getAttribute('data-tone')).toBe('warn');
-    expect(await line.locator('.words').textContent()).toBe('1 item line(s) load with cost not known — type their cost. Bpal gives them no cost (Amount 0), so their quantity loads and their cost stays "not known" — never zero — and they are left out of every stock value until a person types it. The list: "Show: Cost not known" below.');
+    expect(await line.locator('.words').textContent()).toBe('1 item line(s) load with cost not known — type their cost on the office screen “Opening stock cost” (Stock & counts); a second person approves it. Bpal gives them no cost (Amount 0), so their quantity loads and their cost stays "not known" — never zero — and they are left out of every stock value until a person types it. The list: "Show: Cost not known" below.');
     expect(await page.isDisabled('#prepare-btn')).toBe(false);
     await shot(page, 'panel-cost-not-known-en.png', '#checks');
 
     // ── the list: the "Cost not known" tile → the soap, "Cost: not known", no value of its own ──────────────────────────
     expect(await page.isVisible('#stock-no-cost')).toBe(true);
-    expect(await textOf(page, '#stock-no-cost')).toContain('1 item line(s) load with cost not known — type their cost.');
+    expect(await textOf(page, '#stock-no-cost')).toContain('1 item line(s) load with cost not known — type their cost on the office screen “Opening stock cost” (Stock & counts); a second person approves it.');
     await page.click('#tile-no-cost');
     await page.waitForSelector('#stock-lines .stock-line[data-cost-not-known="yes"]');
     const cards = page.locator('#stock-lines .stock-line');
@@ -129,7 +129,7 @@ describe.skipIf(!existsSync(CHROMIUM))('OB-958: a Stock Report line with no cost
     await waitMsg(page, 'Prepared ');
     await signIn(page, MANAGER);
     await page.waitForSelector('#load-list .load-card button.accept');
-    expect(await textOf(page, '#load-list .load-stock')).toContain('1 item line(s) load with cost not known — not in that value; type their cost.');
+    expect(await textOf(page, '#load-list .load-stock')).toContain('1 item line(s) load with cost not known — not in that value; type their cost on the office screen “Opening stock cost”.');
     expect(await page.locator('#check-list .check[data-check="cost-not-known"]').getAttribute('data-tone')).toBe('warn');
     await shot(page, 'accept-view-cost-not-known-en.png', 'main');
     await page.click('#load-list .load-card button.accept');

@@ -4905,6 +4905,13 @@
           "costWasKnown": {
             "type": "boolean",
             "const": true
+          },
+          "because": {
+            "type": "string",
+            "const": "typed_and_approved"
+          },
+          "typedBy": {
+            "type": "string"
           }
         },
         "additionalProperties": true

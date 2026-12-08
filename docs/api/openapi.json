@@ -34026,6 +34026,135 @@
         }
       }
     },
+    "/v1/finance/opening-stock-costs": {
+      "get": {
+        "operationId": "getFinanceOpeningStockCosts",
+        "tags": [
+          "API-09 Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "finance.period.read",
+        "x-entitlement": null,
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFinanceOpeningStockCostsReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"finance.period.read\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/finance/opening-stock-costs/post": {
+      "post": {
+        "operationId": "postFinanceOpeningStockCostsPost",
+        "tags": [
+          "API-09 Finance"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "finance.journal.post",
+        "x-entitlement": null,
+        "x-idempotent": true,
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "A replay with the same key and body returns the first answer; the same key with a different body is refused (409)."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "description": "This route reads no body; anything sent is ignored.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-request-body": "none",
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostFinanceOpeningStockCostsPostReply200"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostFinanceOpeningStockCostsPostReply201"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Unreadable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"finance.journal.post\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/v1/finance/outward-supplies/{documentId}": {
       "post": {
         "operationId": "postFinanceOutwardSuppliesByDocumentId",
@@ -64015,6 +64144,228 @@
                 }
               }
             }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/inventory/opening-stock-cost": {
+      "get": {
+        "operationId": "getInventoryOpeningStockCost",
+        "tags": [
+          "API-04 Inventory"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "inventory.availability.read",
+        "x-entitlement": null,
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInventoryOpeningStockCostReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"inventory.availability.read\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/inventory/opening-stock-cost/{proposalId}": {
+      "post": {
+        "operationId": "postInventoryOpeningStockCostByProposalId",
+        "tags": [
+          "API-04 Inventory"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "inventory.movement.append",
+        "x-entitlement": null,
+        "x-idempotent": true,
+        "parameters": [
+          {
+            "name": "proposalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "A replay with the same key and body returns the first answer; the same key with a different body is refused (409)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdRequest"
+              }
+            }
+          }
+        },
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdReply200"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdReply201"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Unreadable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"inventory.movement.append\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/inventory/opening-stock-cost/{proposalId}/decision": {
+      "post": {
+        "operationId": "postInventoryOpeningStockCostByProposalIdDecision",
+        "tags": [
+          "API-04 Inventory"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "inventory.movement.append",
+        "x-entitlement": null,
+        "x-idempotent": true,
+        "parameters": [
+          {
+            "name": "proposalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "A replay with the same key and body returns the first answer; the same key with a different body is refused (409)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdDecisionRequest"
+              }
+            }
+          }
+        },
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdDecisionReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Unreadable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"inventory.movement.append\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
@@ -138199,6 +138550,128 @@
         "x-body-schema": "derived",
         "x-derived-from": "services/finance/src/loyalty-liability.ts"
       },
+      "GetFinanceOpeningStockCostsReply": {
+        "type": "object",
+        "required": [
+          "costs",
+          "unposted",
+          "valueMinor",
+          "postedValueMinor",
+          "waiting",
+          "journals",
+          "asAt"
+        ],
+        "properties": {
+          "costs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sourceId",
+                "entryId",
+                "posted",
+                "grnId",
+                "receiptNumber",
+                "lineId",
+                "proposalId",
+                "productId",
+                "quantityMinor",
+                "uom",
+                "unitCostMinor",
+                "valueMinor",
+                "typedBy",
+                "approvedBy",
+                "at"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "entryId": {
+                  "type": "string"
+                },
+                "posted": {
+                  "type": "boolean"
+                },
+                "grnId": {
+                  "type": "string"
+                },
+                "receiptNumber": {
+                  "type": "string"
+                },
+                "lineId": {
+                  "type": "string"
+                },
+                "proposalId": {
+                  "type": "string"
+                },
+                "productId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "quantityMinor": {
+                  "type": "number"
+                },
+                "uom": {
+                  "type": "string"
+                },
+                "unitCostMinor": {
+                  "type": "number"
+                },
+                "valueMinor": {
+                  "type": "number"
+                },
+                "typedBy": {
+                  "type": "string"
+                },
+                "approvedBy": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "unposted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "valueMinor": {
+            "type": "number"
+          },
+          "postedValueMinor": {
+            "type": "number"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "journals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostJournal"
+            }
+          },
+          "asAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/finance/src/opening-stock-cost-books.ts"
+      },
       "GetFinancePayablesReply": {
         "type": "object",
         "required": [
@@ -152623,6 +153096,34 @@
         "additionalProperties": true,
         "x-body-schema": "derived",
         "x-derived-from": "services/inventory/src/online-buffer.ts"
+      },
+      "GetInventoryOpeningStockCostReply": {
+        "type": "object",
+        "required": [
+          "rows",
+          "done",
+          "asAt"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostRow"
+            }
+          },
+          "done": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostDone"
+            }
+          },
+          "asAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
       },
       "GetInventoryPerformanceReply": {
         "type": "object",
@@ -199725,6 +200226,104 @@
         "x-body-schema": "derived",
         "x-derived-from": "services/finance/src/itc-store.ts"
       },
+      "PostFinanceOpeningStockCostsPostReply200": {
+        "type": "object",
+        "required": [
+          "posted",
+          "exceptions",
+          "asAt"
+        ],
+        "properties": {
+          "posted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostJournal"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sourceId",
+                "kind",
+                "reason",
+                "detail"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "asAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/finance/src/opening-stock-cost-books.ts"
+      },
+      "PostFinanceOpeningStockCostsPostReply201": {
+        "type": "object",
+        "required": [
+          "posted",
+          "exceptions",
+          "asAt"
+        ],
+        "properties": {
+          "posted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostJournal"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "sourceId",
+                "kind",
+                "reason",
+                "detail"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "asAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/finance/src/opening-stock-cost-books.ts"
+      },
       "PostFinanceOutwardSuppliesByDocumentIdReply200": {
         "type": "object",
         "required": [
@@ -226172,6 +226771,172 @@
         "additionalProperties": true,
         "x-body-schema": "derived",
         "x-derived-from": "services/inventory/src/online-buffer.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdDecisionReply": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "books",
+              "decision"
+            ],
+            "properties": {
+              "books": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "state",
+                      "entryId",
+                      "period"
+                    ],
+                    "properties": {
+                      "state": {
+                        "type": "string"
+                      },
+                      "entryId": {
+                        "type": "string"
+                      },
+                      "period": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "state",
+                      "reason",
+                      "words"
+                    ],
+                    "properties": {
+                      "state": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "words": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "decision": {
+                "$ref": "#/components/schemas/OpeningCostFact"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "decision",
+              "alreadyDecided"
+            ],
+            "properties": {
+              "decision": {
+                "$ref": "#/components/schemas/OpeningCostFact"
+              },
+              "alreadyDecided": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "decision"
+            ],
+            "properties": {
+              "decision": {
+                "$ref": "#/components/schemas/OpeningCostFact"
+              }
+            },
+            "additionalProperties": true
+          }
+        ],
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdDecisionRequest": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "refuse"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdReply200": {
+        "type": "object",
+        "required": [
+          "proposal",
+          "alreadyRecorded"
+        ],
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/OpeningCostFact"
+          },
+          "alreadyRecorded": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdReply201": {
+        "type": "object",
+        "required": [
+          "proposal"
+        ],
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/OpeningCostFact"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdRequest": {
+        "type": "object",
+        "required": [
+          "grnId",
+          "lineId",
+          "unitCostMinor"
+        ],
+        "properties": {
+          "grnId": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "unitCostMinor": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
       },
       "PostInventoryReceiptPolicyReply": {
         "type": "object",
@@ -279237,6 +280002,13 @@
           "costWasKnown": {
             "type": "boolean",
             "const": true
+          },
+          "because": {
+            "type": "string",
+            "const": "typed_and_approved"
+          },
+          "typedBy": {
+            "type": "string"
           }
         },
         "additionalProperties": true
@@ -310511,6 +311283,303 @@
         },
         "additionalProperties": true
       },
+      "OpeningCostDone": {
+        "type": "object",
+        "required": [
+          "grnId",
+          "receiptNumber",
+          "lineId",
+          "productId",
+          "quantityMinor",
+          "uom",
+          "unitCost",
+          "valueMinor",
+          "proposedBy",
+          "approvedBy",
+          "at"
+        ],
+        "properties": {
+          "grnId": {
+            "type": "string"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantityMinor": {
+            "type": "number"
+          },
+          "uom": {
+            "type": "string"
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/OrderLineCost"
+          },
+          "valueMinor": {
+            "type": "number"
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "OpeningCostFact": {
+        "type": "object",
+        "required": [
+          "proposalId",
+          "kind",
+          "grnId",
+          "lineId",
+          "productId",
+          "quantityMinor",
+          "uom",
+          "unitCost",
+          "valueMinor",
+          "by",
+          "at"
+        ],
+        "properties": {
+          "proposalId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "proposed",
+              "refused"
+            ]
+          },
+          "grnId": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "quantityMinor": {
+            "type": "number"
+          },
+          "uom": {
+            "type": "string"
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/OrderLineCost"
+          },
+          "valueMinor": {
+            "type": "number"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "OpeningCostJournal": {
+        "type": "object",
+        "required": [
+          "openingStockCost",
+          "entryId",
+          "period",
+          "documentDate",
+          "narrative",
+          "lines",
+          "postedBy"
+        ],
+        "properties": {
+          "openingStockCost": {
+            "type": "object",
+            "required": [
+              "sourceId",
+              "grnId",
+              "lineId",
+              "proposalId",
+              "valueMinor"
+            ],
+            "properties": {
+              "sourceId": {
+                "type": "string"
+              },
+              "grnId": {
+                "type": "string"
+              },
+              "lineId": {
+                "type": "string"
+              },
+              "proposalId": {
+                "type": "string"
+              },
+              "valueMinor": {
+                "type": "number"
+              },
+              "belongsTo": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "documentDate": {
+            "type": "string"
+          },
+          "narrative": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JournalLine.finance.index"
+            }
+          },
+          "postedBy": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "OpeningCostRow": {
+        "type": "object",
+        "required": [
+          "grnId",
+          "receiptNumber",
+          "lineId",
+          "productId",
+          "warehouseId",
+          "quantityMinor",
+          "uom",
+          "state"
+        ],
+        "properties": {
+          "grnId": {
+            "type": "string"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          },
+          "quantityMinor": {
+            "type": "number"
+          },
+          "uom": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_typed",
+              "refused",
+              "waiting"
+            ]
+          },
+          "waiting": {
+            "type": "object",
+            "required": [
+              "proposalId",
+              "unitCost",
+              "valueMinor",
+              "proposedBy",
+              "at",
+              "byYou"
+            ],
+            "properties": {
+              "proposalId": {
+                "type": "string"
+              },
+              "unitCost": {
+                "$ref": "#/components/schemas/OrderLineCost"
+              },
+              "valueMinor": {
+                "type": "number"
+              },
+              "proposedBy": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "byYou": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          "refused": {
+            "type": "object",
+            "required": [
+              "proposalId",
+              "unitCost",
+              "proposedBy",
+              "by",
+              "reason",
+              "at"
+            ],
+            "properties": {
+              "proposalId": {
+                "type": "string"
+              },
+              "unitCost": {
+                "$ref": "#/components/schemas/OrderLineCost"
+              },
+              "proposedBy": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
       "OpeningEvent": {
         "type": "object",
         "required": [
@@ -329694,6 +330763,26 @@
           },
           "openingLoadsMinor": {
             "type": "number"
+          },
+          "openingCostsTyped": {
+            "type": "object",
+            "required": [
+              "valueMinor",
+              "lines",
+              "words"
+            ],
+            "properties": {
+              "valueMinor": {
+                "type": "number"
+              },
+              "lines": {
+                "type": "number"
+              },
+              "words": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
           }
         },
         "additionalProperties": true
