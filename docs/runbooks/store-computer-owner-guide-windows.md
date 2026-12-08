@@ -822,11 +822,16 @@ When the GO is written:
        an Amount with no Qty. They are on the list (**Show: Set aside**) and in **Download what was set aside**.
      - **A line with Qty but Amount 0 (OB-958, your decision of 8 Dec 2026, "My answer is B").** Bpal holds no cost for
        it, so its **quantity loads** and its **cost stays "not known"** — never zero, never a guess. The check panel has
-       an amber line **"N item line(s) load with cost not known — type their cost"**; the opening stock part has a
+       an amber line **"N item line(s) load with cost not known — type their cost on the office screen “Opening stock
+       cost” (Stock & counts); a second person approves it"**; the opening stock part has a
        **Cost not known** tile and **Show: Cost not known** lists each item with **Cost: not known**; **Download the items
        with cost not known (Excel)** gives the list. Such stock is in no stock value until its cost is typed: the stock
-       value says "₹… — N items have no cost yet". (The way to type the cost is waiting for your decision — see
-       docs/STATUS.md.)
+       value says "₹… — N items have no cost yet". **Typing the cost (your decision of 8 Dec 2026, "1 B", OB-960):** on
+       the office screens, **Stock & counts → Opening stock cost** lists each such item with **Cost: not known**. One
+       person types what one unit cost (one kg for a loose item) and presses **Type the cost** (a sheet shows the value it
+       adds); the row then says **Waiting for approval by a second person**. A DIFFERENT person presses **Approve** (or
+       **Refuse** with a reason). Only then is the item in the stock value; it leaves the list and shows under **Costs
+       typed and approved**. ₹0 is refused; nobody approves their own.
      - **Money:** the value ("Amount") is kept **to the paisa**. When one piece's cost does not divide into whole paise
        (23 for ₹2,021.71 is ₹87.90 and a bit), the page shows ₹87.90 "rounded" and says so; the stock is still booked at
        exactly ₹2,021.71.

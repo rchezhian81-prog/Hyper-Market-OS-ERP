@@ -19,7 +19,7 @@ none.
 
 ## 1. Every screen of the office menu
 
-176 screens. Every one is named in at least one guide sheet. "Who may open it" is worked out from each role's
+177 screens. Every one is named in at least one guide sheet. "Who may open it" is worked out from each role's
 permissions (`services/api/src/roles.ts`); every role that may open a screen has it named in its own sheet(s).
 
 | Screen id | Screen | Workspace | Who may open it | Explained in |
@@ -65,6 +65,7 @@ permissions (`services/api/src/roles.ts`); every role that may open a screen has
 | `stock-ledger` | Stock ledger | Stock & counts | Owner, Manager, Receiver/QC, Warehouse | SOP-08, SOP-10, SOP-11, SOP-17 |
 | `quarantine` | Quarantine | Stock & counts | Owner, Manager, Receiver/QC | SOP-08, SOP-10, SOP-17 |
 | `stock-adjustments` | Adjust a quantity | Stock & counts | Owner, Manager, Receiver/QC, Warehouse | SOP-08, SOP-11, SOP-17 |
+| `opening-stock-cost` | Opening stock cost | Stock & counts | Owner, Manager, Receiver/QC, Warehouse | SOP-08, SOP-11, SOP-17 |
 | `waste` | Waste & write-off | Waste, expiry & returns | Owner, Manager | SOP-08, SOP-17 |
 | `scrap` | Scrap and recycling | Waste, expiry & returns | Owner, Manager, Accountant | SOP-08, SOP-15, SOP-17 |
 | `packaging` | Packaging and crates | Stock & counts | Owner, Manager, Receiver/QC, Warehouse | SOP-08, SOP-11, SOP-17 |

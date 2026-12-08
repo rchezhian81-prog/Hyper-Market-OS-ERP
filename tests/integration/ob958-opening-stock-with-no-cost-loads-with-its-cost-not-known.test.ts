@@ -100,7 +100,7 @@ describe.each(backings)('OB-958: an opening stock line with no cost in Bpal load
       expect(v.checks.allPassed).toBe(true);
       const line = v.checks.checks.find((c) => c.id === 'cost-not-known')!;
       expect(line.tone).toBe('warn');
-      expect(line.en.startsWith('1 item line(s) load with cost not known — type their cost.')).toBe(true);
+      expect(line.en.startsWith('1 item line(s) load with cost not known — type their cost on the office screen “Opening stock cost” (Stock & counts); a second person approves it.')).toBe(true);
       expect(v.stock.summary.agrees).toBe(true);
       const soap = v.stock.lines.find((l) => l.itemId === '33')!;
       expect(soap).toMatchObject({ status: 'ready', costNotKnown: true, quantityMinor: 5 });
@@ -125,7 +125,7 @@ describe.each(backings)('OB-958: an opening stock line with no cost in Bpal load
       const accepted = await call(manager, 'POST', `/api/imports/${id}/loads/${loadId}/accept`, { pin: PINS[MANAGER] });
       expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
       const record = (await req('GET', `/v1/migration/loads/${loadId}`, undefined, OWNER)).body as { acceptance: { statement: string } };
-      expect(record.acceptance.statement).toContain('! 1 item line(s) load with cost not known — type their cost.');
+      expect(record.acceptance.statement).toContain('! 1 item line(s) load with cost not known — type their cost on the office screen “Opening stock cost” (Stock & counts); a second person approves it.');
       const applied = await call(owner, 'POST', `/api/imports/${id}/loads/${loadId}/apply`, { pin: PINS[OWNER] });
       expect(applied.status, JSON.stringify(applied.body)).toBe(200);
 

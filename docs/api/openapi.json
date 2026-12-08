@@ -64025,6 +64025,228 @@
         }
       }
     },
+    "/v1/inventory/opening-stock-cost": {
+      "get": {
+        "operationId": "getInventoryOpeningStockCost",
+        "tags": [
+          "API-04 Inventory"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "inventory.availability.read",
+        "x-entitlement": null,
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInventoryOpeningStockCostReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"inventory.availability.read\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/inventory/opening-stock-cost/{proposalId}": {
+      "post": {
+        "operationId": "postInventoryOpeningStockCostByProposalId",
+        "tags": [
+          "API-04 Inventory"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "inventory.movement.append",
+        "x-entitlement": null,
+        "x-idempotent": true,
+        "parameters": [
+          {
+            "name": "proposalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "A replay with the same key and body returns the first answer; the same key with a different body is refused (409)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdRequest"
+              }
+            }
+          }
+        },
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdReply200"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdReply201"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Unreadable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"inventory.movement.append\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/v1/inventory/opening-stock-cost/{proposalId}/decision": {
+      "post": {
+        "operationId": "postInventoryOpeningStockCostByProposalIdDecision",
+        "tags": [
+          "API-04 Inventory"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "inventory.movement.append",
+        "x-entitlement": null,
+        "x-idempotent": true,
+        "parameters": [
+          {
+            "name": "proposalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "A replay with the same key and body returns the first answer; the same key with a different body is refused (409)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdDecisionRequest"
+              }
+            }
+          }
+        },
+        "x-body-schema": "derived",
+        "responses": {
+          "200": {
+            "description": "The reply, as the handler builds it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostInventoryOpeningStockCostByProposalIdDecisionReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Unreadable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "Not \"inventory.movement.append\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorReply"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/v1/inventory/performance": {
       "get": {
         "operationId": "getInventoryPerformance",
@@ -152624,6 +152846,34 @@
         "x-body-schema": "derived",
         "x-derived-from": "services/inventory/src/online-buffer.ts"
       },
+      "GetInventoryOpeningStockCostReply": {
+        "type": "object",
+        "required": [
+          "rows",
+          "done",
+          "asAt"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostRow"
+            }
+          },
+          "done": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCostDone"
+            }
+          },
+          "asAt": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
       "GetInventoryPerformanceReply": {
         "type": "object",
         "required": [
@@ -226173,6 +226423,115 @@
         "x-body-schema": "derived",
         "x-derived-from": "services/inventory/src/online-buffer.ts"
       },
+      "PostInventoryOpeningStockCostByProposalIdDecisionReply": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "decision",
+              "alreadyDecided"
+            ],
+            "properties": {
+              "decision": {
+                "$ref": "#/components/schemas/OpeningCostFact"
+              },
+              "alreadyDecided": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "decision"
+            ],
+            "properties": {
+              "decision": {
+                "$ref": "#/components/schemas/OpeningCostFact"
+              }
+            },
+            "additionalProperties": true
+          }
+        ],
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdDecisionRequest": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "refuse"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdReply200": {
+        "type": "object",
+        "required": [
+          "proposal",
+          "alreadyRecorded"
+        ],
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/OpeningCostFact"
+          },
+          "alreadyRecorded": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdReply201": {
+        "type": "object",
+        "required": [
+          "proposal"
+        ],
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/OpeningCostFact"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
+      "PostInventoryOpeningStockCostByProposalIdRequest": {
+        "type": "object",
+        "required": [
+          "grnId",
+          "lineId",
+          "unitCostMinor"
+        ],
+        "properties": {
+          "grnId": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "unitCostMinor": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true,
+        "x-body-schema": "derived",
+        "x-derived-from": "services/inventory/src/opening-stock-cost.ts"
+      },
       "PostInventoryReceiptPolicyReply": {
         "type": "object",
         "required": [
@@ -279237,6 +279596,13 @@
           "costWasKnown": {
             "type": "boolean",
             "const": true
+          },
+          "because": {
+            "type": "string",
+            "const": "typed_and_approved"
+          },
+          "typedBy": {
+            "type": "string"
           }
         },
         "additionalProperties": true
@@ -310507,6 +310873,236 @@
           },
           "ownerAction": {
             "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "OpeningCostDone": {
+        "type": "object",
+        "required": [
+          "grnId",
+          "receiptNumber",
+          "lineId",
+          "productId",
+          "quantityMinor",
+          "uom",
+          "unitCost",
+          "valueMinor",
+          "proposedBy",
+          "approvedBy",
+          "at"
+        ],
+        "properties": {
+          "grnId": {
+            "type": "string"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantityMinor": {
+            "type": "number"
+          },
+          "uom": {
+            "type": "string"
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/OrderLineCost"
+          },
+          "valueMinor": {
+            "type": "number"
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "OpeningCostFact": {
+        "type": "object",
+        "required": [
+          "proposalId",
+          "kind",
+          "grnId",
+          "lineId",
+          "productId",
+          "quantityMinor",
+          "uom",
+          "unitCost",
+          "valueMinor",
+          "by",
+          "at"
+        ],
+        "properties": {
+          "proposalId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "proposed",
+              "refused"
+            ]
+          },
+          "grnId": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "quantityMinor": {
+            "type": "number"
+          },
+          "uom": {
+            "type": "string"
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/OrderLineCost"
+          },
+          "valueMinor": {
+            "type": "number"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "OpeningCostRow": {
+        "type": "object",
+        "required": [
+          "grnId",
+          "receiptNumber",
+          "lineId",
+          "productId",
+          "warehouseId",
+          "quantityMinor",
+          "uom",
+          "state"
+        ],
+        "properties": {
+          "grnId": {
+            "type": "string"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "lineId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "warehouseId": {
+            "type": "string"
+          },
+          "quantityMinor": {
+            "type": "number"
+          },
+          "uom": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_typed",
+              "refused",
+              "waiting"
+            ]
+          },
+          "waiting": {
+            "type": "object",
+            "required": [
+              "proposalId",
+              "unitCost",
+              "valueMinor",
+              "proposedBy",
+              "at",
+              "byYou"
+            ],
+            "properties": {
+              "proposalId": {
+                "type": "string"
+              },
+              "unitCost": {
+                "$ref": "#/components/schemas/OrderLineCost"
+              },
+              "valueMinor": {
+                "type": "number"
+              },
+              "proposedBy": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "byYou": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          },
+          "refused": {
+            "type": "object",
+            "required": [
+              "proposalId",
+              "unitCost",
+              "proposedBy",
+              "by",
+              "reason",
+              "at"
+            ],
+            "properties": {
+              "proposalId": {
+                "type": "string"
+              },
+              "unitCost": {
+                "$ref": "#/components/schemas/OrderLineCost"
+              },
+              "proposedBy": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
           }
         },
         "additionalProperties": true

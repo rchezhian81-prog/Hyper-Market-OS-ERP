@@ -18,7 +18,7 @@ this live from `GET /v1/platform/api-manifest` (M36-FR-04).
 
 | APIs served | Endpoints | Writes | Idempotent writes | Feature-gated | Distinct permissions |
 |---|---|---|---|---|---|
-| 13 | 1774 | 1020 | 1020 | 196 | 454 |
+| 13 | 1777 | 1022 | 1022 | 196 | 454 |
 
 ## API-01 — Identity / Admin (M01–M02)
 
@@ -466,6 +466,9 @@ this live from `GET /v1/platform/api-manifest` (M36-FR-04).
 | POST | `/v1/inventory/on-shelf-availability/minimum` | `inventory.osa.configure` | core | yes |
 | GET | `/v1/inventory/online-availability` | `inventory.availability.read` | core | — |
 | POST | `/v1/inventory/online-buffer` | `inventory.online.buffer.set` | core | yes |
+| GET | `/v1/inventory/opening-stock-cost` | `inventory.availability.read` | core | — |
+| POST | `/v1/inventory/opening-stock-cost/:proposalId` | `inventory.movement.append` | core | yes |
+| POST | `/v1/inventory/opening-stock-cost/:proposalId/decision` | `inventory.movement.append` | core | yes |
 | GET | `/v1/inventory/performance` | `inventory.availability.read` | core | — |
 | GET | `/v1/inventory/quarantine` | `quality.hold.manage` | core | — |
 | GET | `/v1/inventory/receipt-policy` | `inventory.receipt.policy.read` | core | — |

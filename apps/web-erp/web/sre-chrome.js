@@ -849,6 +849,7 @@
     'stock-ledger': 'history',
     'quarantine': 'shield-alert',
     'stock-adjustments': 'sliders',
+    'opening-stock-cost': 'indian-rupee',
     'waste': 'trash',
     'write-off-capture': 'package-minus',
     'stock-health': 'activity',

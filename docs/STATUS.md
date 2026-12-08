@@ -19,6 +19,44 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Typing the cost of opening stock with cost not known — two people (OB-960–OB-962, D-184, 8 Dec 2026)
+Owner, in writing (8 Dec 2026): **"1 B, 2 B, licence A"**. Branch `claude/opening-stock-type-the-cost` (built on
+`claude/opening-stock-cost-not-known`, PR #1017; no pull request yet).
+- **Done (OB-960, "1 B"):** new office screen **Opening stock cost** (Stock & counts; Tamil **தொடக்க இருப்பின் விலை**).
+  It lists every item of opening stock that loaded with its cost not known (and only those), with its quantity and
+  "Cost: not known", and downloads to Excel. **Type the cost** (one unit; one kg for a loose item) shows a sheet with the
+  value it adds and only PROPOSES the cost: nothing is valued and the row says "Waiting for approval by a second person".
+  A **different** person presses **Approve** or **Refuse** (with a reason). After the approval the item is in the stock
+  value and the average buying cost (the same way a matched supplier bill makes a cost known, OB-509), it leaves the list
+  and shows under **Costs typed and approved**. The loaded receipt line is never changed. ₹0 is refused in words; the
+  person who typed it, a cashier and a receiver are refused. The Import page's amber line now names the screen. The
+  month's books do not count a typed opening cost as a purchase; the month's stock valuation says it in words.
+- **Recorded (no change):** OB-961 ("2 B") month-end closing stock keeps today's rule; OB-962 ("licence A") going back to
+  an older version that would not keep licence reduced mode stays refused (as built in #1016).
+- **Decided under OB-801:** see OB-960 — the permission pair is the receipt correction's and the write-off's
+  (`inventory.movement.append` types, a different holder approves; no new role, nobody newly holds anything — in practice
+  the owner and the store manager); the screen's own two steps rather than the Approvals inbox; its home beside **Adjust a
+  quantity**; one cost per whole unit; one proposal per item at a time; the value covers the units that came in; with no
+  internet the screen says nothing was changed (like a receipt correction — nothing queued); approved items stay visible.
+- **Tests:** unit 15; integration on memory and real PostgreSQL with a cold restart (typed → refused to the typer, a
+  receiver and a cashier → approved → valued; refused → typed again → approved; not a purchase); browser test (list,
+  ₹0 refused, sheet, Go back, waiting, Tamil, second manager approves, gone from the list, valued). Each failed first.
+  OB-958 tests updated for the Import page's words.
+- **Owner, in the store (after the next update):**
+  1. On the office screens open **Stock & counts → Opening stock cost**. Each item Bpal had no cost for shows "Cost: not
+     known". **Download to Excel** gives the list to look the costs up (supplier bills, or Bpal).
+  2. Type what ONE unit cost (one kg for loose goods) in the box on its row and press **Type the cost**. Check the sheet
+     (item · quantity · cost each · the value it adds) and press **Send for approval**. The row says "Waiting for approval
+     by a second person".
+  3. Ask the store manager to open the same screen and press **Approve** (or **Refuse** and say why). You cannot approve
+     your own; he cannot approve his own.
+  4. The item disappears from the list and shows under **Costs typed and approved**. On **Reports → Stock on hand**, the
+     value goes up by that amount and "Lines with stock at no known cost" goes down by one.
+- **Owner decision needed (money, for the daily batch):** how a typed opening cost goes into the books (options A/B/C in
+  the report: an opening-stock correction journal; or the month's cost of goods sold; or the CA by hand in the opening
+  trial balance). Until decided it is left out of the month's purchases and said in words on the month's stock valuation.
+- **Not done:** nothing else.
+
 ## Opening stock: a line with no cost loads with its cost not known (OB-958, D-182, 8 Dec 2026)
 Owner, in writing: **"My answer is B: load the quantity with its cost 'not known' until a person types it. Never load it at
 zero cost."** (changes OB-944 A). Branch `claude/opening-stock-cost-not-known` (no pull request yet).
@@ -44,14 +82,10 @@ zero cost."** (changes OB-944 A). Branch `claude/opening-stock-cost-not-known` (
   4. Prepare, Accept (store manager), Load as before. The store manager's load card says the same count.
   5. Next day, in the office Reports page, **Stock on hand**: "Lines with stock at no known cost" shows the same number;
      those items are on hand but not in the ₹ value.
-- **Owner decision needed (security/money, for the daily batch):** (1) who may TYPE a cost for these items, and with what
-  approval — no rule exists today (options A/B/C in the report). Until decided, the cost cannot be typed; the items stay on
-  hand with their cost not known and are listed. (2) The month-end closing stock in the books: an item that also has
-  costed deliveries has ALL its units valued at their average (today's rule for any stock received without a cost); an
-  item with no costed delivery at all is unvalued and the month's stock adjustment waits for it — keep, or change (options
-  in the report).
-- **Not done:** typing the cost (stopped on the decision above); the list is on the Import page only (no office list yet —
-  it belongs with the typing screen).
+- **Owner decisions — ANSWERED (8 Dec 2026, in writing: "1 B, 2 B"):** (1) who may type a cost — B, two people: one types,
+  a different person approves (built in OB-960, section above); (2) month-end closing stock in the books — B, keep
+  today's rule (OB-961, record only).
+- **Not done:** nothing (typing the cost and the office list are built in OB-960).
 
 ## A list's column headings no longer break letter by letter (D-181, OB-957, 4 Dec 2026)
 **What was wrong.** On a list with many columns (seen on **Weighing scales**), a short heading such as "Store" was
@@ -283,7 +317,7 @@ Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisio
   1. On the store computer open the front door, type a cashier's staff ID and PIN: My tasks opens; press My payslip and Help — both open. Type the address `…/users/` — it says the cashier may not open it.
   2. Sign in as the receiving person: open Help and procedures, press "I have read this" on a sheet.
   3. Sign in as the buyer: Buying → Reorder → type the store → "Show the settings and the proposal": the stock column shows numbers, not "Your role cannot read stock."
-- **Owner decision needed:** none. (Open only if you want it: should the Picker/Delivery driver PINs also open their own screens on the store computer, and should the Purchase approver also see stock? Both were left as they were.)
+- **Owner decision needed:** none. (The two optional questions — Picker/Delivery driver PINs opening their own screens, the Purchase approver seeing stock — were answered A on 3 Dec 2026 and built: OB-945, OB-946. Corrected in this note 8 Dec 2026.)
 ## Operations guide and coverage index (2 Dec 2026)
 - **Owner (2 Dec 2026):** "the user guide and operation guide for each requirement and feature." This part: how to RUN the
   system, and an index of which guide covers every screen and requirement. Built on the role guides (branch
@@ -344,7 +378,7 @@ Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisio
 - **Written (English and Tamil, in `docs/sop/`, in the help library):** SOP-10 stock room part 1 — signing in and receiving (Receiver / QC, Warehouse user); SOP-11 stock room part 2 — put away, pick, issue, transfers, counts, stock ledger; SOP-12 buying — requisitions, quotes, orders, suppliers, budget (Purchase user, Purchase approver); SOP-13 the picker handheld; SOP-14 the delivery driver's phone. Each: what the job does, signing in, the daily work step by step with the screens' own words, the other screens, what to do when it says something else, no-internet behaviour, requirement IDs. Every role's daily screens and every screen the role may open are covered. Tamil sheets marked "not yet checked by a Tamil reader".
 - **Checked in a real browser** on the test shop: each role's screens opened and read; the receive, pick, issue, transfer, count, requisition-quote-order, issue-from-Approvals, picker and driver flows run by their existing browser tests (all passing).
 - **Owner, in the store:** (1) as the owner, open **Help and procedures** → **For managers** → **The shop's own sheets**: SOP-10 to SOP-14 show **Not published** — press **Publish** on each (only after the decision below); (2) print the English sheets for the receiver, the warehouse person, the buyer, the approver, the picker and the driver, and walk each through their sheet on the real screen; (3) on **Training and adoption**, approve each new role's list (the adoption gate reads "not proven" until you do).
-- **Owner decision needed (security — who may read what):** the six roles (Receiver / QC, Warehouse user, Purchase user, Purchase approver, Picker, Delivery driver) cannot open **Help and procedures** nor acknowledge a sheet: their roles do not hold the help-reading and acknowledging words the cashier holds. A) Add those two words to the six roles through Users & roles (two-person change) — recommended; the guide then appears on each person's own Help page. B) Keep the roles as they are; the guides are printed and read on paper only, and are not published (publishing them would hold the adoption gate, since nobody in those roles could acknowledge them). C) Decide per role.
+- **Answered (2 Dec 2026, in writing: "1 A, 2 A, 3 A, 4 A"; corrected in this note 8 Dec 2026):** A — built, see OB-941. _The question was:_ the six roles (Receiver / QC, Warehouse user, Purchase user, Purchase approver, Picker, Delivery driver) cannot open **Help and procedures** nor acknowledge a sheet: their roles do not hold the help-reading and acknowledging words the cashier holds. A) Add those two words to the six roles through Users & roles (two-person change) — recommended; the guide then appears on each person's own Help page. B) Keep the roles as they are; the guides are printed and read on paper only, and are not published (publishing them would hold the adoption gate, since nobody in those roles could acknowledge them). C) Decide per role.
 - **Found while writing (not fixed, for a later batch):** the Purchase user's Buying → Reorder says "Your role cannot read stock." although the role sets reorder settings; the picker and the driver are refused at the office front door with "This PIN opens the till only…" (their pay and rota pages need an office sign-in).
 ## User guides — office (2 Dec 2026)
 - **Done (owner, 2 Dec: "prepare the user guide and operation guide for each requirement and feature"):** five sheets in
@@ -739,7 +773,7 @@ Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisio
   - **Receive:** each line has "MRP on the pack (₹)" and "Failed quality check / refused at the door". A different MRP is flagged for the buyer; failed units are held back for a second person to decide.
   - **Search box** on Goods receipt review, Suppliers, Waste & write-off and Approvals.
 - **Owner, in the store:** (1) install the next store-PC update; on a fresh install sell one item — the bill reads `1L01/26-27/00001`; Tills & devices lists the till with `L01`. (2) Open About (or Licence) on the store PC — English only; press தமிழ் — Tamil only; open Software update — still Tamil. (3) Sign out and back in — the sign-in page opens in the language you last chose. (4) Buying — the last two cards read "Open orders" and "Reorder". (5) Today → Receive: type the MRP off a pack and, for a bad carton, the number that failed the check. (6) Type a supplier's name in the new search box on Suppliers.
-- **Owner decision needed (money, batched):** OB-866 — where a supplier bill's "Round off" posts (A same round-off account as sales; B a separate purchase round-off account the accountant names; C no change). A1 waits for it.
+- **Answered (19 Nov 2026, in writing: "OB-866 B"; corrected in this note 8 Dec 2026):** B — built in batch 19, see OB-866. _The question was:_ where a supplier bill's "Round off" posts (A same round-off account as sales; B a separate purchase round-off account the accountant names; C no change). A1 waits for it.
 - **Not done:** A1 (round off) — waiting for OB-866. The MRP box and the failed-check count are on Receive (office); the warehouse handheld's receive screen does not have them yet. _(Done since: batch 20a, #969 — the handheld has both; still proved after D-031's change, pending list item 4, 27 Nov 2026.)_ The CA's written confirmation of OB-862 is an owner action.
 - **Next:** the owner's answer on OB-866; then the handheld's MRP box. _(Both done since: OB-866 B in batch 19, #966; the handheld's MRP box in batch 20a, #969.)_
 ## Batch 18b (19 Nov 2026) · Download to Excel, Print PO / GRN / statement, reports for a past period (D-080 – D-085 · OB-867 – OB-870)
@@ -750,9 +784,9 @@ Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisio
   - **Reports for a past day, week or month:** Today, Yesterday, This week, Last week, This month, Last month, or From – to. The store computer works them out from its own sales (no internet needed) and every report says exactly which days it covers. Margin, "things to look at" and "now" reports say "Not known for this period" with the reason; days before the store computer's first sale say "Not known before …".
   - **Item-wise sales:** in "What is selling, by department", Open a department to see each item's quantity, kg, rupees and margin ("Not known" where there is no cost).
 - **Owner, in the store:** (1) open Customers, press **Download to Excel**, open the file in Excel — Tamil names must read correctly; (2) Buying → Open orders → Show → **Print / save as PDF** on an order → choose "Save as PDF" or your printer; check the GSTINs and the PO number; (3) Goods receipt → **Print GRN** on a delivery; (4) Reports → Period → **Yesterday** → Show → "What is selling, by department" → **Open** on Grocery.
-- **Owner decision needed (tax, batched):** on the printed PO and GRN, GST is shown as each item's RATE only; no GST amount is worked out, because the buying rate's GST basis is not recorded. Options: **A** (as built) rates only, "GST amounts are on the supplier's tax invoice"; **B** treat the buying rate as before GST and print GST amount and total with GST; **C** treat it as including GST and print the GST inside it.
-- **Owner decision needed (money, batched):** margin for a PAST period is "Not known" because the store computer keeps only today's average buying cost. Options: **A** (as built) not known; **B** show it at today's cost, labelled "at today's buying cost"; **C** head office keeps a daily cost so past margins are exact (larger work).
-- **Owner decision needed (security, batched):** anyone who can open a list may download what they see (personal data still removed unless allowed). Options: **A** (as built); **B** only people with the export permission (owner, accountant, CA) may download.
+- **Answered (19 Nov 2026, in writing: "OB-876 A"; corrected in this note 8 Dec 2026):** A, as built — see OB-876. _The question was:_ on the printed PO and GRN, GST is shown as each item's RATE only; no GST amount is worked out, because the buying rate's GST basis is not recorded. Options: **A** (as built) rates only, "GST amounts are on the supplier's tax invoice"; **B** treat the buying rate as before GST and print GST amount and total with GST; **C** treat it as including GST and print the GST inside it.
+- **Answered (19 Nov 2026, in writing: "OB-877 A"; corrected in this note 8 Dec 2026):** A, as built — see OB-877. _The question was:_ margin for a PAST period is "Not known" because the store computer keeps only today's average buying cost. Options: **A** (as built) not known; **B** show it at today's cost, labelled "at today's buying cost"; **C** head office keeps a daily cost so past margins are exact (larger work).
+- **Answered (19 Nov 2026, in writing: "OB-878 A"; corrected in this note 8 Dec 2026):** A, as built — see OB-878. _The question was:_ anyone who can open a list may download what they see (personal data still removed unless allowed). Options: **A** (as built); **B** only people with the export permission (owner, accountant, CA) may download.
 - **Not done / blocked:** the supplier-statement button has no browser test of its own (its print view is proven in the integration test and the shared sheet in the PO/GRN browser test); the existing Reports "Write this out to a file" button is unchanged (the list download now does that job); a real .xlsx is not made (OB-867).
 
 ## Where things stand — 20 November 2026
@@ -824,7 +858,7 @@ Owner, in writing: **"1 A, 2 A, 3 A, 4 A"**. Branch `claude/owner-access-decisio
   - **One form layout (OB-859).** Labels above full-width boxes in a grid, 44px boxes, one heading size, one button size — in the shared stylesheet, so every office page takes it. "Decide held goods" now lines up.
   - **Bill numbers.** Proven on a store-PC copy: a till head office has registered numbers its first sale `1L01/26-27/00001` and Today's Recent activity shows it. A till head office has NOT registered numbers under a temporary `1T01/26-27/…` range, and the till says so and what to do (register it on Tills & devices).
 - **Owner, in the store:** (1) install the next store-PC update; (2) open Goods receipt — the menu and the page are English only; press தமிழ் — Tamil only; open another page — still Tamil; press English to go back; (3) open "More" and a group, open a page in it, then Today — the menu stays open where it was; (4) read the badge at the top right and tell me its exact words if it is not green; (5) on Tills & devices check that your till is listed — if not, register it, and the next bill reads `1L01/26-27/00001`.
-- **Owner decision needed (tax, batched):** should head office give the store computer's own till its lane code automatically the first time the store computer reports it (no person registers it), or keep the person's step on Tills & devices? See the final report's options.
+- **Answered (19 Nov 2026, in writing: "OB-862 A"; corrected in this note 8 Dec 2026):** A — head office gives the till its lane code by itself; built in batch 18a (#963), see OB-862. _The question was:_ should head office give the store computer's own till its lane code automatically the first time the store computer reports it (no person registers it), or keep the person's step on Tills & devices? See the final report's options.
 - **Not done yet:** the store computer's own system pages (About, Licence, Software update, Head office sign-in, Handheld seal) still show both languages stacked (they have no language switch); the sample-data strip's first line stays English on a page switched to Tamil after it opened; the language is not yet remembered on the sign-in page itself.
 
 ## Document numbers (OB-844–847) · 18 November 2026 · format A

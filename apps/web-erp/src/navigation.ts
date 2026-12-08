@@ -152,6 +152,7 @@ export const NAV_SEARCH_WORDS: Readonly<Record<string, { readonly en: string; re
   'stock-ledger': { en: 'ledger movements history balance running why does the system say', ta: 'பேரேடு நகர்வு வரலாறு' },
   'quarantine': { en: 'quarantine hold held batch quality release not sellable', ta: 'தனிமை காத்திருப்பு தொகுதி தரம்' },
   'stock-adjustments': { en: 'adjust correction correct quantity reason found damaged miscount', ta: 'திருத்தம் அளவு காரணம்' },
+  'opening-stock-cost': { en: 'opening stock cost not known type cost value bpal zero amount approve', ta: 'தொடக்க இருப்பு விலை தெரியவில்லை மதிப்பு' },
   'expiry': { en: 'expired date near expiry markdown recall batch', ta: 'காலாவதி' },
   'recall-trace': { en: 'recall batch lot trace', ta: 'திரும்பப் பெறுதல்' },
   'customers': { en: 'members segment duplicate merge', ta: 'வாடிக்கையாளர்' },
@@ -363,6 +364,9 @@ export const ERP_NAVIGATION: readonly NavItem[] = Object.freeze([
   { id: 'stock-ledger', label: 'Stock ledger', labelTa: 'சரக்குப் பேரேடு', path: '/stock-ledger', requires: 'inventory.availability.read', group: 'Inventory' },
   { id: 'quarantine', label: 'Quarantine', labelTa: 'தனிமைப்படுத்தல்', path: '/quarantine', requires: 'quality.hold.manage', group: 'Inventory' },
   { id: 'stock-adjustments', label: 'Adjust a quantity', labelTa: 'அளவைத் திருத்து', path: '/stock-adjustments', requires: 'inventory.availability.read', group: 'Inventory' },
+  // OB-960 (owner, 8 Dec 2026, in writing: "1 B"): opening stock loaded with its cost not known — one person types the cost, a
+  // different person approves it. Gated on the word both steps ask for (`inventory.movement.append`, the receipt-correction pair).
+  { id: 'opening-stock-cost', label: 'Opening stock cost', labelTa: 'தொடக்க இருப்பின் விலை', path: '/opening-stock-cost', requires: 'inventory.movement.append', group: 'Inventory' },
   { id: 'waste', label: 'Waste & write-off', labelTa: 'வீணானவை மற்றும் தள்ளுபடி', path: '/waste', requires: 'waste.view', group: 'Waste' },
   // Round 6 · M28-FR-02: scrap and recycling — every disposal with its weight, money and evidence, flagged (never refused) when
   // the evidence or the books are missing. Gated on the review the scrap routes check (`scrap.review.read`); recording needs

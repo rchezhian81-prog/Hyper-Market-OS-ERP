@@ -87,8 +87,8 @@ describe('OB-958: the check panel says how many lines load with their cost not k
     expect(p.allPassed).toBe(true);
     const line = p.checks.find((c) => c.id === 'cost-not-known')!;
     expect(line.tone).toBe('warn');
-    expect(line.en).toBe('2 item line(s) load with cost not known — type their cost. Bpal gives them no cost (Amount 0), so their quantity loads and their cost stays "not known" — never zero — and they are left out of every stock value until a person types it. The list: "Show: Cost not known" below.');
-    expect(line.ta).toBe('2 பொருள் வரிகள் அடக்க விலை தெரியாமல் ஏறும் — அவற்றின் விலையைப் பதியவும். Bpal-இல் அவற்றுக்கு அடக்க விலை இல்லை (தொகை 0); அளவு ஏறும், அடக்க விலை "தெரியாது" என்றே இருக்கும் — ஒருபோதும் பூஜ்யம் அல்ல — ஒருவர் பதியும் வரை எந்த இருப்பு மதிப்பிலும் சேராது. பட்டியல்: கீழே "காட்டு: விலை தெரியாதவை".');
+    expect(line.en).toBe('2 item line(s) load with cost not known — type their cost on the office screen “Opening stock cost” (Stock & counts); a second person approves it. Bpal gives them no cost (Amount 0), so their quantity loads and their cost stays "not known" — never zero — and they are left out of every stock value until a person types it. The list: "Show: Cost not known" below.');
+    expect(line.ta).toBe('2 பொருள் வரிகள் அடக்க விலை தெரியாமல் ஏறும் — அவற்றின் விலையை அலுவலகத் திரை “தொடக்க இருப்பின் விலை” (சரக்கும் எண்ணிக்கையும்) இல் பதியவும்; இன்னொருவர் ஒப்புக்கொள்வார். Bpal-இல் அவற்றுக்கு அடக்க விலை இல்லை (தொகை 0); அளவு ஏறும், அடக்க விலை "தெரியாது" என்றே இருக்கும் — ஒருபோதும் பூஜ்யம் அல்ல — ஒருவர் பதியும் வரை எந்த இருப்பு மதிப்பிலும் சேராது. பட்டியல்: கீழே "காட்டு: விலை தெரியாதவை".');
     // The negative Amount is still counted with the set-aside lines, in its own words.
     expect(p.checks.find((c) => c.id === 'set-aside')!.en).toBe('1 Stock Report line(s) set aside: 1 a negative Amount in Bpal. They do not load; each reason is in "Download the opening stock lines".');
   });

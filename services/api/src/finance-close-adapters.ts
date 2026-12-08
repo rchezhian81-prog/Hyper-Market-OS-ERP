@@ -199,7 +199,17 @@ export async function stockValuationFor(input: { readonly store: EventStore; rea
   const unvaluedPurchases: string[] = [];
   const isOpening = (m: Movement): boolean => m.movementId.startsWith('opening-');
   // OB-288 P3 (M07-FR-04): a matched bill's landed charges posted into stock this month are part of the month's purchases.
-  for (const adj of await stockCostAdjustments(input.store, tenantId)) if (monthOf(adj.occurredAt) === period) receivedMinor += adj.valueMinor;
+  // OB-960: a cost TYPED and approved for opening stock the old system held no cost for (`typed-cost:` — no supplier bill) is
+  // not a purchase: opening loads never are (the books carry opening stock through the opening trial balance), and nothing
+  // may be put on the goods-received clearing that no bill will ever clear. How its value enters the books is the owner's
+  // (asked with OB-960); until then it is left out of the month's purchases, never counted as one.
+  let typedMinor = 0;
+  let typedLines = 0;
+  for (const adj of await stockCostAdjustments(input.store, tenantId)) {
+    if (monthOf(adj.occurredAt) !== period) continue;
+    if (adj.invoiceId.startsWith('typed-cost:')) { typedMinor += adj.valueMinor; typedLines += 1; continue; }
+    receivedMinor += adj.valueMinor;
+  }
   for (const m of movements.filter((x) => monthOf(x.occurredAt) === period)) {
     const storeId = storeOf(m.locationId);
     const atAverage = (): number | undefined => { const u = avg.costOf(m.productId, storeId); return u === undefined ? undefined : valueAtCost(m.quantityMinor, m.uom, { minor: u }); };
@@ -225,6 +235,10 @@ export async function stockValuationFor(input: { readonly store: EventStore; rea
     negative: closing.filter((l) => l.onHandMinor < 0),
     purchases: { receivedMinor, returnedToSupplierMinor, purchasesMinor: receivedMinor - returnedToSupplierMinor, unvalued: unvaluedPurchases },
     openingLoadsMinor,
+    ...(typedLines === 0 ? {} : { openingCostsTyped: {
+      valueMinor: typedMinor, lines: typedLines,
+      words: `${typedLines} opening stock line(s) had their cost typed and approved this month (₹${(typedMinor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) — in the closing stock value, not a purchase. How this value goes into the books is the owner's decision (OB-960).`,
+    } }),
   };
 }
 

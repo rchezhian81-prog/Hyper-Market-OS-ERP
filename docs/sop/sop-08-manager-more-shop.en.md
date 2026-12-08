@@ -91,6 +91,9 @@ page — never you for yourself. Nothing is ever deleted: a correction is a new 
   **Return to supplier**.
 - **Adjust a quantity** — ask for a stock correction with a reason (**Ask for this correction**). Nothing moves until a
   different person approves.
+- **Opening stock cost** — opening stock the old system held no cost for ("Cost: not known"). Type what one unit cost
+  (**Type the cost**, for a weighed item the cost of one kg) and check the sheet; it then waits for a different person to
+  **Approve** or **Refuse** (with a reason). Only after the approval is it in the stock value. You never approve your own.
 - **Packaging and crates** — carry bags, crates and cold boxes: what came in, went out, came back, and what is still out.
 - **Warehouse** — the back store's bins: how full each is, what is in it; **Propose transfer**, **Assign task**.
 - **Store events** — festivals and local events (**Record the event**); the next forecasts and order proposals use them.

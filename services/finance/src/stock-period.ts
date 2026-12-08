@@ -75,6 +75,12 @@ export interface StockValuation {
   };
   /** Opening-load movements of the month (not purchases) — said so the reader can tie the figures out. */
   readonly openingLoadsMinor: number;
+  /**
+   * OB-960: costs TYPED and approved this month for opening stock the old system held no cost for — not purchases (no
+   * supplier bill), now in the closing stock value; said so the reader sees them. How they enter the books is asked of the
+   * owner (OB-960). Absent when there are none.
+   */
+  readonly openingCostsTyped?: { readonly valueMinor: number; readonly lines: number; readonly words: string };
 }
 
 /** The month's adjustment, worked out. Pure. */

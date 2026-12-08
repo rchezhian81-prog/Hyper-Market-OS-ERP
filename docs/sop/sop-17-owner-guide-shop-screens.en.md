@@ -87,7 +87,8 @@ what the screen is for, when to use it, and the main steps.
     line with a reason and a person.
 33. **Quarantine** — stock that must not be sold (quality hold, lines held at the door) until a second person decides.
 34. **Adjust a quantity** — ask for a stock correction with a reason; a different person approves; head office adds one
-    correcting line.
+    correcting line. Beside it, **Opening stock cost** — opening stock the old system held no cost for: one person types
+    the cost of one unit, a different person approves it (or refuses it with a reason); only then is it in the stock value.
 35. **Packaging and crates** — carry bags, crates and cold boxes; how many are out and never came back.
 36. **Warehouse** — the back-store bins and how full each is.
 37. **Store events** — festivals and local events the manager records; forecasts and order proposals use them.

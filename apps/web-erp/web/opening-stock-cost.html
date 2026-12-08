@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SRE Opening stock cost</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#0e3b2e" />
+    <!--
+      Opening stock cost (OB-960, owner 8 Dec 2026, in writing: "1 B" · D-184 · OB-958 · OB-509 · hard rules #2 #10 · P-08).
+      A THIN CLIENT over head office's routes: every item of opening stock loaded with its cost NOT KNOWN (the old system held
+      no cost for it) with its quantity and "Cost: not known"; "Type the cost" PROPOSES the cost of one unit
+      (POST /v1/inventory/opening-stock-cost/:proposalId) — nothing is valued; a DIFFERENT person approves or refuses it with a
+      reason (POST …/decision) — only then are the units valued. Every rule and every refusal is head office's; the words live
+      in the tested session model (apps/web-erp/src/opening-stock-cost-session.ts, window.openingCostSession).
+    -->
+    <link rel="stylesheet" href="./sre-foundation.css" />
+    <script src="./sre-faces.js" defer></script>
+    <script src="./sre-icons.js" defer></script>
+    <style>
+      :root { --tap: 48px; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font); min-height: 100dvh; display: flex; flex-direction: column; }
+      main { width: min(1100px, 100%); margin: 0 auto; padding: 16px; display: grid; gap: 16px; align-content: start; box-sizing: border-box; }
+      section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+      h2 { margin: 0; font-size: 17px; } h3 { margin: 0; font-size: 16px; }
+      p.lede { margin: 0; color: var(--muted); font-size: 14px; }
+      .inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .inline .sre-input { width: 9em; min-width: 0; }
+      .status { font-size: 14px; min-height: 20px; margin: 0; }
+      .status.good { color: var(--good); } .status.err { color: var(--danger-text); }
+      .nobody { background: var(--warn); color: var(--on-warn); padding: 8px 16px; font-weight: 600; margin: 0; }
+      .meta { color: var(--muted); font-size: 14px; margin: 0; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 class="who" id="who">Opening stock cost</h1>
+      <span class="sync">
+        <button class="lang" id="lang" type="button" aria-label="Switch language">தமிழ்</button>
+      </span>
+    </header>
+    <!--SCREEN-DATA-->
+    <p class="nobody" id="nobody" hidden></p>
+    <main>
+      <section id="page-intro" aria-labelledby="page-h">
+        <h2 id="page-h">Opening stock cost</h2>
+        <p class="lede" id="lede"></p>
+        <p class="meta" id="cost-help"></p>
+      </section>
+      <section aria-labelledby="list-h" id="list-section">
+        <h3 id="list-h">Cost: not known</h3>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div id="list"></div>
+      </section>
+      <section aria-labelledby="done-h" id="done-section">
+        <h3 id="done-h">Costs typed and approved</h3>
+        <div id="done"></div>
+      </section>
+    </main>
+    <script src="./web-erp.bundle.js" type="module"></script>
+    <script type="module" src="./opening-stock-cost.js"></script>
+    <!-- The one chrome every ERP page carries: sync badge, cache strip, language toggle (sre-chrome.js). -->
+    <script type="module" src="./sre-chrome.js"></script>
+  </body>
+</html>
