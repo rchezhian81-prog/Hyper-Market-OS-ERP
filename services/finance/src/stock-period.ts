@@ -19,7 +19,8 @@
 // expense it a second time.
 //
 // Purchases are the month's receipts into the shop's own stock at their own cost (a receipt with no cost at the average;
-// goods sent back to a supplier come off at the average), credited to the goods-received clearing the supplier bills
+// one whose supplier bill is matched, at the bill — counted ONCE, OB-964 · OB-965, see bill-cost-counting.ts; goods sent
+// back to a supplier come off at the average), credited to the goods-received clearing the supplier bills
 // debit — so that account's balance is what has been received and not yet billed. Opening-load receipts are not purchases
 // (the books carry opening stock through the opening trial balance). Consigned and concession stock is not the shop's.
 //
@@ -72,6 +73,12 @@ export interface StockValuation {
     readonly purchasesMinor: number;
     /** Receipts or returns with no cost and no average to value them at — listed, and the adjustment waits. */
     readonly unvalued: readonly string[];
+    /**
+     * OB-964 · OB-965 (owner, 9 Dec 2026, "1 C, 2 A"): the supplier-bill cost postings (`bill-cost:<receipt>:<line>`) whose
+     * cost-not-known receipts this month counted at the BILL's value — so the bill adds nothing more in its own month. The
+     * posted journal records them (`billCostsCounted`). Absent when there are none.
+     */
+    readonly billCostsAtReceipt?: readonly string[];
   };
   /** Opening-load movements of the month (not purchases) — said so the reader can tie the figures out. */
   readonly openingLoadsMinor: number;
@@ -115,6 +122,12 @@ export const stockPeriodEntryId = (period: string): string => `stock-period:${pe
 /** The month-end adjustment voucher: a finance journal that carries its own figures. */
 export interface StockPeriodJournal extends JournalEntry {
   readonly stockPeriod: StockPeriodFigures;
+  /**
+   * OB-965: the supplier-bill cost postings this month's purchases counted at their receipts (at the bill's value). A bill
+   * matched AFTER this month was posted is not here: its receipt stays counted as posted (the average), and only the
+   * difference counts in the bill's own month (OB-964). A posted month is never re-posted. Absent when there are none.
+   */
+  readonly billCostsCounted?: readonly string[];
 }
 
 /** The accounts the accountant's rule names: the inventory account (its `increase` leg) and cost of sales. */
@@ -256,6 +269,7 @@ export function stockPeriodRoutes(deps: StockPeriodDeps): readonly Route[] {
           narrative: `Month-end stock adjustment for ${period}: stock in the books ${figures.booksInventoryBeforeMinor} + purchases ${figures.purchasesMinor} − closing stock ${figures.closingValueMinor} (on hand at average buying cost) = cost of goods sold ${figures.costOfSalesMinor} minor units`,
           lines: mapped.lines.map((l) => ({ accountCode: l.account, debitMinor: l.side === 'debit' ? l.amount.minor : 0, creditMinor: l.side === 'credit' ? l.amount.minor : 0 })),
           postedBy: ctx.userId, stockPeriod: figures,
+          ...(valuation.purchases.billCostsAtReceipt === undefined || valuation.purchases.billCostsAtReceipt.length === 0 ? {} : { billCostsCounted: [...valuation.purchases.billCostsAtReceipt] }),
         };
         const gate = postJournal({ entry: journal, periodStates: states, nextOpenPeriod: period });
         if (!gate.ok) throw apiError(422, { code: gate.refusedBecause ?? 'not_posted', whatHappened: gate.detail, wasItSaved: 'not_saved', nextSafeAction: 'Nothing was posted.' });

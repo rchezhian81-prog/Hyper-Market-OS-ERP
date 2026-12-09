@@ -72,6 +72,7 @@ import { fulfilCompensation, type FulfilmentPorts, type CompensationFulfilment }
 import { monthEvidence, type IndependentEvidenceDeps, type ImportedStatement, type MonthEvidence } from '../../finance/src/independent-evidence';
 import { cashDepositViews, type CashDeposit, type CashDepositCancelled, type CashDepositDeps } from '../../finance/src/cash-deposits';
 import type { ControlTotalCheck } from '../../finance/src/index';
+import { billCostCounting, type BillCostCounting, type BillCostIn, type UncostedReceiptIn } from '../../finance/src/bill-cost-counting'; // OB-964 · OB-965
 import { stockAdjustmentSources, stockAdjustmentCheck, type PeriodBooksDeps, type CountForBooks, type WriteOffForBooks, type StockAdjustmentJournal, type AccountClass } from '../../finance/src/period-books';
 import { reconcilePayables, PAYABLES_LEFT_DERIVATION, PAYABLES_RIGHT_DERIVATION } from '../../../packages/finance/src/payables';
 import type { LoyaltyEffectsDeps, SaleEarn, ReturnTakeBack, ReturnGiveBack } from '../../customer/src/loyalty-effects';
@@ -205,7 +206,7 @@ import { AuditTrail, InMemoryAuditStore, type AuditEntry, type AuditRecord } fro
 import type { SettlementRoutesDeps, SettlementBatch, SettlementLine, CapturedTender } from '../../finance/src/settlement';
 import { readMachineReference } from '../../../packages/tender/src/machine-reference';
 import { attachEvidence, type Investigation } from '../../../packages/settlement/src/settlement';
-import { project, projectBatches, fefoBatchesAt, EFFECT_ON_HAND, movesValueOnward, isReceiptReversalKind } from '../../inventory/src/index';
+import { project, projectBatches, fefoBatchesAt, EFFECT_ON_HAND, movesValueOnward, isReceiptReversalKind, ownershipOf } from '../../inventory/src/index';
 import { minorPerUnitOf, normaliseUom, valueAtCost } from '../../../packages/contracts/src/quantity';
 import type { Movement, Availability, BatchBalance, InventoryDeps, StockOwnership, InTransitStock, TransferShortfall } from '../../inventory/src/index';
 import { splitStoreValuation, type OwnedStockValue, tagsAsConcessionSales, latestTagVersions, type ConcessionTag } from '../../../packages/concession/src/index';
@@ -14337,6 +14338,40 @@ export async function stockCostAdjustments(store: EventStore, tenantId: string):
   return allOf<StockCostAdjustment>(store, tenantId, STOCK_COST_ADJUSTMENTS_STREAM, 'StockCostAdjusted');
 }
 
+/**
+ * OB-964 "C" · OB-965 "A" (owner, 9 Dec 2026, in writing: "1 C, 2 A") · D-187: the facts the month-end counting of a supplier
+ * bill matched to a cost-not-known receipt (OB-509) reads — every bill-match cost posting (not a landed charge, not a typed
+ * opening cost), every receipt into own stock that came in with no cost (not an opening load), and the months whose
+ * month-end stock adjustment is posted with the bill costs each counted at its receipt. The rule itself is pure
+ * (services/finance/src/bill-cost-counting.ts).
+ */
+export async function billCostCountingFor(input: { readonly store: EventStore; readonly calendar?: ShopCalendarOf }, tenantId: string): Promise<{
+  readonly counting: BillCostCounting;
+  readonly bills: ReadonlyMap<string, BillCostIn>;
+}> {
+  const calendar = await shopCalendarOf(input.calendar)(tenantId);
+  const monthOf = (iso: string): string => tradingMonthIn(iso, calendar);
+  const [adjustments, moved, journals] = await Promise.all([
+    stockCostAdjustments(input.store, tenantId),
+    input.store.readStream(tenantId, STREAM.inventory, { type: 'InventoryMoved' }),
+    allOf<{ entryId: string; period: string; stockPeriod?: unknown; billCostsCounted?: readonly string[] }>(input.store, tenantId, STREAM.finance, 'JournalPosted'),
+  ]);
+  const bills = new Map<string, BillCostIn>();
+  for (const a of adjustments) {
+    if (a.costKnown !== true || a.grnId === undefined || a.lineId === undefined || a.invoiceId.startsWith('typed-cost:')) continue;
+    bills.set(a.adjustmentId, { adjustmentId: a.adjustmentId, grnId: a.grnId, lineId: a.lineId, quantityMinor: a.quantityMinor, valueMinor: a.valueMinor, billMonth: monthOf(a.occurredAt) });
+  }
+  const receipts: UncostedReceiptIn[] = [];
+  for (const e of moved) {
+    const m = payloadOf<Movement>(e);
+    if (m.kind !== 'received' || m.unitCostMinor !== undefined || m.movementId.startsWith('opening-') || ownershipOf(m) !== 'own') continue;
+    receipts.push({ movementId: m.movementId, quantityMinor: m.quantityMinor, month: monthOf(m.occurredAt) });
+  }
+  const posted = journals.filter((j) => j.stockPeriod !== undefined && j.entryId === `stock-period:${j.period}`)
+    .map((j) => ({ period: j.period, ...(j.billCostsCounted === undefined ? {} : { billCostsCounted: j.billCostsCounted }) }));
+  return { counting: billCostCounting([...bills.values()], receipts, posted), bills };
+}
+
 export async function averageBuyingCosts(input: { readonly store: EventStore; readonly now: () => string; readonly calendar?: ShopCalendarOf }, tenantId: string, opts?: {
   /** OB-56: only receipts of this month (YYYY-MM) or earlier — the average as it stood at that month's close. */
   readonly throughPeriod?: string;
@@ -14367,9 +14402,14 @@ export async function averageBuyingCosts(input: { readonly store: EventStore; re
     a.value += valueAtCost(m.quantityMinor, m.uom ?? 'ea', { minor: m.unitCostMinor, ...(m.unitCostPer === undefined ? {} : { per: m.unitCostPer }) }); // OB-46
     acc.set(key, a);
   }
+  // OB-965 "A": a bill matched to a cost-not-known receipt joins the average from the receipt's month while that month is
+  // not posted (or its posting counted it) — the match unlocks the month; else from its own month, as before.
+  const billCosts = opts?.throughPeriod === undefined ? undefined : await billCostCountingFor(input, tenantId);
   // OB-288 P3 (M07-FR-04): a matched bill's freight/duty raises what those receipts cost (value, never quantity).
   for (const adj of await stockCostAdjustments(input.store, tenantId)) {
-    if (opts?.throughPeriod !== undefined && tradingMonthIn(adj.occurredAt, calendar) > opts.throughPeriod) continue;
+    const bill = billCosts?.bills.get(adj.adjustmentId);
+    const month = bill !== undefined && billCosts !== undefined ? billCosts.counting.averageMonth(bill) : tradingMonthIn(adj.occurredAt, calendar);
+    if (opts?.throughPeriod !== undefined && month > opts.throughPeriod) continue;
     const key = `${adj.productId}\u001f${branchOf(adj.locationId)}`;
     // OB-509: units that came in unvalued, now costed by their matched bill — they join the average with their value.
     if (adj.costKnown === true) {

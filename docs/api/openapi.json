@@ -330674,6 +330674,12 @@
           "stockPeriod": {
             "$ref": "#/components/schemas/StockPeriodFigures"
           },
+          "billCostsCounted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "entryId": {
             "type": "string"
           },
@@ -330753,6 +330759,12 @@
                 "type": "number"
               },
               "unvalued": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "billCostsAtReceipt": {
                 "type": "array",
                 "items": {
                   "type": "string"

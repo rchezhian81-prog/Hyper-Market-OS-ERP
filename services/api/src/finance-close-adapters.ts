@@ -11,7 +11,7 @@ import type { DayCloseRecord, CarriedPaymentIn } from '../../pos/src/day-close';
 import type { PaymentException, PaymentExceptionResolution, PaymentExceptionConflict, PaymentExceptionDeps, LatePaymentAnswer, LateAnswerConflict, RaisedNoAnswer } from '../../finance/src/payment-exceptions';
 import { mergeRaisedAndCarried } from '../../finance/src/payment-exceptions';
 import { stockCostAdjustments } from './adapters'; // OB-288 P3
-import { STREAM, streamName, permissionsHeldBy, productMasterAdapter, periodBooksAdapter, stockLossAdapter, storeOfLocationResolver, averageBuyingCosts, unappliedHeldWriteOffs } from './adapters';
+import { STREAM, streamName, permissionsHeldBy, productMasterAdapter, periodBooksAdapter, stockLossAdapter, storeOfLocationResolver, averageBuyingCosts, unappliedHeldWriteOffs, billCostCountingFor } from './adapters';
 import { project, ownershipOf, EFFECT_ON_HAND, type Movement } from '../../inventory/src/index';
 import { valueAtCost } from '../../../packages/contracts/src/quantity';
 import { stockAdjustmentSources } from '../../finance/src/period-books';
@@ -129,7 +129,7 @@ async function shopMonthReader(input: { readonly calendar?: ShopCalendarOf }, te
 export async function stockValuationFor(input: { readonly store: EventStore; readonly now: () => string; readonly calendar?: ShopCalendarOf }, tenantId: string, period: string): Promise<StockValuation> {
   // R1b (M01-FR-02): a movement belongs to the month of its shop trading day — never its UTC month (wrong 00:00–05:30 IST on the 1st).
   const monthOf = await shopMonthReader(input, tenantId);
-  const [{ storeOf }, avg, products] = await Promise.all([storeOfLocationResolver(input, tenantId), averageBuyingCosts(input, tenantId, { throughPeriod: period }), productMasterAdapter(input).products(tenantId)]);
+  const [{ storeOf }, avg, products, billCosts] = await Promise.all([storeOfLocationResolver(input, tenantId), averageBuyingCosts(input, tenantId, { throughPeriod: period }), productMasterAdapter(input).products(tenantId), billCostCountingFor(input, tenantId)]);
   // A line with no value carries the product's display name (the product master's), so finance reads it without
   // catalogue access; a product the master does not hold is named by its id alone.
   const nameOf = new Map(products.map((p) => [p.productId, p.name] as const));
@@ -207,16 +207,35 @@ export async function stockValuationFor(input: { readonly store: EventStore; rea
   // closing value alike — cost of goods sold is not moved by it; the adjustment waits while that journal is not posted.
   let typedMinor = 0;
   let typedLines = 0;
+  // OB-964 "C" · OB-965 "A" (owner, 9 Dec 2026, in writing: "1 C, 2 A") · D-187: a supplier bill matched to a receipt whose
+  // cost was not known (OB-509) is counted ONCE. Its receipt is counted in the receipt's own month — at the bill's value while
+  // that month is not posted (the match unlocks it), else as it was posted, at that month's average — and in the bill's own
+  // month the posting adds only bill − what its receipt was counted at (same month: nothing). Never both (it used to be: the
+  // receipt at the average, which already held the bill, AND the bill again).
+  const averageThrough = new Map<string, Promise<Awaited<ReturnType<typeof averageBuyingCosts>>>>();
+  const avgOf = (month: string) => { let a = averageThrough.get(month); if (a === undefined) { a = averageBuyingCosts(input, tenantId, { throughPeriod: month }); averageThrough.set(month, a); } return a; };
+  // A bill counted in this month came after its receipts, so they are all among this month's or earlier movements.
+  const movementById = new Map(movements.map((m) => [m.movementId, m] as const));
   for (const adj of await stockCostAdjustments(input.store, tenantId)) {
     if (monthOf(adj.occurredAt) !== period) continue;
     if (adj.invoiceId.startsWith('typed-cost:')) { typedMinor += adj.valueMinor; typedLines += 1; continue; }
-    receivedMinor += adj.valueMinor;
+    const bill = billCosts.bills.get(adj.adjustmentId);
+    if (bill === undefined) { receivedMinor += adj.valueMinor; continue; } // a landed charge (OB-288 P3): its receipt was valued at its own cost
+    // What each receipt was counted at in its own month when it was NOT at the bill: that month's average (as posted).
+    const atAverage = new Map<string, number | undefined>();
+    for (const r of billCosts.counting.receiptsOf(bill)) {
+      const m = movementById.get(r.movementId);
+      const u = m === undefined ? undefined : (await avgOf(r.month)).costOf(m.productId, storeOf(m.locationId));
+      atAverage.set(r.movementId, m === undefined || u === undefined ? undefined : valueAtCost(m.quantityMinor, m.uom, { minor: u }));
+    }
+    receivedMinor += billCosts.counting.purchaseMinor(bill, (r) => atAverage.get(r.movementId));
   }
   for (const m of movements.filter((x) => monthOf(x.occurredAt) === period)) {
     const storeId = storeOf(m.locationId);
     const atAverage = (): number | undefined => { const u = avg.costOf(m.productId, storeId); return u === undefined ? undefined : valueAtCost(m.quantityMinor, m.uom, { minor: u }); };
     if (m.kind === 'received') {
-      const v = m.unitCostMinor !== undefined ? valueAtCost(m.quantityMinor, m.uom, { minor: m.unitCostMinor, ...(m.unitCostPer === undefined ? {} : { per: m.unitCostPer }) }) : atAverage();
+      const atBill = m.unitCostMinor === undefined && !isOpening(m) ? billCosts.counting.receiptValueMinor(m.movementId, period) : undefined;
+      const v = m.unitCostMinor !== undefined ? valueAtCost(m.quantityMinor, m.uom, { minor: m.unitCostMinor, ...(m.unitCostPer === undefined ? {} : { per: m.unitCostPer }) }) : atBill ?? atAverage();
       if (v === undefined) { unvaluedPurchases.push(`receipt ${m.movementId} of ${m.productId} (no cost, no average)`); continue; }
       if (isOpening(m)) openingLoadsMinor += v; else receivedMinor += v;
     } else if (m.kind === 'returned_to_supplier') {
@@ -230,12 +249,18 @@ export async function stockValuationFor(input: { readonly store: EventStore; rea
       openingLoadsMinor -= m.unitCostMinor !== undefined ? valueAtCost(m.quantityMinor, m.uom, { minor: m.unitCostMinor, ...(m.unitCostPer === undefined ? {} : { per: m.unitCostPer }) }) : (atAverage() ?? 0);
     }
   }
+  const billCostsAtReceipt = billCosts.counting.countedAtReceipt(period);
   return {
     period, closing,
     closingValueMinor: closing.reduce((n, l) => n + (l.valueMinor ?? 0), 0),
     unvalued: closing.filter((l) => l.valueMinor === null),
     negative: closing.filter((l) => l.onHandMinor < 0),
-    purchases: { receivedMinor, returnedToSupplierMinor, purchasesMinor: receivedMinor - returnedToSupplierMinor, unvalued: unvaluedPurchases },
+    purchases: {
+      receivedMinor, returnedToSupplierMinor, purchasesMinor: receivedMinor - returnedToSupplierMinor, unvalued: unvaluedPurchases,
+      // OB-965: the bills whose receipts this month counted at the bill's value — the posted journal records them, so a later
+      // month never counts them again and this month is never re-valued differently.
+      ...(billCostsAtReceipt.length === 0 ? {} : { billCostsAtReceipt }),
+    },
     openingLoadsMinor,
     ...(typedLines === 0 ? {} : { openingCostsTyped: {
       valueMinor: typedMinor, lines: typedLines,
