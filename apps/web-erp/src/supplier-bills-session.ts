@@ -116,6 +116,8 @@ export interface MatchView {
   readonly lines: readonly MatchLineView[];
   /** Head office's flags on the match (`invoice_unknown`, `order_over_invoiced`, …) — shown, never hidden. */
   readonly flags: readonly string[];
+  /** OB-966: what the bill was checked against — its order, or (no purchase order) the delivery it was matched to. */
+  readonly checkedAgainst: 'order' | 'delivery' | 'nothing';
   readonly matchedBy: string;
   readonly matchedAt: string;
 }
@@ -297,9 +299,16 @@ export function presentMatch(raw: unknown): MatchView | null {
     // Exceptions first (P-03): a blocked line before one within tolerance before a matched one.
     lines: [...lines].sort((a, b) => rank(a.status) - rank(b.status)),
     flags: Array.isArray(m['flags']) ? (m['flags'] as unknown[]).map(String) : [],
+    checkedAgainst: checkedAgainstOf(m['sources']),
     matchedBy: String(m['matchedBy'] ?? ''), matchedAt: String(m['matchedAt'] ?? ''),
   };
 }
+/** OB-966: head office's `sources.received` → what the bill was checked against (head office's own record, never guessed). */
+const checkedAgainstOf = (sources: unknown): MatchView['checkedAgainst'] => {
+  const r = (sources as { received?: unknown } | null | undefined)?.received;
+  return r === 'the_delivery_matched_to_the_bill' ? 'delivery' : r === 'goods_receipts_folded_into_the_order' ? 'order' : 'nothing';
+};
+
 /** Head office's other-charges standing → the screen's; null when the bill has none (or the answer is not one). */
 export function presentOtherCharges(raw: unknown): OtherChargesView | null {
   if (raw === null || typeof raw !== 'object') return null;
@@ -452,6 +461,8 @@ export interface ReceiptBillMatchView {
   readonly matched: readonly { readonly lineId: string; readonly productId: string; readonly unitCost: { readonly minor: number; readonly currency: string; readonly per?: number }; readonly quantityMinor: number; readonly valueMinor: number }[];
   readonly stillNotKnown: readonly { readonly lineId: string; readonly productId: string }[];
   readonly alreadyMatched: boolean;
+  /** OB-966: the delivery came with NO purchase order — the bill is now checked against it and goes to the books. */
+  readonly checkedAgainstTheDelivery: boolean;
 }
 
 export type BillMatchLang = 'en' | 'ta';
@@ -460,6 +471,7 @@ export type BillMatchLang = 'en' | 'ta';
 export const BILL_MATCH_WORDS: Readonly<Record<BillMatchLang, Readonly<Record<string, string>>>> = Object.freeze({
   en: {
     matched: 'Matched — the cost of these goods is now the bill\'s, and their stock is valued at it.',
+    checkedAgainstTheDelivery: 'The bill is checked against the delivery (no purchase order) and goes to the books with the next “Post the payables to the books”.',
     alreadyMatched: 'This bill was already matched to this delivery — nothing was changed.',
     stillWaiting: 'Still waiting for a bill:',
     unreachable: 'Head office cannot be reached — nothing was changed. Try again when connected.',
@@ -480,6 +492,7 @@ export const BILL_MATCH_WORDS: Readonly<Record<BillMatchLang, Readonly<Record<st
   },
   ta: {
     matched: 'பொருத்தப்பட்டது — இந்தப் பொருட்களின் விலை இப்போது பில்லின் விலை; அவற்றின் இருப்பு அந்த விலையில் மதிப்பிடப்படுகிறது.',
+    checkedAgainstTheDelivery: 'பில் டெலிவரியுடன் சரிபார்க்கப்பட்டது (கொள்முதல் ஆர்டர் இல்லை); அடுத்த “கொடுக்க வேண்டியவற்றைக் கணக்குகளில் பதிவு செய்” உடன் கணக்குகளுக்குச் செல்லும்.',
     alreadyMatched: 'இந்த பில் ஏற்கனவே இந்த டெலிவரியுடன் பொருத்தப்பட்டது — எதுவும் மாற்றப்படவில்லை.',
     stillWaiting: 'இன்னும் பில்லுக்காகக் காத்திருப்பவை:',
     unreachable: 'தலைமை அலுவலகத்தை அடைய முடியவில்லை — எதுவும் மாற்றப்படவில்லை. இணைப்பு கிடைத்ததும் மீண்டும் முயலவும்.',
@@ -508,7 +521,9 @@ export function billMatchWords(lang: BillMatchLang, answer: Answer<ReceiptBillMa
   const w = BILL_MATCH_WORDS[lang];
   if (answer.ok) {
     const still = answer.value.stillNotKnown.map((l) => l.productId);
-    const head = answer.value.alreadyMatched ? w['alreadyMatched']! : w['matched']!;
+    const head0 = answer.value.alreadyMatched ? w['alreadyMatched']! : w['matched']!;
+    // OB-966: with no purchase order, the bill is checked against this delivery — said, so nobody looks for an order check.
+    const head = answer.value.checkedAgainstTheDelivery && !answer.value.alreadyMatched ? `${head0} ${w['checkedAgainstTheDelivery']!}` : head0;
     return { good: true, text: still.length === 0 ? head : `${head} ${w['stillWaiting']!} ${still.join(', ')}` };
   }
   if (answer.unreachable) return { good: false, text: w['unreachable']! };
@@ -718,7 +733,7 @@ export function createSupplierBillsSession(call: HeadOfficeCall, viewer: { reado
       return answerOf(await call({ method: 'POST', path: `/v1/inventory/goods-receipt/${encodeURIComponent(grnId.trim())}/bill-match`, body: { invoiceId: invoiceId.trim() }, idempotencyKey: `bill-match-${grnId.trim()}-${nonce()}` }),
         (b) => {
           const r = (b ?? {}) as Partial<ReceiptBillMatchView>;
-          return { matched: Array.isArray(r.matched) ? r.matched : [], stillNotKnown: Array.isArray(r.stillNotKnown) ? r.stillNotKnown : [], alreadyMatched: r.alreadyMatched === true };
+          return { matched: Array.isArray(r.matched) ? r.matched : [], stillNotKnown: Array.isArray(r.stillNotKnown) ? r.stillNotKnown : [], alreadyMatched: r.alreadyMatched === true, checkedAgainstTheDelivery: r.checkedAgainstTheDelivery === true };
         });
     },
     matchWords: billMatchWords,

@@ -145,3 +145,57 @@ export function threeWayMatch(input: {
       : 'nothing — the order, the delivery and the invoice agree',
   };
 }
+
+// ── OB-966 · D-188 (owner, 9 Dec 2026, in writing: "bills A") — a bill for a delivery that came with NO order ────────────
+//
+// A delivery with no purchase order is booked with its cost not known until its supplier bill is matched to it (OB-509); the
+// bill then SETS that cost, so there is no agreed price to compare the bill's with. What is left to check is the quantity:
+// two-way, the bill against what the delivery brought in. It runs on the ONE engine above — the delivery stands where the
+// order would (its quantity, at the bill's own price) — so the tolerances, the immaterial figure, the rounding and the
+// "lowest wins" payable are exactly the order's; only the words say what was compared. Pure.
+
+export interface DeliveryCheckLine {
+  readonly productId: string;
+  /** What the delivery(ies) matched to this bill brought in, in the product's smallest steps. */
+  readonly receivedQty: number;
+  readonly invoicedQty: number;
+  readonly invoicedUnitMinor: number;
+  readonly invoicedPer?: number;
+  readonly minorPerUnit?: number;
+}
+
+/** OB-966: a bill checked against the delivery it was matched to (no purchase order) — payable never more than was received. */
+export function deliveryCheck(input: {
+  readonly lines: readonly DeliveryCheckLine[];
+  readonly quantityToleranceBps?: number;
+  readonly priceToleranceBps?: number;
+  readonly immaterialMinor?: number;
+}): MatchResult {
+  const base = threeWayMatch({
+    ...input,
+    lines: input.lines.map((l): MatchLine => ({
+      productId: l.productId, orderedQty: l.receivedQty, receivedQty: l.receivedQty, invoicedQty: l.invoicedQty,
+      orderedUnitMinor: l.invoicedUnitMinor, invoicedUnitMinor: l.invoicedUnitMinor,
+      ...(l.invoicedPer === undefined ? {} : { orderedPer: l.invoicedPer, invoicedPer: l.invoicedPer }),
+      ...(l.minorPerUnit === undefined ? {} : { minorPerUnit: l.minorPerUnit }),
+    })),
+  });
+  if (input.lines.length === 0) return base;
+  const byId = new Map(input.lines.map((l) => [l.productId, l]));
+  const lines = base.lines.map((l): LineMatch => {
+    const d = byId.get(l.productId)!;
+    return {
+      ...l,
+      detail: l.status === 'matched' ? `${l.productId}: agrees with the delivery at ${l.payableMinor}`
+        : l.status === 'within_tolerance' ? `${l.productId}: billed ${d.invoicedQty}, the delivery brought in ${d.receivedQty} — inside the allowed difference. Paying ${l.payableMinor}`
+          : `${l.productId}: billed ${d.invoicedQty}, the delivery brought in ${d.receivedQty} (no purchase order). Paying what was received: ${l.payableMinor}`,
+    };
+  });
+  return {
+    ...base, lines,
+    detail: base.blocked ? `${base.detail} (checked against the delivery)` : `invoiced ${base.invoicedMinor}, agrees with the delivery`,
+    ownerAction: base.blocked
+      ? `${base.withheldMinor} is held back until the difference is settled. The supplier is paid for what the delivery brought in; the bill claims more than that`
+      : 'nothing — the delivery and the bill agree',
+  };
+}

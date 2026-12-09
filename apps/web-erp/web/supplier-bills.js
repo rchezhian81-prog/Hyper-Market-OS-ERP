@@ -71,7 +71,7 @@ const WORDS = {
     needTyped: 'Give the invoice number, the supplier, the printed total and at least one line.', notMoney: 'A figure is not an amount of money or a whole quantity — line',
     agreed: 'These agree — the bill may be paid', blocked: 'Do not pay this yet', payable: 'May be paid', invoiced: 'Billed', withheld: 'Held back',
     m_matched: 'Agrees', m_within_tolerance: 'Within the allowed difference', m_blocked: 'Does not agree', whatIsWrong: 'What head office found', item: 'Item',
-    flags: 'Head office also says', checkedBy: 'checked by',
+    flags: 'Head office also says', checkedBy: 'checked by', againstDelivery: 'Checked against the delivery (no purchase order)',
     refused: 'Head office refused:', unreachable: 'Head office cannot be reached — nothing was changed.',
     reading: 'Reading the bills from head office…', empty: 'No bills handed in yet.',
     mayNotCapture: 'Your role matches supplier bills to deliveries — below, under "Deliveries waiting for their bill". Handing in and confirming bills is done by a person with that right.', mayNotMatch: 'Checking a bill against the order needs the bill-checking right — another person does it.',
@@ -139,7 +139,7 @@ const WORDS = {
     needTyped: 'இன்வாய்ஸ் எண், சப்ளையர், அச்சிட்ட மொத்தம், குறைந்தது ஒரு வரி — இவற்றைக் கொடுக்கவும்.', notMoney: 'ஒரு எண் பணத் தொகையோ முழு அளவோ அல்ல — வரி',
     agreed: 'இவை பொருந்துகின்றன — பில்லைச் செலுத்தலாம்', blocked: 'இதை இன்னும் செலுத்த வேண்டாம்', payable: 'செலுத்தலாம்', invoiced: 'பில் தொகை', withheld: 'நிறுத்தி வைக்கப்பட்டது',
     m_matched: 'பொருந்துகிறது', m_within_tolerance: 'அனுமதித்த வித்தியாசத்திற்குள்', m_blocked: 'பொருந்தவில்லை', whatIsWrong: 'தலைமை அலுவலகம் கண்டது', item: 'பொருள்',
-    flags: 'தலைமை அலுவலகம் மேலும் சொல்வது', checkedBy: 'சரிபார்த்தவர்',
+    flags: 'தலைமை அலுவலகம் மேலும் சொல்வது', checkedBy: 'சரிபார்த்தவர்', againstDelivery: 'டெலிவரியுடன் சரிபார்க்கப்பட்டது (கொள்முதல் ஆர்டர் இல்லை)',
     refused: 'தலைமை அலுவலகம் மறுத்தது:', unreachable: 'தலைமை அலுவலகத்தை அடைய முடியவில்லை — எதுவும் மாற்றப்படவில்லை.',
     reading: 'தலைமை அலுவலகத்திலிருந்து பில்களைப் படிக்கிறது…', empty: 'இன்னும் பில்கள் கொடுக்கப்படவில்லை.',
     mayNotCapture: 'உங்கள் பங்கு சப்ளையர் பில்களை டெலிவரிகளுடன் பொருத்துகிறது — கீழே, "பில்லுக்காகக் காத்திருக்கும் டெலிவரிகள்" என்பதில். பில்களைக் கொடுப்பதும் உறுதிசெய்வதும் அந்த உரிமை உள்ள ஒருவரின் வேலை.', mayNotMatch: 'பில்லை ஆர்டருடன் சரிபார்க்க பில் சரிபார்ப்பு உரிமை தேவை — வேறு ஒருவர் செய்வார்.',
@@ -569,6 +569,8 @@ function drawMatch(m) {
   v.dataset.invoice = m.invoiceId;
   const parts = [
     cell('strong', m.blocked ? t('blocked') : t('agreed')),
+    // OB-966: a bill for a delivery with no purchase order is checked against that delivery — said, in the page's language.
+    ...(m.checkedAgainst === 'delivery' ? [Object.assign(cell('span', t('againstDelivery'), 'against-delivery'), { id: 'match-against' })] : []),
     cell('span', `${t('payable')}: ${inr(m.payableMinor)} · ${t('invoiced')}: ${inr(m.invoicedMinor)}${m.withheldMinor > 0 ? ` · ${t('withheld')}: ${inr(m.withheldMinor)}` : ''}${m.chargesMinor > 0 ? ` · ${t('charges')}: ${inr(m.chargesMinor)}` : ''}${m.roundOffMinor ? ` · ${t('roundOff')}: ${m.roundOffMinor < 0 ? '−' : '+'}${inr(Math.abs(m.roundOffMinor))}` : ''}`),
     // Head office's own sentence on what to do — never reworded here.
     cell('span', m.ownerAction, 'muted'),

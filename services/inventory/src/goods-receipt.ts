@@ -1869,6 +1869,50 @@ const waitingForABill = (g: GrnRecord): readonly CostNotKnownLine[] => (g.costNo
 export const stillCostNotKnown = (g: GrnRecord): readonly CostNotKnownLine[] =>
   (g.costNotKnown ?? []).filter((l) => !(g.billCosts ?? []).some((b) => b.lineId === l.lineId));
 
+/**
+ * OB-966 · D-188 (owner, 9 Dec 2026, in writing: "bills A"): what the deliveries that came with NO purchase order brought in
+ * for one supplier bill — the lines whose cost that bill set (OB-509), per product: the sellable units plus any held or
+ * quarantined units since released into stock (the same units the bill valued, and any released after the match). A bill
+ * for such a delivery is checked against this instead of an order. A line whose cost was already known (OB-530) or whose
+ * cost a person typed (OB-960) is not one. `matchedAt`/`matchedBy`: the latest of those matches — the check's date and
+ * person. Undefined when no such delivery names the bill. Pure.
+ */
+export interface DeliveryReceivedForBill {
+  readonly grnIds: readonly string[];
+  /** Who booked those deliveries in (§28: never the one who checks the bill). */
+  readonly receivedBy: readonly string[];
+  readonly receivedByProduct: Readonly<Record<string, number>>;
+  /** OB-31: steps per whole unit for a product counted in grams or millilitres (absent ⇒ 1). */
+  readonly minorPerUnitByProduct: Readonly<Record<string, number>>;
+  readonly matchedBy: string;
+  readonly matchedAt: string;
+}
+export function receivedOnDeliveriesForBill(receipts: readonly GrnRecord[], invoiceId: string): DeliveryReceivedForBill | undefined {
+  const grnIds: string[] = [];
+  const receivedBy = new Set<string>();
+  const received: Record<string, number> = {};
+  const scale: Record<string, number> = {};
+  let latest: BillCost | undefined;
+  for (const g of receipts) {
+    if (g.poId !== null) continue;
+    let named = false;
+    for (const b of g.billCosts ?? []) {
+      if (b.invoiceId !== invoiceId || b.costWasKnown === true || b.because === 'typed_and_approved') continue;
+      const line = g.captured.lines.find((l) => l.lineId === b.lineId);
+      if (line === undefined) continue;
+      named = true;
+      received[line.productId] = (received[line.productId] ?? 0) + line.sellableMinor + releasedUnitsOf(g, line);
+      const uom = normaliseUom(line.uom);
+      const steps = uom === undefined ? 1 : minorPerUnit(uom);
+      if (steps !== 1) scale[line.productId] = steps;
+      if (latest === undefined || b.matchedAt > latest.matchedAt) latest = b;
+    }
+    if (named) { grnIds.push(g.grnId); receivedBy.add(g.receivedBy); }
+  }
+  if (latest === undefined) return undefined;
+  return { grnIds: grnIds.sort(), receivedBy: [...receivedBy].sort(), receivedByProduct: received, minorPerUnitByProduct: scale, matchedBy: latest.matchedBy, matchedAt: latest.matchedAt };
+}
+
 /** OB-509 (G3): a bill on head office's register a person may match to a receipt still waiting for its cost. */
 export interface CandidateBill {
   readonly invoiceId: string;
@@ -2335,7 +2379,9 @@ export function goodsReceiptRoutes(deps: GoodsReceiptDeps): readonly Route[] {
                 : 'Nothing was changed.',
           });
         }
-        return { status: out.alreadyMatched ? 200 : 201, body: { grnId, matched: out.matched, stillNotKnown: stillCostNotKnown(out.record), alreadyMatched: out.alreadyMatched } };
+        // OB-966: a delivery with no purchase order — its bill is now checked against THIS delivery and goes to the books.
+        const checkedAgainstTheDelivery = out.record.poId === null && out.matched.some((m) => m.costWasKnown !== true);
+        return { status: out.alreadyMatched ? 200 : 201, body: { grnId, matched: out.matched, stillNotKnown: stillCostNotKnown(out.record), alreadyMatched: out.alreadyMatched, checkedAgainstTheDelivery } };
       },
     },
     {

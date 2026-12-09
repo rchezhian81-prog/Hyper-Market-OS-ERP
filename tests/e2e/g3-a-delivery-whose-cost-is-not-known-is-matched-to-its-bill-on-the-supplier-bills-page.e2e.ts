@@ -137,7 +137,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('a cost-not
       const row = s.page.locator('#cnk-list li[data-grn="grn-g3-2"]');
       await row.waitFor({ timeout: 15_000 });
       await row.locator('button[data-act="match-bill"]').click();
-      await says(s.page, '#cnk-status', /^Matched — the cost of these goods is now the bill's, and their stock is valued at it\.$/);
+      await says(s.page, '#cnk-status', /^Matched — the cost of these goods is now the bill's, and their stock is valued at it\. The bill is checked against the delivery \(no purchase order\) and goes to the books with the next “Post the payables to the books”\.$/); // OB-966
       await s.page.locator('#cnk-list li[data-grn="grn-g3-2"]').waitFor({ state: 'detached', timeout: 15_000 });
       expect(s.errors).toEqual([]);
     } finally { await s.close(); }

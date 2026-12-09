@@ -16,7 +16,7 @@ import type { Route } from '../../kernel/src/index';
 import { deciderSealFlags } from '../../pos/src/store-seal';
 import { apiError, requireActorIsCaller } from '../../kernel/src/index';
 import { namedSecondPersonRefusal, openApproval, actionDetails, approvalNamedIn, type ApprovalPort, NO_APPROVALS } from '../../identity/src/approval-requests';
-import { threeWayMatch, type MatchLine, type MatchResult } from '../../../packages/purchasing/src/three-way-match';
+import { threeWayMatch, deliveryCheck, type MatchLine, type MatchResult } from '../../../packages/purchasing/src/three-way-match';
 import {
   matchInvoice, InvalidMatchApprovalError,
   type OrderedLine, type ReceivedLine, type InvoicedLine, type LandedCharges, type MatchPolicy, type MatchApproval,
@@ -360,8 +360,13 @@ export interface StoredMatch extends MatchResult {
   readonly sources: {
     readonly invoice: { readonly capturedBy: string; readonly capturedAt: string; readonly totalMinor: number } | null;
     readonly order: { readonly status: string; readonly supplierId: string; readonly lineCount: number } | null;
-    /** Where the received figures came from: the goods receipts folded into the order (SP-6) — never a typed number. */
-    readonly received: 'goods_receipts_folded_into_the_order' | 'none';
+    /**
+     * Where the received figures came from: the goods receipts folded into the order (SP-6) — never a typed number. OB-966:
+     * `the_delivery_matched_to_the_bill` — a bill for a delivery with NO order, checked against that delivery (`deliveries`).
+     */
+    readonly received: 'goods_receipts_folded_into_the_order' | 'the_delivery_matched_to_the_bill' | 'none';
+    /** OB-966: the deliveries (goods receipt ids) a no-order bill was checked against. */
+    readonly deliveries?: readonly string[];
     /** The tolerances applied (SP-7b): the tenant's own policy, or the engine's defaults — said as `defaulted`. */
     readonly policy?: MatchTolerancePolicy & { readonly defaulted: boolean };
     /** SP-7c — what earlier invoices against the same order had already claimed, per product, when this one was judged. */
@@ -556,6 +561,71 @@ export function withRoundOff<T extends MatchResult>(result: T, invoice: Supplier
   };
 }
 
+// ── OB-966 · D-188 (owner, 9 Dec 2026, in writing: "bills A") — a bill for a delivery with NO purchase order ──────────────
+
+/**
+ * What the deliveries with no order that a bill was matched to (OB-509) brought in — a structural copy of the inventory
+ * service's `DeliveryReceivedForBill` (head office reads it from the goods receipts; never a body's figure).
+ */
+export interface DeliveryForBill {
+  readonly grnIds: readonly string[];
+  /** Who booked those deliveries in — they may not check the bill (§28). */
+  readonly receivedBy: readonly string[];
+  readonly receivedByProduct: Readonly<Record<string, number>>;
+  readonly minorPerUnitByProduct: Readonly<Record<string, number>>;
+  readonly matchedBy: string;
+  readonly matchedAt: string;
+}
+
+/**
+ * OB-966 "A": a bill for a delivery that came with no order, checked against THAT delivery in the three-way check's place —
+ * two-way, the bill's quantities against what came in, at the bill's own price (the bill set the delivery's cost, OB-509).
+ * Payable never more than was received, by the tenant's tolerances; the bill's GST, charges and round off ride the verdict
+ * exactly as on any bill (`withInvoiceTax` · `withLandedCharges` · `withRoundOff` — no new tax rule). Pure.
+ */
+export function deliveryMatchFor(
+  invoice: SupplierInvoiceRecord, delivery: DeliveryForBill, policy: MatchTolerancePolicy & { readonly defaulted: boolean },
+  by: { readonly matchedBy: string; readonly matchedAt: string }, flags: readonly string[] = ['no_purchase_order'],
+): StoredMatch {
+  const invoiced = new Map<string, { qty: number; unitMinor: number; per?: number; scale: number }>();
+  for (const l of invoice.lines) {
+    const cur = invoiced.get(l.productId);
+    const per = cur === undefined ? l.unitPricePer : cur.per;
+    // OB-31: steps per whole unit — the delivery's own line unit, else the bill line's.
+    const scale = delivery.minorPerUnitByProduct[l.productId] ?? cur?.scale ?? (l.uom === undefined ? 1 : minorPerUnitOf(l.uom));
+    invoiced.set(l.productId, { qty: (cur?.qty ?? 0) + l.quantity, unitMinor: cur?.unitMinor ?? l.unitPriceMinor, scale, ...(per === undefined ? {} : { per }) });
+  }
+  const lines = [...invoiced.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([productId, v]) => ({
+    productId, receivedQty: delivery.receivedByProduct[productId] ?? 0, invoicedQty: v.qty, invoicedUnitMinor: v.unitMinor,
+    ...(v.per === undefined ? {} : { invoicedPer: v.per }),
+    ...(v.scale === 1 ? {} : { minorPerUnit: v.scale }),
+  }));
+  const result = withRoundOff(withLandedCharges(withInvoiceTax(deliveryCheck({ lines, ...policy }), invoice), invoice), invoice);
+  return {
+    ...result, invoiceId: invoice.invoiceId, poId: null, matchedBy: by.matchedBy, matchedAt: by.matchedAt,
+    sources: {
+      invoice: { capturedBy: invoice.capturedBy, capturedAt: invoice.capturedAt, totalMinor: invoice.totalMinor },
+      order: null, received: 'the_delivery_matched_to_the_bill', deliveries: [...delivery.grnIds], policy, invoicedBefore: {},
+    },
+    flags: [...new Set([...flags, 'checked_against_the_delivery'])],
+  };
+}
+
+/**
+ * OB-966: the check that STANDS for a bill. A bill with no order that a person matched to its delivery (OB-509) is checked
+ * against that delivery — whether the match was made before this rule or after, and whatever an earlier "no order, nothing
+ * payable" check said — dated and signed as that delivery match (the latest, when several deliveries carry the bill). A
+ * delivery check a person pressed since stands as recorded. Every other bill keeps exactly its recorded check. Pure.
+ */
+export function standingMatch(
+  invoice: SupplierInvoiceRecord | undefined, stored: StoredMatch | undefined, delivery: DeliveryForBill | undefined,
+  policy: MatchTolerancePolicy & { readonly defaulted?: boolean },
+): StoredMatch | undefined {
+  if (invoice === undefined || invoice.poId !== null || delivery === undefined) return stored;
+  if (stored !== undefined && stored.sources.received === 'the_delivery_matched_to_the_bill' && stored.matchedAt >= delivery.matchedAt) return stored;
+  return deliveryMatchFor(invoice, delivery, { ...policy, defaulted: policy.defaulted ?? false }, { matchedBy: delivery.matchedBy, matchedAt: delivery.matchedAt });
+}
+
 const invoiceIdWithdrawn = (invoiceId: string) => apiError(409, {
   code: 'invoice_id_withdrawn',
   whatHappened: `Invoice ${invoiceId} was captured before and then withdrawn (an import was undone). Its record is kept as evidence, so the id is not used again.`,
@@ -675,6 +745,11 @@ export interface PurchaseDeps {
   readonly permissionsOfUser: (tenantId: string, userId: string) => Promise<readonly string[] | undefined> | readonly string[] | undefined;
   /** The latest recorded match for an invoice, or undefined when it was never matched. */
   readonly latestMatch: (tenantId: string, invoiceId: string) => Promise<StoredMatch | undefined> | StoredMatch | undefined;
+  /**
+   * OB-966: what the deliveries with NO order that this bill was matched to (OB-509) brought in, read from the goods
+   * receipts — undefined when none. Absent on a bare stub (then a no-order bill is checked as before).
+   */
+  readonly deliveryForBill?: (tenantId: string, invoiceId: string) => Promise<DeliveryForBill | undefined> | DeliveryForBill | undefined;
   readonly recordMatch: (tenantId: string, invoiceId: string, r: StoredMatch) => Promise<void> | void;
   /** SP-7b: the tenant's match tolerances as SET, or `undefined` when the owner has set none (the engine's defaults apply, said). */
   readonly matchPolicy: (tenantId: string) => Promise<StoredMatchPolicy | undefined> | StoredMatchPolicy | undefined;
@@ -1006,6 +1081,26 @@ export function purchaseRoutes(deps: PurchaseDeps): readonly Route[] {
             const claimed: Record<string, number> = { ...invoicedBefore };
             for (const l of invoice.lines) claimed[l.productId] = (claimed[l.productId] ?? 0) + l.quantity;
             if (Object.entries(claimed).some(([productId, qty]) => qty > (orderedByProduct[productId] ?? 0))) flags.push('order_over_invoiced');
+          }
+          // OB-966 "A": no order, but a person matched the bill to the delivery it came with (OB-509) — checked against THAT
+          // delivery (two-way). The person who booked the delivery in may not check its bill (§28, as at the bill match).
+          const delivery = poId === null ? await deps.deliveryForBill?.(ctx.tenantId, invoiceId) : undefined;
+          if (delivery !== undefined) {
+            if (delivery.receivedBy.includes(ctx.userId)) {
+              throw segregationRefusal({ poId: '', userId: ctx.userId, act: 'match', alreadyDid: 'receipt', detail: `${ctx.userId} booked in the delivery this bill is for (${delivery.grnIds.join(', ')}), so cannot also be the one who checks its bill — one person may never complete two steps of the same purchase (§28)` });
+            }
+            const checked = deliveryMatchFor(invoice, delivery, policy, { matchedBy: ctx.userId, matchedAt }, flags);
+            await deps.recordMatch(ctx.tenantId, invoiceId, checked);
+            await deps.recordAudit?.(ctx.tenantId, {
+              actorId: ctx.userId, action: 'invoice.match', objectType: 'supplier_invoice', objectId: invoiceId,
+              at: matchedAt, origin: { tenantId: ctx.tenantId, branchId: ctx.branchId ?? null },
+              before: null,
+              after: { poId: '', checkedAgainst: `delivery:${delivery.grnIds.join('+')}`, blocked: String(checked.blocked), payableMinor: String(checked.payableMinor), invoicedMinor: String(checked.invoicedMinor), withheldMinor: String(checked.withheldMinor), flags: checked.flags.join(',') },
+              correlationId: invoiceId,
+            });
+            const markingNoOrder = await deps.otherChargesMarking?.(ctx.tenantId, invoiceId);
+            const otherChargesNoOrder = otherChargesStanding(invoice, markingNoOrder);
+            return { status: 200, body: { ...checked, ...(otherChargesNoOrder === undefined ? {} : { otherCharges: otherChargesNoOrder }) } };
           }
           // OB-866 B: the bill's round off rides the verdict like its charges — payable with the bill, withheld with it.
           result = withRoundOff(withLandedCharges(withInvoiceTax(threeWayMatch({ lines: matchLinesFrom(order, invoice, invoicedBefore), ...policy }), invoice), invoice), invoice);
