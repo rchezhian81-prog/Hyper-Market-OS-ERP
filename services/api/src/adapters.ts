@@ -211,12 +211,12 @@ import { minorPerUnitOf, normaliseUom, valueAtCost } from '../../../packages/con
 import type { Movement, Availability, BatchBalance, InventoryDeps, StockOwnership, InTransitStock, TransferShortfall } from '../../inventory/src/index';
 import { splitStoreValuation, type OwnedStockValue, tagsAsConcessionSales, latestTagVersions, type ConcessionTag } from '../../../packages/concession/src/index';
 import type { GoodsReceiptDeps, GrnRecord, StoredReceiptPolicy, PoReceiptPosting, ProductReceiptFacts } from '../../inventory/src/goods-receipt';
-import { receiptRuleFor } from '../../inventory/src/goods-receipt';
+import { receiptRuleFor, receivedOnDeliveriesForBill } from '../../inventory/src/goods-receipt';
 import { COLD_CHAIN_CLASS_DEFAULTS } from '../../../packages/fulfilment/src/packing';
 import { weightedAverageValuation, type ValuationMovement } from '../../../packages/stock/src/valuation';
 import { agedStockLots, type DatedMovement } from '../../../packages/stock/src/ageing-source';
 import type { BankChangeRequest, PurchaseDeps, SupplierInvoiceRecord, StoredMatch, StoredMatchPolicy, OtherChargesMarking } from '../../purchase/src/index';
-import { capturePortalInvoice } from '../../purchase/src/index';
+import { capturePortalInvoice, standingMatch, DEFAULT_MATCH_POLICY, type DeliveryForBill, type MatchTolerancePolicy } from '../../purchase/src/index';
 import type { Asn } from '../../../packages/receiving/src/asn';
 import { approvedClaimCredits, type ClaimCreditDecision } from '../../purchase/src/supplier-claims'; // U7 · OB-725
 import { foldAllSupplierAccounts, foldSupplierAccount, doorDebitNotesFrom, type SupplierAccountDeps, type SupplierPayment, type DebitNoteIssue, type DoorCheckInForAccount, type ShelfDebitNoteAcceptance } from '../../purchase/src/supplier-account'; // R3 OB-196: doorDebitNotesFrom
@@ -8660,6 +8660,37 @@ export async function productUomFrom(input: { readonly store: EventStore; readon
   return pack?.snapshot.products.find((p) => p.productId === productId)?.baseUom;
 }
 
+/** SP-7b: the tolerances `/match` applies — the owner's latest, else the engine's defaults (said as `defaulted`). */
+async function matchPolicyIn(store: EventStore, tenantId: string): Promise<MatchTolerancePolicy & { readonly defaulted: boolean }> {
+  const set = await latest<StoredMatchPolicy>(store, tenantId, MATCH_POLICY_STREAM, 'MatchPolicySet');
+  return set === undefined ? { ...DEFAULT_MATCH_POLICY, defaulted: true }
+    : { quantityToleranceBps: set.quantityToleranceBps, priceToleranceBps: set.priceToleranceBps, immaterialMinor: set.immaterialMinor, defaulted: false };
+}
+
+/** OB-966: what the deliveries with NO order that a bill was matched to (OB-509) brought in — from the goods receipts. */
+async function deliveryForBillIn(input: { readonly store: EventStore; readonly now: () => string }, tenantId: string, invoiceId: string): Promise<DeliveryForBill | undefined> {
+  return receivedOnDeliveriesForBill(await goodsReceiptAdapter(input).all(tenantId), invoiceId);
+}
+
+/**
+ * OB-966 "A": the latest recorded match per invoice with, for every bill with NO order that a person matched to its delivery
+ * (OB-509), the check that stands — against that delivery (`standingMatch`). The receipts are read once for all bills.
+ */
+async function standingMatchesIn(input: { readonly store: EventStore; readonly now: () => string }, tenantId: string): Promise<Map<string, StoredMatch>> {
+  const byInvoice = new Map<string, StoredMatch>();
+  for (const m of await allOf<StoredMatch>(input.store, tenantId, STREAM.purchase, 'InvoiceMatched')) byInvoice.set(m.invoiceId, m);
+  const noOrder = (await liveSupplierInvoices(input.store, tenantId)).filter((i) => i.poId === null);
+  if (noOrder.length === 0) return byInvoice;
+  const receipts = (await goodsReceiptAdapter(input).all(tenantId)).filter((g) => g.poId === null && (g.billCosts ?? []).length > 0);
+  if (receipts.length === 0) return byInvoice;
+  const policy = await matchPolicyIn(input.store, tenantId);
+  for (const invoice of noOrder) {
+    const standing = standingMatch(invoice, byInvoice.get(invoice.invoiceId), receivedOnDeliveriesForBill(receipts, invoice.invoiceId), policy);
+    if (standing !== undefined) byInvoice.set(invoice.invoiceId, standing);
+  }
+  return byInvoice;
+}
+
 export function purchaseAdapter(input: {
   readonly store: EventStore;
   readonly now: () => string;
@@ -8684,10 +8715,15 @@ export function purchaseAdapter(input: {
     },
     purchaseOrder: async (tenantId, poId) => (await foldPurchaseOrders(input.store, tenantId)).get(poId),
     permissionsOfUser: (tenantId, userId) => permissionsHeldBy(input.store, tenantId, userId),
+    // OB-966 "A": the check that STANDS — a bill with no order that a person matched to its delivery is checked against it.
     latestMatch: async (tenantId, invoiceId) => {
       const all = await allOf<StoredMatch>(input.store, tenantId, STREAM.purchase, 'InvoiceMatched');
-      return all.filter((m) => m.invoiceId === invoiceId).at(-1);
+      const stored = all.filter((m) => m.invoiceId === invoiceId).at(-1);
+      const invoice = (await liveSupplierInvoices(input.store, tenantId)).find((r) => r.invoiceId === invoiceId);
+      if (invoice === undefined || invoice.poId !== null) return stored;
+      return standingMatch(invoice, stored, await deliveryForBillIn(input, tenantId, invoiceId), await matchPolicyIn(input.store, tenantId));
     },
+    deliveryForBill: (tenantId, invoiceId) => deliveryForBillIn(input, tenantId, invoiceId),
 
     // OB-556: what a person marked a bill's other charges as — append-only, ONCE per bill: the event is keyed on the bill,
     // so a second marking collapses onto the first, which is what stands (and what the route compares, refusing a different one).
@@ -8840,11 +8876,9 @@ export function supplierAccountAdapter(input: {
   return {
     now: input.now,
     invoices: (tenantId) => liveSupplierInvoices(input.store, tenantId),
-    latestMatches: async (tenantId) => {
-      const byInvoice = new Map<string, StoredMatch>();
-      for (const m of await allOf<StoredMatch>(input.store, tenantId, STREAM.purchase, 'InvoiceMatched')) byInvoice.set(m.invoiceId, m);
-      return byInvoice;
-    },
+    // OB-966 "A": a bill with no order that a person matched to its delivery stands checked against it — so the supplier
+    // account, "Post the payables to the books", the GST input check and the statement all read the same check.
+    latestMatches: (tenantId) => standingMatchesIn(input, tenantId),
     purchaseOrders: async (tenantId) => [...(await foldPurchaseOrders(input.store, tenantId)).values()],
     receipts,
     payments: (tenantId) => allOf<SupplierPayment>(input.store, tenantId, SUPPLIER_PAYMENTS_STREAM, 'SupplierPaymentRecorded'),

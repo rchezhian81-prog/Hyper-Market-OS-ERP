@@ -61,6 +61,10 @@ list** and **Download to Excel**.
     a later month — that month is valued at the bill's price and can be posted, and the bill adds nothing more. If the
     month was already posted before the bill was matched, it is never posted again: only the difference between the bill
     and what that month counted goes into the bill's own month.
+    With no purchase order, matching the bill to the delivery is also its check (OB-966): the bill shows **Checked
+    against the delivery (no purchase order)** and is paid for what the delivery brought in — a bill for more than came
+    in says **Do not pay this yet** for the extra. **Post the payables to the books** then puts it in the books like any
+    checked bill.
 14. **Paying a supplier** (the bill is matched and may be paid): under **Record a payment to a supplier** choose the
     **Supplier**, type **Amount to pay (₹)**, choose **How it was paid**, tick the bills it settles, and press **Ask for
     approval**. This records a payment — it does not send any money. A different person approves it on their

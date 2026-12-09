@@ -19,6 +19,40 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## A bill for a delivery with no purchase order reaches the books (OB-966, D-188, 9 Dec 2026)
+Owner, in writing (9 Dec 2026): **"bills A"**. Branch `claude/bill-without-order-reaches-the-books` (no pull request yet).
+- **Fault (D-188):** a supplier bill for a delivery that came with no purchase order never reached the books. Its check
+  looked for an order, found none and held it at "payable ₹0", even after the bill was matched to the delivery on
+  **Deliveries waiting for their bill**. So the supplier was never owed it in the books, it never reached the Tally file,
+  and its value waited on the goods-received account for ever. Possible since 28 Oct 2026 (Round 7).
+- **Done (OB-966 "A"):** matching such a bill to its delivery is now its check: the bill is compared with what the delivery
+  brought in (the same tolerances and rounding as an order). It is payable at what came in; a bill for more than came in
+  says **Do not pay this yet** for the extra, with words. **Post the payables to the books** then puts it in the books like
+  any checked bill (goods received ₹500 / supplier ₹500 in the example), with its GST as any bill; it is in the month's Tally
+  supplier-bill file; a second run posts nothing. After the month end the goods-received account nets to **zero**.
+  **Bills matched before this change** (held at ₹0) are picked up by the next **Post the payables to the books**, once,
+  dated the day their bill was matched (a closed month's goes to the next open month with its real date — the existing rule;
+  nothing is back-dated). The Supplier bills page says **Checked against the delivery (no purchase order)** (Tamil:
+  **டெலிவரியுடன் சரிபார்க்கப்பட்டது (கொள்முதல் ஆர்டர் இல்லை)**) on the bill's check, and the match message says the bill goes
+  to the books. The accountant's guide (SOP-15, English and Tamil) says it.
+- **Decided under OB-801:** see OB-966 — matching is the check (no extra button; a person may still press the check, the one
+  who booked the delivery in is refused); a bill over several no-order deliveries adds them up; "what came in" is what went
+  into stock (held/quarantined units count once a second person releases them); a bill for less than came in is paid as
+  billed (the existing rule); words on the Supplier bills page only (the receiving screen and Payables show no bill check).
+- **Tests:** unit 12; integration 5 cases on memory and real PostgreSQL (₹500 journal and zero clearing, over-billed held,
+  pressed check and §28 refusal, bills matched before the change picked up once, a no-order bill with no delivery unchanged);
+  browser test (English and Tamil; screenshots). The D-187 test now expects the clearing at zero. Each failed first on main.
+- **Owner, in the store (after the next update):**
+  1. Ask the accountant to press **Post the payables to the books** once. Bills for deliveries that came with no order and
+     were matched to their delivery now appear as journals — one per bill.
+  2. On **Supplier bills**, open such a bill: it says **Checked against the delivery (no purchase order)**.
+  3. If a bill says **Do not pay this yet**, the supplier billed more than came in — ask the supplier for a corrected bill.
+- **Owner decision needed (money):** (1) freight / other charges printed on a bill with NO order: they are owed to the
+  supplier with the bill, but are not spread into the stock's cost (that spread is the order's), so they stay on the
+  goods-received account; (2) goods on a no-order delivery held in quarantine are paid only once a second person releases
+  them into stock. Options are in today's report.
+- **Not done:** nothing else.
+
 ## Month-end purchases count a matched bill once (OB-964, OB-965, D-187, 9 Dec 2026)
 Owner, in writing (9 Dec 2026): **"1 C, 2 A"**. Branch `claude/purchases-counted-once` (no pull request yet).
 - **Fault (D-187):** a delivery that came with no order (cost "not known") whose supplier bill was matched in the SAME
@@ -46,9 +80,8 @@ Owner, in writing (9 Dec 2026): **"1 C, 2 A"**. Branch `claude/purchases-counted
   2. If **yes**, ask him to look in that month for a delivery with no order whose bill was matched (on **Bill matching**,
      "Cost not known" deliveries). For such a month the posted cost of goods sold is too high by that bill's value; he puts
      it right with a correcting journal that he and a second person approve (the system does not edit a posted month).
-- **Owner decision needed (money):** a supplier bill for a delivery with NO order cannot yet go into the books through
-  **Post the payables to the books** (its check against an order finds none, so it is held, payable ₹0). Until it can, its
-  value stays on the goods-received account. Options are in today's report.
+- **Owner decision needed (money):** ~~a supplier bill for a delivery with NO order cannot yet go into the books through
+  **Post the payables to the books**~~ — **answered 9 Dec 2026 ("bills A"), built in OB-966 / D-188** (section above).
 - **Not done:** the correcting journal for an already-posted month (the accountant's, by hand — on purpose).
 
 ## Typing the cost of opening stock with cost not known — two people (OB-960–OB-963, D-184, D-186, 8 Dec 2026)

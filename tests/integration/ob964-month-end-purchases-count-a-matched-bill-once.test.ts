@@ -61,12 +61,11 @@ const posted = async (h: ApiHarness, T: string, p: string): Promise<Figures> => 
 const balance = async (h: ApiHarness, T: string, account: string): Promise<number> => (await h.store.readStream(T, 'finance', { type: 'JournalPosted' }))
   .flatMap((e) => (e.event.payload as { lines: Line[] }).lines).filter((l) => l.accountCode === account).reduce((n, l) => n + l.debitMinor - l.creditMinor, 0);
 /**
- * The supplier bills' own postings (Dr goods-received clearing): once they are in, the clearing must net to zero. A bill for
- * a delivery with NO order cannot reach the supplier-account posting today (its three-way match has no order to agree with,
- * so it is withheld, payable 0 — found while building this; put to the owner as its own question): its value stays on the
- * clearing, EXACTLY once — the month end credits it once (it used to credit it twice).
+ * The supplier bills' own postings (Dr goods-received clearing): once they are in, the clearing must net to zero. OB-966 ·
+ * D-188 (owner, 9 Dec 2026, "bills A"): a bill for a delivery with NO order is checked against that delivery and posts like
+ * any checked bill, so its value no longer waits on the clearing — the month end credits it once, its bill debits it once.
  */
-const NO_ORDER_BILL_WAITING = -50_000;
+const NO_ORDER_BILL_WAITING = 0;
 async function grniAfterBills(h: ApiHarness, T: string): Promise<number> {
   await ok(h.request({ method: 'POST', path: '/v1/finance/payables/post', userId: P3.MATCHER, tenantId: T, idempotencyKey: randomUUID(), body: {} }), 'payables post');
   return balance(h, T, 'purchases_grni');
@@ -84,7 +83,7 @@ describe.each(backings)('OB-964 · OB-965 — month-end purchases count a matche
     expect(await grniAfterBills(h, T)).toBe(0);
   }, 120_000);
 
-  it('SAME MONTH — cost not known, bill ₹500 matched in the same month: purchases ₹500 ONCE (was ₹1,000), COGS ₹200 (was ₹700); the clearing holds the bill once', async () => {
+  it('SAME MONTH — cost not known, bill ₹500 matched in the same month: purchases ₹500 ONCE (was ₹1,000), COGS ₹200 (was ₹700); the clearing nets to ZERO (OB-966)', async () => {
     const h = harness(); const T = randomUUID(); const call = await shop(h, T);
     expect((await deliveryNoOrder(call, 'g-u', 'P-U', 10)).status).toBe(201);
     await ok(billNoOrder(call, 'INV-U', 'P-U', 10, 5_000), 'bill');
@@ -97,7 +96,7 @@ describe.each(backings)('OB-964 · OB-965 — month-end purchases count a matche
     expect(j).toMatchObject({ purchasesMinor: 50_000, closingValueMinor: 30_000, costOfSalesMinor: 20_000 });
     expect(await balance(h, T, 'inventory')).toBe(30_000);
     expect(await balance(h, T, 'cost_of_goods_sold')).toBe(20_000);
-    expect(await grniAfterBills(h, T)).toBe(NO_ORDER_BILL_WAITING); // the no-order bill's ₹500, once
+    expect(await grniAfterBills(h, T)).toBe(NO_ORDER_BILL_WAITING); // OB-966: nets to ZERO (was the no-order bill's ₹500 waiting)
   }, 120_000);
 
   it('LANDED CHARGE — a costed receipt (₹50) whose bill adds ₹50 freight: purchases ₹550 counted once, closing ₹330, COGS ₹220', async () => {
@@ -135,7 +134,7 @@ describe.each(backings)('OB-964 · OB-965 — the bill matched in the NEXT month
   const lastMonthDay = (): Date => { const d = new Date(REAL.getTime()); d.setUTCDate(12); d.setUTCMonth(d.getUTCMonth() - 1); d.setUTCHours(6, 0, 0, 0); return d; };
   const thisMonthDay = (): Date => { const d = new Date(REAL.getTime()); d.setUTCDate(9); d.setUTCHours(6, 0, 0, 0); return d; };
 
-  it('3a — no other costed delivery: M is refused until the bill is matched, then M posts at the bill (purchases ₹500, COGS ₹200); N adds nothing; the clearing holds the bill once', async () => {
+  it('3a — no other costed delivery: M is refused until the bill is matched, then M posts at the bill (purchases ₹500, COGS ₹200); N adds nothing; the clearing nets to ZERO (OB-966)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(lastMonthDay());
     const M = period();
@@ -160,7 +159,7 @@ describe.each(backings)('OB-964 · OB-965 — the bill matched in the NEXT month
     expect(pvN.figures).toMatchObject({ booksInventoryBeforeMinor: 30_000, purchasesMinor: 0, closingValueMinor: 30_000, costOfSalesMinor: 0 });
     expect(await balance(h, T, 'inventory')).toBe(30_000);
     expect(await balance(h, T, 'cost_of_goods_sold')).toBe(20_000);
-    expect(await grniAfterBills(h, T)).toBe(NO_ORDER_BILL_WAITING); // the no-order bill's ₹500, once
+    expect(await grniAfterBills(h, T)).toBe(NO_ORDER_BILL_WAITING); // OB-966: nets to ZERO (was the no-order bill's ₹500 waiting)
   }, 120_000);
 
   it('3b — another costed delivery (₹40) in M, M POSTED before the bill: M ₹800 at the average; N adds only the ₹100 difference; two months: purchases ₹900, COGS ₹180', async () => {
@@ -188,7 +187,7 @@ describe.each(backings)('OB-964 · OB-965 — the bill matched in the NEXT month
     expect(m.costOfSalesMinor + n.costOfSalesMinor).toBe(18_000);
     expect(await balance(h, T, 'inventory')).toBe(72_000);
     expect(await balance(h, T, 'cost_of_goods_sold')).toBe(18_000);
-    expect(await grniAfterBills(h, T)).toBe(NO_ORDER_BILL_WAITING); // the no-order bill's ₹500, once
+    expect(await grniAfterBills(h, T)).toBe(NO_ORDER_BILL_WAITING); // OB-966: nets to ZERO (was the no-order bill's ₹500 waiting)
   }, 120_000);
 
   it('3b′ — the same, but the bill is matched BEFORE M is posted: M is valued with the bill (purchases ₹900, COGS ₹180); N adds nothing', async () => {
@@ -210,6 +209,6 @@ describe.each(backings)('OB-964 · OB-965 — the bill matched in the NEXT month
     expect(m).toMatchObject({ purchasesMinor: 90_000, closingValueMinor: 72_000, costOfSalesMinor: 18_000 });
     expect((await preview(h, T, N)).figures).toMatchObject({ booksInventoryBeforeMinor: 72_000, purchasesMinor: 0, closingValueMinor: 72_000, costOfSalesMinor: 0 });
     expect(await balance(h, T, 'inventory')).toBe(72_000);
-    expect(await grniAfterBills(h, T)).toBe(NO_ORDER_BILL_WAITING); // the no-order bill's ₹500, once
+    expect(await grniAfterBills(h, T)).toBe(NO_ORDER_BILL_WAITING); // OB-966: nets to ZERO (was the no-order bill's ₹500 waiting)
   }, 120_000);
 });
