@@ -56,6 +56,11 @@ list** and **Download to Excel**.
 13. **Deliveries waiting for their bill:** goods that came with no order, or not on the order, show **Cost not known**.
     Choose **The supplier bill for this delivery** and press **Match this bill to the delivery**. The stock's cost becomes
     the bill's. If it says **No bill on head office's register names these goods yet**, the bill has not been handed in.
+    At the month end, such a delivery counts ONCE in purchases (OB-964, OB-965): while its bill is not matched and the
+    item has no other cost, that month's **Stock adjustment** waits ("no buying cost"); once the bill is matched — even in
+    a later month — that month is valued at the bill's price and can be posted, and the bill adds nothing more. If the
+    month was already posted before the bill was matched, it is never posted again: only the difference between the bill
+    and what that month counted goes into the bill's own month.
 14. **Paying a supplier** (the bill is matched and may be paid): under **Record a payment to a supplier** choose the
     **Supplier**, type **Amount to pay (₹)**, choose **How it was paid**, tick the bills it settles, and press **Ask for
     approval**. This records a payment — it does not send any money. A different person approves it on their

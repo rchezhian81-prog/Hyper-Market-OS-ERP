@@ -19,6 +19,38 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Month-end purchases count a matched bill once (OB-964, OB-965, D-187, 9 Dec 2026)
+Owner, in writing (9 Dec 2026): **"1 C, 2 A"**. Branch `claude/purchases-counted-once` (no pull request yet).
+- **Fault (D-187):** a delivery that came with no order (cost "not known") whose supplier bill was matched in the SAME
+  month was counted twice in the month-end purchases. Example 10 units, bill ₹500, 4 sold: purchases ₹1,000 (right ₹500),
+  cost of goods sold ₹700 (right ₹200) — profit ₹500 too low. Bill matched the NEXT month: with no other cost for the item
+  the first month was refused for ever and the next one could not post either (stuck); with another costed delivery the two
+  months together counted ₹400 too much. Possible since 28 Oct 2026 (Round 7); it only matters for a month whose stock
+  adjustment was POSTED.
+- **Done (OB-964 "C" and OB-965 "A", one rule):** a matched bill adds to purchases only what its delivery was not already
+  counted at (bill − counted). Matching the bill unlocks the delivery's month: that month is valued at the bill's price and
+  can be posted; the bill adds nothing more. A month already posted is never posted again: only the difference goes into
+  the bill's month. Numbers now: same month ₹500 / COGS ₹200; next month, no other cost: first month ₹500 / COGS ₹200, next
+  month nothing more; next month with another delivery at ₹40 posted first: ₹800 + ₹100 = ₹900, COGS ₹160 + ₹20 = ₹180
+  (matched before posting: ₹900 / ₹180 in the first month). Landed charges and typed opening costs are counted as before.
+  The accountant's guide (SOP-15, English and Tamil) says it in two sentences.
+- **Decided under OB-801:** see OB-964 and OB-965 — a posted month's journal records which bills it counted at the delivery
+  (so a bill matched while the month is being posted is never counted twice or lost); a bill that values several arrivals of
+  one receipt line is shared by quantity, rounding in the bill's month; a bill whose delivery cannot be found counts in its
+  own month as before; the department cost report follows the same average.
+- **Tests:** unit 7 (the arithmetic); integration 7 cases on memory and real PostgreSQL (control, same month, landed
+  charge, typed opening cost, 3a, 3b, 3b′). The four fault cases failed first on main (saved). Related month-end, period
+  books, bill matching, OB-509, OB-288, OB-958/960/963 tests pass.
+- **Owner, in the store:**
+  1. Ask the accountant: "Has any month-end stock adjustment been posted in the new system?" If **no**, nothing to do.
+  2. If **yes**, ask him to look in that month for a delivery with no order whose bill was matched (on **Bill matching**,
+     "Cost not known" deliveries). For such a month the posted cost of goods sold is too high by that bill's value; he puts
+     it right with a correcting journal that he and a second person approve (the system does not edit a posted month).
+- **Owner decision needed (money):** a supplier bill for a delivery with NO order cannot yet go into the books through
+  **Post the payables to the books** (its check against an order finds none, so it is held, payable ₹0). Until it can, its
+  value stays on the goods-received account. Options are in today's report.
+- **Not done:** the correcting journal for an already-posted month (the accountant's, by hand — on purpose).
+
 ## Typing the cost of opening stock with cost not known — two people (OB-960–OB-963, D-184, D-186, 8 Dec 2026)
 Owner, in writing (8 Dec 2026): **"1 B, 2 B, licence A"**. Branch `claude/opening-stock-type-the-cost` (built on
 `claude/opening-stock-cost-not-known`, PR #1017; no pull request yet).
