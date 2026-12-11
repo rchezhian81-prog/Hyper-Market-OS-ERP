@@ -18,7 +18,7 @@ import type { AuditEntry } from '../../../packages/audit/src/index';
 import { makeEvent } from '../../../packages/contracts/src/event';
 import {
   STREAM, streamName, foldPurchaseOrders, purchaseOrdersAdapter, orgStructureAdapter, goodsReceiptAdapter, liveSupplierInvoices,
-  financeAdapter, rebatesAdapter, stockCostAdjustments, STOCK_COST_ADJUSTMENTS_STREAM, rfqAdapter, replenishmentFactsAdapter, assortmentAdapter,
+  financeAdapter, rebatesAdapter, stockCostAdjustments, purchaseAdapter, STOCK_COST_ADJUSTMENTS_STREAM, rfqAdapter, replenishmentFactsAdapter, assortmentAdapter,
 } from './adapters';
 import { masterLifecycleOf } from './r3-ops-adapters';
 import { branchOfLocationIn, type LocationBranches } from '../../inventory/src/location-scope';
@@ -32,7 +32,8 @@ import type { SupplierPayment } from '../../purchase/src/supplier-account';
 import type { SupplierOpeningBalance, SupplierOpeningReversal } from '../../purchase/src/supplier-openings';
 import type { Asn } from '../../../packages/receiving/src/asn';
 import { apportionLandedCharges, landedCostDeltas, type LandedCostTarget } from '../../../packages/stock/src/landed-cost';
-import { chargesTotal, matchLinesFrom, type PurchaseDeps } from '../../purchase/src/index';
+import { chargesTotal, matchLinesFrom, stockChargesOf, type PurchaseDeps } from '../../purchase/src/index';
+import { receivedAtPlacesForBill } from '../../inventory/src/goods-receipt';
 import { lineValueMinor } from '../../../packages/purchasing/src/three-way-match';
 import type { StockCostAdjustment } from '../../inventory/src/landed-cost';
 import { replenishmentRoutes } from '../../inventory/src/replenishment';
@@ -525,6 +526,12 @@ export async function postLandedCostOf(input: Base, tenantId: string, a: Paramet
   const total = Math.min(a.stockChargesMinor, chargesTotal(a.invoice.landedCharges));
   const poId = a.match.poId;
   const targets = new Map<string, LandedCostTarget>();
+  // OB-970 · D-192 (owner, 11 Dec 2026, "freight A"): a bill with NO order checked against the delivery it was matched to
+  // (OB-966) has its charges spread by this same rule — over the places those deliveries put the units they brought in.
+  const noOrder = poId === null && a.match.sources.received === 'the_delivery_matched_to_the_bill';
+  if (noOrder) {
+    for (const t of receivedAtPlacesForBill(await goodsReceiptAdapter(input).all(tenantId), a.invoice.invoiceId)) targets.set(`${t.productId}\u001f${t.locationId}`, t);
+  }
   if (poId !== null) {
     for (const g of await goodsReceiptAdapter(input).all(tenantId)) {
       if (g.poId !== poId) continue;
@@ -535,7 +542,7 @@ export async function postLandedCostOf(input: Base, tenantId: string, a: Paramet
       }
     }
   }
-  const payable = !a.match.blocked && a.order !== undefined && a.order.status === 'issued';
+  const payable = !a.match.blocked && (noOrder || (a.order !== undefined && a.order.status === 'issued'));
   const desired = payable ? apportionLandedCharges(total, a.match.lines.map((l) => ({ productId: l.productId, valueMinor: l.payableMinor })), [...targets.values()]) : [];
   // OB-509: a bill's cost put on unvalued stock (cost not known) is not one of its landed charges — never compensated here.
   const posted = (await stockCostAdjustments(input.store, tenantId)).filter((x) => x.invoiceId === a.invoice.invoiceId && x.costKnown !== true);
@@ -545,7 +552,9 @@ export async function postLandedCostOf(input: Base, tenantId: string, a: Paramet
     const adj: StockCostAdjustment = {
       // OB-556: a posting on a basis other than the bill's full charges (other charges not yet in stock cost) carries that
       // basis in its id, so a later marking under the SAME match is its own compensating entry, never collapsed onto this one.
-      adjustmentId: `landed:${a.invoice.invoiceId}:${a.match.matchedAt}${total === chargesTotal(a.invoice.landedCharges) ? '' : `:stock${total}`}:${d.productId}:${d.locationId}`, invoiceId: a.invoice.invoiceId, poId,
+      // OB-970: a no-order bill's spread can change under the SAME delivery match (units released later, OB-971) — each later
+      // difference carries how many postings came before it, so it is its own compensating entry, never collapsed.
+      adjustmentId: `landed:${a.invoice.invoiceId}:${a.match.matchedAt}${total === chargesTotal(a.invoice.landedCharges) ? '' : `:stock${total}`}${noOrder && posted.length > 0 ? `:v${posted.length}` : ''}:${d.productId}:${d.locationId}`, invoiceId: a.invoice.invoiceId, poId,
       productId: d.productId, locationId: d.locationId, quantityMinor: d.quantityMinor, valueMinor: d.valueMinor, occurredAt: at, postedBy: a.by, matchedAt: a.match.matchedAt,
     };
     return { stream: STOCK_COST_ADJUSTMENTS_STREAM, event: makeEvent({
@@ -555,6 +564,30 @@ export async function postLandedCostOf(input: Base, tenantId: string, a: Paramet
   });
   if (events.length > 0) await input.store.appendBatch(tenantId, events);
   return { chargesMinor: total, apportioned: payable && desired.length > 0, standing: desired, posted: deltas };
+}
+
+/**
+ * OB-970 · D-192 (owner, 11 Dec 2026, in writing: "freight A"): the charges of a bill with NO order that stands checked against
+ * its delivery (OB-966) into the goods' cost — exactly `postLandedCostOf`, with the check that stands and what the bill's other
+ * charges were marked (OB-556). Only the difference from what is already posted is appended, so it is safe to call again:
+ * at the bill-to-delivery match, and from every "Post the payables to the books" (a bill matched before this change, or units
+ * released after the match — OB-971). Nothing for a bill with an order, with no charges, or not matched to a delivery.
+ */
+export async function postNoOrderLandedCostFor(input: Base, tenantId: string, invoiceId: string, by: string) {
+  const purchase = purchaseAdapter(input);
+  const invoice = await purchase.invoice(tenantId, invoiceId);
+  if (invoice === undefined || invoice.poId !== null || chargesTotal(invoice.landedCharges) === 0) return undefined;
+  const match = await purchase.latestMatch(tenantId, invoiceId);
+  if (match === undefined || match.sources.received !== 'the_delivery_matched_to_the_bill') return undefined;
+  const marking = await purchase.otherChargesMarking?.(tenantId, invoiceId);
+  return postLandedCostOf(input, tenantId, { invoice, order: undefined, match, by, stockChargesMinor: stockChargesOf(invoice, marking) });
+}
+
+/** OB-970: every bill with no order and charges, brought up to date (see `postNoOrderLandedCostFor`) — the payables run's step. */
+export async function catchUpNoOrderLandedCosts(input: Base, tenantId: string, by: string): Promise<void> {
+  for (const inv of await liveSupplierInvoices(input.store, tenantId)) {
+    if (inv.poId === null && chargesTotal(inv.landedCharges) > 0) await postNoOrderLandedCostFor(input, tenantId, inv.invoiceId, by);
+  }
 }
 
 /** The hooks the supplier-invoice routes take: §28 at the match, and the landed cost into stock value. */
