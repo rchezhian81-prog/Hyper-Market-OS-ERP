@@ -19,6 +19,34 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## The Online store screen opens fast with 10,000 items (D-202, OB-977, 11 Dec 2026)
+Slow spot found during D-197 (audit item 8). Owner, in writing, 11 Dec 2026: "A, tell me when merged" (fix both slow spots, one
+pull request each). Branch `claude/online-store-fast` (no pull request yet).
+- **Fault (D-202):** with 10,000 products the Online store took 10–16 s to open. For EACH listing, head office read every stock
+  movement twice and the whole product list twice.
+- **Done:** head office now reads each of these once for the whole list: the price pack, the product list, the stock ledger,
+  the departments and the batches. This covers the owner's Online store screen and the customer's listing. Every figure is
+  built by the same code from the same records, so nothing on the screen changes: best-before, another seller's goods, food or
+  medicine, label facts, the tobacco refusal, listed or not, and every "online listing incomplete: …" reason. Publishing one
+  item and an online order's check read one item, as before. Nothing is written by a read.
+- **Measured** (the D-197 test's 10,000-item shop on the real head office and store computer): usable in **15.7 s → 0.7 s**;
+  head office answers the list in 0.11 s.
+- **Decided under OB-801 (OB-977):** (1) the customer's listing uses the same one-pass reads (same answers); its stars and
+  image are still read per item (small); (2) the test shop prices every tenth item (about 1,000 listings) as the D-197 test
+  does. Saving 10,000 prices one at a time is the other slow spot and has its own pull request.
+- **Tests:** new browser test `tests/e2e/d202-online-store-opens-fast.e2e.ts`: 10,000 items, usable within 3 s, the same
+  count and refusal as head office, a far listing found by search, English and Tamil. It failed first on main (15.7 s).
+  New integration test `tests/integration/d202-online-listings-read-stock-once.test.ts`, in memory and on real PostgreSQL.
+  It checks that the one-pass facts equal the one-at-a-time facts, item by item, that both lists give the same figures, and
+  that the reads do not grow with the number of items. It failed first on main (28 ledger reads for 13 items, 88 for 43).
+  The existing online-store, tobacco, ratings, content-image and payload tests all pass.
+- **Owner, in the store (after the next update):**
+  1. Open **Online store**: the list shows within a second or two, even with every item loaded.
+  2. Type an item's name in the list's search box. It shows with the same "Listed" / "Not listed" and the same reason as before.
+  3. Press **தமிழ்**: the same list, in Tamil.
+- **Owner decision needed:** none.
+- **Not done:** nothing of this item.
+
 ## Five long screens are split into tabs or steps (D-200, OB-975, 11 Dec 2026)
 Outside audit of 11 Dec 2026, item 4. Branch `claude/audit11-long-screens-tabs` (built on `claude/audit11-long-lists-paged`; no pull request yet).
 - **Fault (D-200):** five office screens showed every part one under the other. Measured as the owner at 1280 × 800, before → after (height on open):

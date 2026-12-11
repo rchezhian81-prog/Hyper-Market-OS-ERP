@@ -44,6 +44,12 @@ export interface OnlineStoreDeps {
   readonly catalogueProducts: (tenantId: string) => Promise<readonly string[]>;
   /** The listing facts for one product, or undefined when the published catalogue does not carry it. */
   readonly listingFacts: (tenantId: string, productId: string) => Promise<OnlineListingFacts | undefined>;
+  /**
+   * D-202 (OB-977): EVERY published product's listing facts, read in one pass (keyed by product) — exactly what
+   * `listingFacts` gives one product at a time. The two whole lists (the owner's and the customer's) read this when it is
+   * wired, so head office reads the stock ledger and the product master once per list, not once per product.
+   */
+  readonly allListingFacts?: (tenantId: string) => Promise<ReadonlyMap<string, OnlineListingFacts>>;
   readonly deliveryTerms: (tenantId: string) => Promise<OnlineDeliveryTerms>;
   readonly listings: (tenantId: string) => Promise<readonly OnlineListingRecord[]>;
   readonly recordListing: (tenantId: string, r: OnlineListingRecord, key: string) => Promise<void>;
@@ -58,6 +64,8 @@ export interface OnlineStoreDeps {
   readonly recordAudit?: (tenantId: string, entry: AuditEntry) => Promise<unknown> | void;
   /** B15: whether a product is tobacco on the product master — tobacco is never listed online (COTPA s.5). */
   readonly isTobacco?: (tenantId: string, productId: string) => Promise<boolean>;
+  /** D-202: every product the master marks tobacco, read in one pass — exactly what `isTobacco` says one at a time. */
+  readonly tobaccoProducts?: (tenantId: string) => Promise<ReadonlySet<string>>;
   readonly now: () => string;
 }
 
@@ -100,6 +108,24 @@ export async function onlineSaleOf(deps: Pick<OnlineStoreDeps, 'shopDetails' | '
 async function tobaccoListingRefusal(deps: Pick<OnlineStoreDeps, 'isTobacco'>, tenantId: string, productId: string) {
   const tobacco = (await deps.isTobacco?.(tenantId, productId)) === true;
   return tobaccoAdvertisingRefusal('online_listing', [productId], () => tobacco);
+}
+
+/**
+ * D-202 (OB-977): the facts and the tobacco guard for a WHOLE list — read once for every product when head office wires the
+ * one-pass reads, else one product at a time as before. Same facts, same guard, same words either way.
+ */
+async function wholeListReaders(deps: OnlineStoreDeps, tenantId: string): Promise<{
+  readonly factsOf: (productId: string) => Promise<OnlineListingFacts | undefined>;
+  readonly tobaccoRefusalOf: (productId: string) => Promise<ReturnType<typeof tobaccoAdvertisingRefusal>>;
+}> {
+  const all = deps.allListingFacts === undefined ? undefined : await deps.allListingFacts(tenantId);
+  const tobacco = deps.tobaccoProducts === undefined ? undefined : await deps.tobaccoProducts(tenantId);
+  return {
+    factsOf: all === undefined ? (productId) => deps.listingFacts(tenantId, productId) : (productId) => Promise.resolve(all.get(productId)),
+    tobaccoRefusalOf: tobacco === undefined
+      ? (productId) => tobaccoListingRefusal(deps, tenantId, productId)
+      : (productId) => Promise.resolve(tobaccoAdvertisingRefusal('online_listing', [productId], () => tobacco.has(productId))),
+  };
 }
 
 export function onlineStoreRoutes(deps: OnlineStoreDeps): readonly Route[] {
@@ -193,12 +219,14 @@ export function onlineStoreRoutes(deps: OnlineStoreDeps): readonly Route[] {
         const d = await details(ctx.tenantId);
         const terms = await deps.deliveryTerms(ctx.tenantId);
         const listed = listedNow(await deps.listings(ctx.tenantId));
+        const read = await wholeListReaders(deps, ctx.tenantId);
         const rows = [];
         for (const productId of await deps.catalogueProducts(ctx.tenantId)) {
-          const v = await verdictFor(ctx.tenantId, productId, d, terms);
-          if (v === undefined) continue;
+          const facts = await read.factsOf(productId);
+          if (facts === undefined) continue;
+          const v = { facts, verdict: checkOnlineListing(facts, d, terms) };
           // B15: staff see a tobacco product here, never publishable and never listed, with the guard's own words.
-          const tobacco = await tobaccoListingRefusal(deps, ctx.tenantId, productId);
+          const tobacco = await read.tobaccoRefusalOf(productId);
           if (tobacco !== undefined) {
             rows.push({ productId, name: v.facts.name, listed: false, publishable: false, refusal: tobacco.whatHappened, missing: [], lines: [] });
             continue;
@@ -290,12 +318,14 @@ export function onlineStoreRoutes(deps: OnlineStoreDeps): readonly Route[] {
         const terms = await deps.deliveryTerms(ctx.tenantId);
         const listed = listedNow(await deps.listings(ctx.tenantId));
         const store = onlineStorePublishable(d);
+        const read = await wholeListReaders(deps, ctx.tenantId);
         const products = [];
         for (const productId of await deps.catalogueProducts(ctx.tenantId)) {
           // B15: tobacco is never shown on the customer's listing (an online listing is an advertisement).
-          if (await tobaccoListingRefusal(deps, ctx.tenantId, productId) !== undefined) continue;
-          const v = await verdictFor(ctx.tenantId, productId, d, terms);
-          if (v === undefined) continue;
+          if (await read.tobaccoRefusalOf(productId) !== undefined) continue;
+          const facts = await read.factsOf(productId);
+          if (facts === undefined) continue;
+          const v = { facts, verdict: checkOnlineListing(facts, d, terms) };
           const on = listed.has(productId) && v.verdict.publishable;
           const shown = listingLines(v.facts, d, terms);
           const image = await deps.imageOf?.(ctx.tenantId, productId);

@@ -111,7 +111,7 @@ export interface R4OnlineInput {
 }
 
 /** B23 · A26: the online store's register deps over head office's store — the listing routes and the order route's check. */
-function onlineStoreDepsOf(input: { readonly store: EventStore; readonly now: () => string; readonly signer: CatalogueDeps['signer']; readonly recordAudit?: Recorder }): OnlineStoreDeps {
+export function onlineStoreDepsOf(input: { readonly store: EventStore; readonly now: () => string; readonly signer: CatalogueDeps['signer']; readonly recordAudit?: Recorder }): OnlineStoreDeps {
   const { store, now } = input;
   const base = { store, now };
   const catalogue = catalogueAdapter({ store, now, signer: input.signer });
@@ -122,28 +122,65 @@ function onlineStoreDepsOf(input: { readonly store: EventStore; readonly now: ()
   const imageVersions = async (t: string, productId?: string): Promise<ProductImageVersion[]> =>
     (await all<ProductImageVersion>(store, t, IMAGE_VERSIONS, 'ProductImageVersioned')).filter((v) => productId === undefined || v.productId === productId);
   const ratings = (t: string): Promise<RatingRecord[]> => all<RatingRecord>(store, t, RATINGS, 'ProductRated');
-  // ── B23 / A26: one product's online listing facts, from the published catalogue, the master and the ledgers ──────
-  const listingFacts = async (t: string, productId: string): Promise<OnlineListingFacts | undefined> => {
-    const p = (await pack(t))?.snapshot.products.find((x) => x.productId === productId);
-    if (p === undefined) return undefined;
-    const m: ProductRecord | undefined = await master.product(t, productId);
-    // A26: whose goods — any stock of this product on the ledger owned by somebody else (a concession tenant, a consignor).
-    const moves = await all<Movement>(store, t, STREAM.inventory, 'InventoryMoved');
-    const other = moves.find((mv) => mv.productId === productId && mv.ownership !== undefined && mv.ownership !== 'own');
+  // ── B23 / A26: a product's online listing facts, from the published catalogue, the master and the ledgers ──────
+  type PackProduct = SignedPack['snapshot']['products'][number];
+  const factsOf = (p: PackProduct, m: ProductRecord | undefined, regulatedOf: (categoryId: string | null | undefined) => readonly string[], other: Movement | undefined, dated: readonly string[]): OnlineListingFacts => {
     // The product's department says whether it is food or medicine (head office's own category list, OB-24 "A").
-    const regulated = (await categoryRegisterAdapter(base).categories(t)).find((c) => c.categoryId === m?.primaryCategoryId)?.regulated ?? [];
+    const regulated = regulatedOf(m?.primaryCategoryId);
     const carriesDate = p.batchTracked === true || regulated.includes('food') || regulated.includes('drug');
-    const dated = (await inventory.batches!(t, productId)).filter((b) => b.onHandMinor > 0 && typeof b.expiry === 'string').map((b) => b.expiry!).sort();
     return {
-      productId, name: p.name,
+      productId: p.productId, name: p.name,
       ...(p.mrpMinor === undefined ? {} : { mrpMinor: p.mrpMinor }),
       sellingPriceMinor: p.unitPriceMinor, taxRateBps: p.taxBps,
       carriesDate, ...(dated[0] === undefined ? {} : { bestBefore: dated[0] }),
       ...(m?.safety?.countryOfOrigin === undefined ? {} : { countryOfOrigin: m.safety.countryOfOrigin }),
       // OB-738: an item on sale at the till with label facts still to read is never listed or sold online.
       ...(m === undefined || outstandingLabelFacts(m).length === 0 ? {} : { labelFactsOutstanding: outstandingLabelFacts(m) }),
+      // A26: whose goods — any stock of this product on the ledger owned by somebody else (a concession tenant, a consignor).
       seller: other === undefined ? { own: true } : { own: false, sellerId: other.ownerId ?? other.ownership! },
     };
+  };
+  const isOtherSellers = (mv: Movement): boolean => mv.ownership !== undefined && mv.ownership !== 'own';
+  const regulatedReader = async (t: string): Promise<(categoryId: string | null | undefined) => readonly string[]> => {
+    const categories = await categoryRegisterAdapter(base).categories(t);
+    return (categoryId) => categories.find((c) => c.categoryId === categoryId)?.regulated ?? [];
+  };
+  /** The dates on hand, earliest first: the batches with stock and a date. */
+  const datesOnHand = (batches: readonly { readonly onHandMinor: number; readonly expiry?: string | undefined }[]): string[] =>
+    batches.filter((b) => b.onHandMinor > 0 && typeof b.expiry === 'string').map((b) => b.expiry!).sort();
+  // One product's facts (an order's check, a publish).
+  const listingFacts = async (t: string, productId: string): Promise<OnlineListingFacts | undefined> => {
+    const p = (await pack(t))?.snapshot.products.find((x) => x.productId === productId);
+    if (p === undefined) return undefined;
+    const m: ProductRecord | undefined = await master.product(t, productId);
+    const moves = await all<Movement>(store, t, STREAM.inventory, 'InventoryMoved');
+    const other = moves.find((mv) => mv.productId === productId && isOtherSellers(mv));
+    return factsOf(p, m, await regulatedReader(t), other, datesOnHand(await inventory.batches!(t, productId)));
+  };
+  // D-202 (OB-977): EVERY product's facts in one pass — the pack, the master, the stock ledger, the categories and the batches
+  // each read ONCE (was: the ledger and the master read again for each product — 10–11 s at 10,000 items). The same
+  // `factsOf`, fed the same records: the first other-seller movement per product in ledger order, the product's own batches.
+  const allListingFacts = async (t: string): Promise<ReadonlyMap<string, OnlineListingFacts>> => {
+    const out = new Map<string, OnlineListingFacts>();
+    const products = (await pack(t))?.snapshot.products ?? [];
+    if (products.length === 0) return out;
+    const masters = new Map((await master.products(t)).map((m) => [m.productId, m] as const));
+    const otherOf = new Map<string, Movement>();
+    for (const mv of await all<Movement>(store, t, STREAM.inventory, 'InventoryMoved')) {
+      if (isOtherSellers(mv) && !otherOf.has(mv.productId)) otherOf.set(mv.productId, mv);
+    }
+    const regulatedOf = await regulatedReader(t);
+    const batchesOf = new Map<string, { onHandMinor: number; expiry?: string | undefined }[]>();
+    for (const b of await inventory.batches!(t)) {
+      const held = batchesOf.get(b.productId);
+      if (held === undefined) batchesOf.set(b.productId, [b]); else held.push(b);
+    }
+    for (const p of products) {
+      // The first pack entry of a product is the one `listingFacts` finds.
+      if (out.has(p.productId)) continue;
+      out.set(p.productId, factsOf(p, masters.get(p.productId), regulatedOf, otherOf.get(p.productId), datesOnHand(batchesOf.get(p.productId) ?? [])));
+    }
+    return out;
   };
 
   return {
@@ -152,6 +189,7 @@ function onlineStoreDepsOf(input: { readonly store: EventStore; readonly now: ()
     recordShopDetails: (t, d) => put(store, t, SHOP_DETAILS, 'OnlineShopDetailsSet', d, d.setAt, `v${d.version}`),
     catalogueProducts: async (t) => ((await pack(t))?.snapshot.products ?? []).map((p) => p.productId),
     listingFacts,
+    allListingFacts,
     deliveryTerms: async (t) => {
       const { policy, source } = resolveServiceabilityPolicy({ schedule: await serviceabilityAdapter(base).schedule(t), on: shopDateIn(now()) });
       // The D08 default carries no fee the owner set — "not set", never a silent zero.
@@ -171,6 +209,8 @@ function onlineStoreDepsOf(input: { readonly store: EventStore; readonly now: ()
     },
     // B15 (FG-3): tobacco is never listed online — the product master's own mark.
     isTobacco: async (t, productId) => (await master.product(t, productId))?.safety?.tobacco === true,
+    // D-202: the same mark for every product, the master read once.
+    tobaccoProducts: async (t) => new Set((await master.products(t)).filter((m) => m.safety?.tobacco === true).map((m) => m.productId)),
     ...(input.recordAudit === undefined ? {} : { recordAudit: input.recordAudit }),
   };
 }
