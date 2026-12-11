@@ -36,6 +36,11 @@ import { instantOf } from '../../../packages/calendar/src/trading-day';
 export interface CataloguePreviewDeps {
   readonly products: (tenantId: string) => Promise<readonly ProductRecord[]> | readonly ProductRecord[];
   readonly priceEntries: (tenantId: string, productId: string) => Promise<readonly PriceEntry[]> | readonly PriceEntry[];
+  /**
+   * D-201: every named product's price entries in ONE read — for each product exactly what `priceEntries` gives it. Absent
+   * → the build asks `priceEntries` product by product, as before (a pack for 10,000 products was 10,000 reads).
+   */
+  readonly priceEntriesOf?: (tenantId: string, productIds: readonly string[]) => Promise<ReadonlyMap<string, readonly PriceEntry[]>>;
   /** SF-01 — the tenant's offers as head office holds them; only LAUNCHED (active), not-yet-ended ones go in a pack. */
   readonly promotions?: (tenantId: string) => Promise<readonly Promotion[]> | readonly Promotion[];
   readonly barcodes: (tenantId: string) => Promise<readonly BarcodeAssignment[]> | readonly BarcodeAssignment[];
@@ -201,7 +206,8 @@ export async function assembleCatalogueSnapshot(
   // Prices: every entry for every product (the engine resolves the one that applies at this store/date) — D-19: only the
   // entries the owner's channel / zone switches allow, and the store's zone only while zone pricing is on.
   const stored: PriceEntry[] = [];
-  for (const r of records) stored.push(...(await deps.priceEntries(opts.tenantId, r.productId)));
+  const each = deps.priceEntriesOf === undefined ? undefined : await deps.priceEntriesOf(opts.tenantId, records.map((r) => r.productId));
+  for (const r of records) stored.push(...(each === undefined ? await deps.priceEntries(opts.tenantId, r.productId) : each.get(r.productId) ?? []));
   const priceEntries = deps.pricing === undefined ? stored : await deps.pricing.allowedEntries(opts.tenantId, stored);
   const zoneId = deps.pricing === undefined ? undefined : await deps.pricing.zoneOfStore(opts.tenantId, opts.storeId);
 
