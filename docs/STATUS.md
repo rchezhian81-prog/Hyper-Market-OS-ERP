@@ -19,6 +19,11 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## A test that failed only after midnight held back the store PC update (D-204, 12 Dec 2026)
+- **What happened:** the check run on main after #1032 started at 00:16 India time. One test (a supplier bill for a delivery with no order) took "today" as the UTC date, while the system rightly dates the posting by the shop's day. The two differ from midnight to 5:30 am India time, so the test failed and no store PC update was built.
+- **Fixed:** the test now uses the shop's day. No product code changed. It failed first on this box after midnight, and passes after the fix.
+- **Next:** once this merges, the store PC update carries #1031 (Simple shop keeps Concessions), #1033 (fast price saving) and #1032 (fast Online store).
+
 ## The Online store screen opens fast with 10,000 items (D-202, OB-977, 11 Dec 2026)
 Slow spot found during D-197 (audit item 8). Owner, in writing, 11 Dec 2026: "A, tell me when merged" (fix both slow spots, one
 pull request each). Branch `claude/online-store-fast` (no pull request yet).

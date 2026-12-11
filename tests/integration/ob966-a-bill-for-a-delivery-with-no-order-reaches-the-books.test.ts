@@ -7,6 +7,7 @@ import { STREAM } from '../../services/api/src/adapters';
 import { makeEvent } from '../../packages/contracts/src/event';
 import { validateTallyImport } from '../../packages/tally-export/src/index';
 import type { ApiHarness } from '../support/api-harness';
+import { shopDateIn } from '../../packages/calendar/src/shop-clock';
 
 /**
  * OB-966 · D-188 (owner, 9 Dec 2026, in writing: "bills A") — through the real head-office routes, on the in-memory event
@@ -23,7 +24,8 @@ interface Line { accountCode: string; debitMinor: number; creditMinor: number }
 interface Journal { entryId: string; kind: string; sourceId: string; period: string; documentDate: string; lines: Line[] }
 interface Match { blocked: boolean; payableMinor: number; withheldMinor: number; matchedBy: string; flags: string[]; sources: { received: string; deliveries?: string[] }; lines: { productId: string; status: string; detail: string }[] }
 
-const today = (): string => new Date().toISOString().slice(0, 10);
+// The shop's own day (India), never the UTC date: the two differ from midnight to 5:30 am in the shop (D-204).
+const today = (): string => shopDateIn(new Date().toISOString());
 const period = (): string => today().slice(0, 7);
 const ok = async (p: Promise<{ status: number; body: unknown }>, what: string) => { const r = await p; expect(r.status, `${what}: ${JSON.stringify(r.body)}`).toBeLessThan(300); return r; };
 
