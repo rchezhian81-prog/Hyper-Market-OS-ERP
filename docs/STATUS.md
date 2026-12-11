@@ -19,6 +19,25 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## A tab's summary is no longer cut at a list number (D-199, 11 Dec 2026)
+Outside usability audit of 11 Dec 2026 (owner, in writing: "One pull request per item"), item 10. Branch
+`claude/audit11-offer-tab-summary` (no pull request yet).
+- **Fault (D-199):** on **Products**, the **Offer** tile's summary line said only **"1."**. Each tile shows the first sentence
+  of its subpage's lead, and the Offer lead begins "1. See what an offer does to the margin. 2. …", so the cut stopped at
+  the list number.
+- **Done:** the shared page part (`sre-chrome.js`) now keeps a leading list number ("1.", "2)", "a.", "(iv)") and cuts at the
+  first real sentence end: the tile says **1. See what an offer does to the margin.** (Tamil: **1. சலுகையால் லாபத்தில் என்ன
+  விளைவு என்று பாருங்கள்.**). A decimal such as "2.5 kg" is never taken as a sentence end. Every page with tiles has the
+  same rule; the other 11 tiled screens this store computer serves were checked in English and Tamil (none was cut short).
+- **Decided under OB-801:** nothing.
+- **Tests:** unit 6 (list numbers, decimals, a number that really ends a sentence, Tamil, plain leads); browser test 2
+  (Products in English, Tamil and on a phone; the 11 other tiled screens in both languages). Failed first on main.
+- **Owner, in the store (after the next update):**
+  1. Open **Products**. The **Offer** tile reads "1. See what an offer does to the margin." instead of "1.".
+  2. Press **தமிழ்**: the same tile reads the Tamil first step.
+- **Owner decision needed:** none.
+- **Not done:** nothing.
+
 ## A bill for a delivery with no purchase order reaches the books (OB-966, D-188, 9 Dec 2026)
 Owner, in writing (9 Dec 2026): **"bills A"**. Branch `claude/bill-without-order-reaches-the-books` (no pull request yet).
 - **Fault (D-188):** a supplier bill for a delivery that came with no purchase order never reached the books. Its check
