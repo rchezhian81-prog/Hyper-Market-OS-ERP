@@ -19,6 +19,37 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Five long screens are split into tabs or steps (D-200, OB-975, 11 Dec 2026)
+Outside audit of 11 Dec 2026, item 4. Branch `claude/audit11-long-screens-tabs` (built on `claude/audit11-long-lists-paged`; no pull request yet).
+- **Fault (D-200):** five office screens showed every part one under the other. Measured as the owner at 1280 × 800, before → after (height on open):
+  - **Old system checks** 10,973 → **1,600 px** (Tamil 1,764) — now **nine steps**, MG-01 … MG-12 in the roadmap's order.
+  - **Settings** 8,188 → **1,930 px** (Tamil 2,141) — three tabs: Settings in force · Working time and leave · Shop rules.
+  - **Training and adoption** 6,880 → **1,927 px** (Tamil 2,236) — three tabs: Adoption gate · Role curriculum · Training and people.
+  - **Import & export** 4,753 → **1,901 px** (Tamil 2,230) — three tabs: Take data out · Bring data in · Check a file.
+  - **Store setup** 5,549 → **1,561 px** (Tamil 1,779) — four steps: Set these for your store · Safe defaults · Already decided · Bill numbers and till prefixes.
+- **Done:** every screen uses the SAME tab tiles as Products and Buying (the shared part now shows one part at a time for a page
+  that asks it to). Fields used rarely wait under **More …** until pressed. A link to a part of a page, a step in the old
+  system's list of twelve, or a field with an error opens the tab (and the More …) that holds it — a warning, an error or a
+  status is never folded away. English and Tamil; every tile at least 44 px; no sideways scroll on a 360 px phone.
+- **Hidden until asked (OB-975):** Old system checks — a source's owner, size, how it was counted and keeping period (empty,
+  the check still names each gap), the mapping's version; Settings — 20 settings a shop rarely changes while still on their
+  safe default (a changed one stays in the main list); Training and adoption — each role's curriculum list (its line still
+  says approved or not); Import & export — the declared total (opens by itself for a financial load); Store setup — the safe
+  defaults are their own step.
+- **Decided under OB-801 (OB-975):** the split of each screen and the fields above; no row count on these five pages' tiles.
+- **Tests:** new browser test (5 screens, English, Tamil and a 360 px phone; every tab opens with its fields; a rare field
+  hidden until asked; a link and an error open their tab) — failed first on the base, passes now; 16 existing browser tests
+  of these screens now press the tab they work in, all passing.
+- **Owner, in the store (after the next update):**
+  1. Open **Old system checks**: nine numbered tiles; press **2 · Codes and problems** — only that part shows. Under step 1,
+     **More details** shows the owner / size / keeping-period boxes.
+  2. Open **Settings**: three tiles; **More settings** at the bottom of the first lists the rarely changed ones.
+  3. Open **Store setup**: step 1 shows what is still needed to open; **2 · Safe defaults** holds the rest.
+  4. Open **Import & export** → **Bring data in**: choose supplier bills — the declared total shows by itself.
+  5. Press **தமிழ்** on any of them: the tiles read in Tamil.
+- **Owner decision needed:** none.
+- **Not done:** nothing of this item.
+
 ## Long product lists open fast with 10,000 items (D-197, 11 Dec 2026)
 Outside audit of 11 Dec 2026, item 8. Branch `claude/audit11-long-lists-paged` (no pull request yet).
 - **Fault (D-197):** Products (Items tab) and Stock health drew every item on one page. Measured with 10,000 products (1,200 of

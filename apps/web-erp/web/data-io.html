@@ -34,6 +34,7 @@
       li.row { background:var(--bg); border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-left:5px solid var(--line); }
       li.row .what { display:grid; gap:2px; flex:1 1 320px; min-width:0; }
       ul#export-domains { grid-template-columns:repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items:start; } /* D-200: two kinds of data a line at a desk, one on a phone */
+      section.view { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; } /* D-200: a tab's part is a plain column, never a panel of its own */
       .view { display:grid; grid-template-columns:minmax(0, 1fr); gap:20px; min-width:0; }
       details#import-more > summary { cursor:pointer; min-height:var(--tap); padding:12px 0; box-sizing:border-box; font-weight:600; color:var(--ink); } li.row .what small { color:var(--muted); font-size: var(--fs-sm); }
       label { display:block; margin:8px 0 4px; font-size:14px; color:var(--muted); }
@@ -81,12 +82,12 @@
       </div>
 
       <!-- D-200 · OB-975: the three parts are tabs (the shared tiles, wired by the chrome); a #link opens its tab. -->
-      <nav id="tabs" aria-label="Sections" data-sre-auto>
+      <nav id="tabs" aria-label="Sections" data-sre-auto data-sre-nocount>
         <button id="tab-out" type="button" aria-current="page">Take data out</button>
         <button id="tab-in" type="button">Bring data in</button>
         <button id="tab-check" type="button">Check a file (a dry run)</button>
       </nav>
-      <div id="view-out" class="view">
+      <section id="view-out" class="view">
       <section class="panel" id="export-panel" aria-label="Take data out">
         <h2 id="export-heading"></h2>
         <p class="lead" id="export-lead"></p>
@@ -96,9 +97,9 @@
         <h3 id="recent-heading"></h3>
         <ul class="rows" id="recent-exports" aria-label="Recent exports"></ul>
       </section>
-      </div>
+      </section>
 
-      <div id="view-in" class="view" hidden>
+      <section id="view-in" class="view" hidden>
       <section class="panel" id="import-panel" aria-label="Bring data in">
         <h2 id="import-heading"></h2>
         <p class="lead" id="import-lead"></p>
@@ -135,11 +136,11 @@
         <!-- U7 (OB-726): the loads already applied, one page at a time from head office, on the chrome's register. -->
         <div id="my-loads-host" hidden></div>
       </section>
-      </div>
+      </section>
       <!-- W5: platform, access, approvals and data import (apps/web-erp/web/w5-platform.js) -->
-      <div id="view-check" class="view" hidden>
+      <section id="view-check" class="view" hidden>
       <section class="w5" data-w5="importChecks" aria-live="polite"></section>
-      </div>
+      </section>
     </main>
 
     <!--SCREEN-DATA-->

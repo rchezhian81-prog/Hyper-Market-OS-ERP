@@ -46,10 +46,11 @@
       .facts { font-size: var(--fs-sm); color: var(--muted); }
       pre.kept-text { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: var(--fs-sm); margin: 0; }
       a.quiet-link { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 600; }
-      @media print { body.printing > header, body.printing > p, body.printing main section:not(.printing), body.printing main > :not(.view), body.printing main section.printing > :not(pre.printing) { display: none !important; } body.printing pre.kept-text.printing { border: 0; display: block !important; } }
+      @media print { body.printing > header, body.printing > p, body.printing main section:not(.printing):not(.view), body.printing main section.view:not(:has(.printing)), body.printing main > :not(.view), body.printing main section.printing > :not(pre.printing) { display: none !important; } body.printing pre.kept-text.printing { border: 0; display: block !important; } }
       ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
       ol.steps > li > a { display: flex; gap: 10px; align-items: center; min-height: var(--tap); padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; background: var(--bg); }
       ol.steps > li > a > b { font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--fs-sm); min-width: 54px; }
+      section.view { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; } /* D-200: a tab's part is a plain column, never a panel of its own */
       .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
       details > summary { cursor: pointer; min-height: var(--tap); padding: 10px 0; box-sizing: border-box; font-weight: 600; }
       #steps-more > summary > h3 { display: inline; }
@@ -79,7 +80,7 @@
       </section>
 
       <!-- D-200 · OB-975: the controls in nine steps on the shared tab tiles (wired by the chrome); a #link or a step in the list above opens its step. -->
-      <nav id="tabs" aria-label="Steps" data-sre-auto>
+      <nav id="tabs" aria-label="Steps" data-sre-auto data-sre-nocount>
         <button id="tab-source" type="button" aria-current="page">1 · What it keeps and its seal</button>
         <button id="tab-codes" type="button">2 · Codes and problems</button>
         <button id="tab-trial" type="button">3 · Trial load and figures</button>
@@ -91,7 +92,7 @@
         <button id="tab-retire" type="button">9 · Switching the old system off</button>
       </nav>
 
-      <div id="view-source" class="view">
+      <section id="view-source" class="view">
       <!-- MG-01 -->
       <section aria-labelledby="disc-h" id="disc">
         <h3 id="disc-h">What the old shop keeps its records in</h3>
@@ -129,9 +130,9 @@
         <p class="status" id="seal-status" role="status" aria-live="polite"></p>
         <ul class="rows" id="seal-result"></ul>
       </section>
-      </div>
+      </section>
 
-      <div id="view-codes" class="view" hidden>
+      <section id="view-codes" class="view" hidden>
       <!-- MG-03 -->
       <section aria-labelledby="map-h" id="map">
         <h3 id="map-h">How the old codes map</h3>
@@ -186,9 +187,9 @@
         </div>
         <p class="status" id="prob-status" role="status" aria-live="polite"></p>
       </section>
-      </div>
+      </section>
 
-      <div id="view-trial" class="view" hidden>
+      <section id="view-trial" class="view" hidden>
       <!-- W4 · MG-05 the trial load's record -->
       <section aria-labelledby="trial-h" id="trial">
         <h3 id="trial-h">Trial load</h3>
@@ -219,9 +220,9 @@
         </div>
         <p class="status" id="tot-status" role="status" aria-live="polite"></p>
       </section>
-      </div>
+      </section>
 
-      <div id="view-left" class="view" hidden>
+      <section id="view-left" class="view" hidden>
       <!-- MG-07 -->
       <section aria-labelledby="excl-h" id="excl">
         <h3 id="excl-h">Old records left behind</h3>
@@ -262,9 +263,9 @@
         <button id="acc-accept" type="button" class="sre-btn"><span data-e="accept">Accept it, in my name</span></button>
         <p class="status" id="acc-status" role="status" aria-live="polite"></p>
       </section>
-      </div>
+      </section>
 
-      <div id="view-night" class="view" hidden>
+      <section id="view-night" class="view" hidden>
       <!-- MG-11 night, OB-52 window, MG-08 reversal -->
       <section aria-labelledby="night-h" id="night">
         <h3 id="night-h">The switch-over night</h3>
@@ -310,9 +311,9 @@
         <button id="rb-reconcile" type="button" class="sre-btn"><span data-e="rbReconcile">Reconcile the window</span></button>
         <p class="status" id="rb-rec-status" role="status" aria-live="polite"></p>
       </section>
-      </div>
+      </section>
 
-      <div id="view-changes" class="view" hidden>
+      <section id="view-changes" class="view" hidden>
       <!-- MG-09 -->
       <section aria-labelledby="diff-h" id="diff">
         <h3 id="diff-h">Compare two exports from the old system</h3>
@@ -350,9 +351,9 @@
         <div id="delta-rows"></div>
         <ul class="rows" id="delta-result"></ul>
       </section>
-      </div>
+      </section>
 
-      <div id="view-books" class="view" hidden>
+      <section id="view-books" class="view" hidden>
       <!-- W5 · MG-10 — the books side of a parallel day, a name on each difference, the printable sheet -->
       <section aria-labelledby="books-h" id="books">
         <h3 id="books-h">Running both — the books side of a day</h3>
@@ -396,9 +397,9 @@
         <p class="status" id="sheet-status" role="status" aria-live="polite"></p>
         <pre class="kept-text" id="sheet-text" hidden></pre>
       </section>
-      </div>
+      </section>
 
-      <div id="view-cutover" class="view" hidden>
+      <section id="view-cutover" class="view" hidden>
       <!-- W4 · WF-19 the switch-over gate's own reading, and the rehearsed going-back -->
       <section aria-labelledby="gate-h" id="gate">
         <h3 id="gate-h">Can we switch over — the checks</h3>
@@ -501,9 +502,9 @@
         <p class="status" id="lim-status" role="status" aria-live="polite"></p>
         <ul class="rows" id="lim-list"></ul>
       </section>
-      </div>
+      </section>
 
-      <div id="view-retire" class="view" hidden>
+      <section id="view-retire" class="view" hidden>
       <!-- MG-12 -->
       <section aria-labelledby="retire-h" id="retire">
         <h3 id="retire-h">Switching the old system off</h3>
@@ -525,7 +526,7 @@
         <p class="status" id="retire-status" role="status" aria-live="polite"></p>
         <ul class="rows" id="retire-result"></ul>
       </section>
-      </div>
+      </section>
 
     </main>
     <script src="./web-erp.bundle.js" type="module"></script>

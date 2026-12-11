@@ -40,7 +40,7 @@ const ALL: readonly Screen[] = [
   { name: 'Store setup', path: '/setup', more: ['#tab-defaults'], rare: '#view-defaults input, #view-defaults select', hash: 'prefixes' },
 ];
 /** One screen at a time while working on it (D200_ONLY=/settings); all five otherwise. */
-const SCREENS = ALL.filter((s) => (process.env['D200_ONLY'] ?? s.path) === s.path);
+const SCREENS = ALL.filter((s) => (process.env['D200_ONLY'] || s.path) === s.path);
 
 async function open(page: Page, url: string, lang: 'en' | 'ta'): Promise<void> {
   await page.goto(url, { waitUntil: 'load' });
@@ -90,6 +90,7 @@ describe.skipIf(!existsSync(CHROMIUM))('D-200: five long screens open in tabs or
       const { context, page, errors } = await shop.asPerson(PEOPLE.owner, DESK);
       try {
         const tall: string[] = [];
+        expect(SCREENS.length, 'D200_ONLY names one of the five').toBeGreaterThan(0);
         for (const s of SCREENS) {
           await open(page, `${shop.base}${s.path}`, lang);
           const m = await measure(page);
@@ -128,6 +129,18 @@ describe.skipIf(!existsSync(CHROMIUM))('D-200: five long screens open in tabs or
       }
     } finally { await context.close(); }
   }, 200_000);
+
+  it('a field marked with an error opens the step — and the "More …" — that holds it (P-08: an error is never out of sight)', async () => {
+    const { context, page } = await shop.asPerson(PEOPLE.owner, DESK);
+    try {
+      await open(page, `${shop.base}/old-system`, 'en');
+      expect(await page.isVisible('#map-version')).toBe(false); // step 2, under More options
+      // the shared form fields mark a refused value this way (sre-chrome.js); the page's own check may too
+      await page.evaluate(() => (globalThis as unknown as { document: { getElementById(i: string): { setAttribute(n: string, v: string): void } } }).document.getElementById('map-version').setAttribute('aria-invalid', 'true'));
+      await expect.poll(() => page.isVisible('#map-version')).toBe(true);
+      expect(await page.getAttribute('#tab-codes', 'aria-current')).toBe('page');
+    } finally { await context.close(); }
+  }, 120_000);
 
   for (const lang of ['en', 'ta'] as const) {
     it(`on a 360 px phone: no sideways scroll, each tile at least 44 px, each tab opens (${lang})`, async () => {

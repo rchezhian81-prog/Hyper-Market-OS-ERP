@@ -1467,7 +1467,7 @@
       const d = button.querySelector(':scope > .d');
       setText(d, lead ? firstSentence(lead.textContent) : '');
       d.hidden = d.textContent === '';
-      const n = countIn(section);
+      const n = tabs.hasAttribute('data-sre-nocount') ? 0 : countIn(section); // D-200: a tab of forms counts nothing
       const c = button.querySelector(':scope > .c');
       setText(c, n > 0 ? t('inList').replace('{n}', String(n)) : '');
       c.hidden = n === 0;
