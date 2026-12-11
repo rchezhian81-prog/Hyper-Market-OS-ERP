@@ -31,12 +31,18 @@ than five) — "apply the shared 44px rule and extend the accessibility test so 
 - **Test:** a browser test opens all 172 office screens on a 360 px phone as the owner (and the three only other roles may open)
   and fails on any control under 44 × 44 px, and on any other accessibility fault. On main it failed: 48 screens, 402 small
   controls (the audit's 47 plus Partners). Now: none. A link inside a sentence is the one exemption (WCAG's own).
-  The audit's "two accessibility faults" did not show at 360 px in English here: the test found no other fault.
+- **The audit's two faults** — /product-categories tick-box labels 30 px tall, /partner-webhooks two unlabelled 28 px tick boxes —
+  were at DESK size (1280 px, after the page has loaded), which the phone test never opened: on a phone the rule above already makes
+  every tick box 44 px. Fixed by one more shared rule: at every size the label round a tick box is at least 44 px tall (the box keeps
+  its size at a desk); the tick boxes on Partner webhooks and Partners got their own id and label. A new desk pass opens all 172
+  screens at 1280 px as the owner and as the store manager with the audit's own settings: before, 4 openings with 39 findings
+  (Product categories twice, Partner webhooks, and Partners — the same fault, found by the desk pass); now none.
 - **Decided under OB-801:** OB-968 — a tick box is measured by its own box, as the audit did; 44 px on phones and touch screens only.
 - **Owner, in the store (after the next update):**
   1. On your phone open **Training and adoption**: each tick box is now a big square you can hit with a thumb.
   2. Open **Product categories** and **Delegation** on the phone and tick a box: it ticks on the first try.
-  3. On the office computer the same screens look as before.
+  3. On the office computer open **Product categories**: click anywhere on the words beside a tick box (e.g. "Food") — it ticks.
+     The boxes look the same; the rows are a little taller. Do the same on **Partner webhooks** (the events list).
 - **Owner decision needed:** none.
 - **Not done:** nothing.
 

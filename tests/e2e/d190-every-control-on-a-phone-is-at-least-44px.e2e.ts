@@ -28,6 +28,7 @@ import { ERP_NAVIGATION } from '../../apps/web-erp/src/navigation';
  */
 
 const CHROMIUM = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? '/opt/pw-browsers/chromium';
+const DESK = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 };
 const PHONE = { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
 const OFFICE = ERP_NAVIGATION.filter((i) => (i.served ?? 'box') === 'box' && i.group !== 'Devices');
 const COMMITTEE = 'u-ic';
@@ -84,6 +85,38 @@ describe.skipIf(!existsSync(CHROMIUM))('D-190: every office screen on a 360px ph
     expect(other).toEqual([]);
     expect(counts).toEqual([]);
   }, 1_200_000);
+
+  // D-190 part 2 (the audit's two faults, 11 Dec 2026): the audit measured at a DESK too — 1280×800, English, waitUntil
+  // 'networkidle', auditPage with its defaults (a tick box measured by the label round it). The phone pass above did not
+  // see a 30px label round a 24px tick box at desk size: on a phone the D-190 rule had already made the box 44px. So every
+  // screen again at desk size, as the owner and as the store manager, with the audit's own defaults.
+  it(`all ${OFFICE.length} office screens at a 1280px desk, as the owner and the store manager: the audit's defaults, no finding`, async () => {
+    const found: string[] = [];
+    const perScreen: Record<string, number> = {};
+    for (const who of [PEOPLE.owner, PEOPLE.manager]) {
+      const s = await shop.asPerson(who, DESK);
+      try {
+        for (const item of OFFICE) {
+          const as = OTHER_ROLE[item.id] !== undefined && who === PEOPLE.owner ? OTHER_ROLE[item.id]! : who;
+          const page = as === who ? s.page : (await shop.asPerson(as, DESK)).page;
+          try {
+            const before = s.errors.length;
+            await page.goto(`${shop.base}${item.path}`, { waitUntil: 'networkidle', timeout: 30_000 }).catch(() => page.waitForLoadState('load'));
+            const audit = await auditPage(page);
+            for (const f of audit) { found.push(`${who} ${item.id}: ${f.rule} ${f.selector} ${f.detail.slice(0, 120)}`); perScreen[`${who} /${item.id}`] = (perScreen[`${who} /${item.id}`] ?? 0) + 1; }
+            for (const e of s.errors.slice(before)) found.push(`${who} ${item.id}: script error ${e.slice(0, 120)}`);
+          } finally { if (page !== s.page) await page.context().close(); }
+        }
+      } finally { await s.context.close(); }
+    }
+    const out = process.env['D190_OUT'];
+    if (out !== undefined) {
+      await mkdir(out, { recursive: true });
+      const counts = Object.entries(perScreen).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${String(n).padStart(4)}  ${k}`);
+      await writeFile(`${out}/desk-counts.txt`, `${Object.keys(perScreen).length} screen openings (of ${OFFICE.length * 2}) have a finding at desk 1280px.\n${counts.join('\n')}\n\nEvery finding:\n${found.join('\n')}\n`, 'utf8');
+    }
+    expect(found).toEqual([]);
+  }, 1_800_000);
 
   it('bites: a 30px button, a lone small link and a 16px tick box in a tall label are reported; a link inside a sentence is not', async () => {
     const s = await shop.asPerson(PEOPLE.owner, PHONE);
