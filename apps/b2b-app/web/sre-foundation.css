@@ -989,3 +989,20 @@ html:not([lang="ta"]) [data-one-lang="ta"], html[lang="ta"] [data-one-lang="en"]
   header > .sync { flex-wrap: wrap; min-width: 0; }
   header > .sync > .sre-badge { flex: 1 1 0; }
 }
+
+/* ── D-190 (outside audit, 11 Dec 2026 · OB-968): every control on a phone is at least 44×44 ──────────────────────────────
+   On a phone or any touch screen, a tick box or a radio is itself a 44px target (WCAG 2.5.8 asks 24; design system §3
+   asks 44) — never a 13px box squeezed beside long words. Buttons, fields and the chrome's controls already stand on
+   --tap; a page that sets its own smaller box is lifted here. A desk with a mouse keeps the small box (its label is the
+   target there, as before). */
+@media (max-width: 999px), (pointer: coarse) {
+  body.sre-shell input[type="checkbox"], body.sre-shell input[type="radio"] {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex: 0 0 44px; margin: 0;
+  }
+}
+
+/* ── D-190 part 2 (the audit's two faults, 11 Dec 2026 · OB-968): at EVERY size, a tick box's label is a 44px target ───────
+   At a desk the label round a tick box or radio is what the mouse or thumb aims at (the box stays its page's size there).
+   Pages that make the box 22-24px (Product categories, Partner webhooks, Partners) left that label 28-30px tall — the
+   audit's two faults at 1280px. Every such label in the office shell is now at least 44px tall, at every screen size. */
+body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main label:has(> input[type="radio"]) { min-height: 44px; }

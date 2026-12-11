@@ -19,6 +19,30 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Every control on a phone is at least 44 px (D-190, 11 Dec 2026)
+Owner, in writing (11 Dec 2026): the outside audit found 47 office screens with a control under 44 px on a phone (23 with more
+than five) — "apply the shared 44px rule and extend the accessibility test so it fails on these". Branch
+`claude/audit11-tap-size-44` (no pull request yet).
+- **Fault (D-190):** every small control was a **tick box or a round choice button**: 20 or 24 px by a page's own rule, or squeezed
+  to 7–14 px wide beside long words (Training and adoption 51, Keys 32, Shelves and floor plan 22, Product checks 19, Product
+  categories 18, Payroll legal figures 18, Store computers 17, …). Buttons, boxes to type in, links and the menu were already big enough.
+- **Done (OB-968):** one shared rule — on a phone or any touch screen every tick box and round choice button is 44 × 44 px. No
+  words, no layout and no screen's own file changed; a desk with a mouse looks as before.
+- **Test:** a browser test opens all 172 office screens on a 360 px phone as the owner (and the three only other roles may open)
+  and fails on any control under 44 × 44 px, and on any other accessibility fault. On main it failed: 48 screens, 402 small
+  controls (the audit's 47 plus Partners). Now: none. A link inside a sentence is the one exemption (WCAG's own).
+- **The audit's two faults** — /product-categories tick-box labels 30 px tall, /partner-webhooks two unlabelled 28 px tick boxes —
+  were at DESK size (1280 px, after the page has loaded), which the phone test never opened: on a phone the rule above already makes
+  every tick box 44 px. Fixed by one more shared rule: at every size the label round a tick box is at least 44 px tall (the box keeps
+  its size at a desk); the tick boxes on Partner webhooks and Partners got their own id and label. A new desk pass opens all 172
+  screens at 1280 px as the owner and as the store manager with the audit's own settings: before, 4 openings with 39 findings
+  (Product categories twice, Partner webhooks, and Partners — the same fault, found by the desk pass); now none.
+- **Decided under OB-801:** OB-968 — a tick box is measured by its own box, as the audit did; 44 px on phones and touch screens only.
+- **Owner, in the store (after the next update):**
+  1. On your phone open **Training and adoption**: each tick box is now a big square you can hit with a thumb.
+  2. Open **Product categories** and **Delegation** on the phone and tick a box: it ticks on the first try.
+  3. On the office computer open **Product categories**: click anywhere on the words beside a tick box (e.g. "Food") — it ticks.
+     The boxes look the same; the rows are a little taller. Do the same on **Partner webhooks** (the events list).
 ## The page header takes fewer lines (D-191, 11 Dec 2026)
 Outside audit (owner, in writing, 11 Dec 2026): "At 1280px the path, search box, title and status take about a quarter of
 the screen height. Put them on fewer lines." Branch `claude/audit11-compact-header` (no pull request yet).

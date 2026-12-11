@@ -123,8 +123,8 @@ function paintList() {
   const box = $('s-events');
   const had = new Set([...box.querySelectorAll('input:checked')].map((i) => i.value));
   box.querySelectorAll('label').forEach((l) => l.remove());
-  for (const ev of register?.publishedEvents ?? []) {
-    const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.value = ev; i.checked = had.has(ev); i.disabled = !mayEdit;
+  for (const [n, ev] of (register?.publishedEvents ?? []).entries()) {
+    const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.id = `s-ev-${n}`; l.htmlFor = i.id; i.value = ev; i.checked = had.has(ev); i.disabled = !mayEdit;
     l.append(i, document.createTextNode(ev)); box.append(l);
   }
 }
