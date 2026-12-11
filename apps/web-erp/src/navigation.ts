@@ -805,7 +805,7 @@ export const RETIRED_NAV_ITEMS: readonly RetiredNavItem[] = Object.freeze([
 
 /**
  * OB-972 (owner, 11 Dec 2026, in writing: "menu A" — audit of 11 Dec, item 1): the screens the "Simple shop" switch
- * (`menu.simple_shop`, on Settings) leaves out of every menu — the 16 a single shop does not use, by their stable ids, in
+ * (`menu.simple_shop`, on Settings) leaves out of every menu — the 15 a single shop does not use, by their stable ids, in
  * ONE place. Only the menu: every permission, record and approval is untouched, and a hidden screen still opens by its
  * link for whoever holds its permission (the page gate checks the permission, never the menu). Nothing that shows
  * problems, alerts, sync or a legal duty is on it (P-08). The guardrail test pins this list and the owner's counts.
@@ -814,7 +814,6 @@ export const SIMPLE_SHOP_HIDDEN: readonly string[] = Object.freeze([
   'supplier-submissions', // Supplier submissions — the supplier-portal queue
   'display-contracts', // Supplier display space
   'range-clusters', // Store groups and seasons
-  'concessions', // Concessions (switched off until the owner turns it on, OB-304)
   'gates', // Quality gates
   'epr', // EPR registers (plastic, e-waste, batteries)
   'company-report', // Company report (a roll-up across branches)
