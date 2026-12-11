@@ -97,6 +97,17 @@ function signalNode(s) {
     n.className = 'count';
     n.textContent = s.status.announcement.slice(s.status.label.length + 2);
     facts.append(n);
+    // D-198 (outside audit 11 Dec 2026, item 9): what a line below zero means and what to do about it is said ONCE, here
+    // above the list — not again in every line (P-08: it stays on the page, visible).
+    if (s.detail) {
+      li.append(facts);
+      const said = document.createElement('p');
+      said.id = 'negative-explainer'; said.className = 'explainer';
+      const label = document.createElement('strong'); label.textContent = `${t('ownerActionLabel')}: `;
+      said.append(label, document.createTextNode(s.detail));
+      li.append(said);
+      return li;
+    }
   } else if (s.kind === 'negative_stock' && s.productId !== null) {
     // U2 · G16: the product's and the place's NAME where the ids were shown (the id itself when no name is known)
     // D-016: head office's name for the item when it said it, else the office's directory name, else the id.
@@ -119,21 +130,38 @@ function signalNode(s) {
 /** D-197: the item and the place a line below zero is at — head office's name for the item when it said it (D-016). */
 const whereOf = (s) => `${typeof s.productName === 'string' && s.productName !== '' ? s.productName : nameOf('product', s.productId)} @ ${nameOf('place', s.locationId)}`;
 const quantityOf = (s) => (typeof s.quantity === 'string' && s.quantity !== '' ? s.quantity : (s.amountMinor !== null ? s.amountMinor.toLocaleString('en-IN') : ''));
+/** D-198: the action most lines below zero share (head office says the same sentence for each) — said once above the list. */
+function commonActionOf(lines) {
+  const seen = new Map();
+  for (const s of lines) if (s.detail) seen.set(s.detail, (seen.get(s.detail) ?? 0) + 1);
+  let best = ''; let most = 0;
+  for (const [said, n] of seen) if (n > most) { best = said; most = n; }
+  return best;
+}
 let negativeList = null;
-/** D-197: the lines below zero on the shared register, a page at a time (its words follow the language toggle). */
-function paintNegative(lines) {
+let negativeOwnColumn = false;
+let negativeCommon = ''; // read by the list's columns at draw time, so it follows the language toggle
+/** D-197: the lines below zero on the shared register, a page at a time (its words follow the language toggle).
+ *  D-198: a line carries only what differs per item — the item @ place and how many; the shared action is said once above,
+ *  and a "What to do" column appears only for a line whose action really differs from it. */
+function paintNegative(lines, common) {
   const host = el('negative-lines');
   const o = office();
   host.hidden = lines.length === 0;
   if (lines.length === 0 || !o) { host.replaceChildren(); negativeList = null; return; }
   const words = (key) => ({ en: session.text('en', key), ta: session.text('ta', key) });
+  negativeCommon = common;
+  const ownOf = (s) => (s.detail && s.detail !== negativeCommon ? s.detail : '');
+  const ownColumn = lines.some((s) => ownOf(s) !== '');
+  if (negativeList !== null && ownColumn !== negativeOwnColumn) { host.replaceChildren(); negativeList = null; }
+  negativeOwnColumn = ownColumn;
   if (negativeList === null || !negativeList.connected()) {
     negativeList = o.table(host, {
       id: 'negative-lines', label: words('sigNegative'), pageSize: 25, sortable: true,
       columns: [
         { key: 'where', label: words('colItemPlace'), value: whereOf, render: (s) => { const w = document.createElement('span'); w.className = 'where'; w.textContent = whereOf(s); return w; } },
         { key: 'qty', label: words('colQuantity'), value: (s) => s.amountMinor, sort: 'number', align: 'end', render: (s) => { const q = document.createElement('span'); q.className = 'qty'; q.textContent = quantityOf(s); return q; } },
-        { key: 'todo', label: words('ownerActionLabel'), value: (s) => s.detail },
+        ...(ownColumn ? [{ key: 'todo', label: words('ownerActionLabel'), value: (s) => ownOf(s) }] : []),
       ],
       rowKey: (s) => `${s.productId}|${s.locationId}`, rowData: (s) => ({ product: s.productId ?? '', place: s.locationId ?? '' }),
     });
@@ -175,7 +203,7 @@ function paint() {
     el('signals-heading').hidden = true;
     el('kpis-heading').hidden = true;
     el('rows').replaceChildren();
-    paintNegative([]);
+    paintNegative([], '');
     el('kpis').replaceChildren();
     return;
   }
@@ -190,9 +218,10 @@ function paint() {
   const negative = view.signals.filter((s) => s.kind === 'negative_stock');
   const others = view.signals.filter((s) => s.kind !== 'negative_stock');
   const howMany = t('negativeLines').replace('{n}', new Intl.NumberFormat(lang === 'ta' ? 'ta-IN' : 'en-IN').format(negative.length));
-  const summary = negative.length === 0 ? [] : [signalNode({ ...negative[0], status: { ...negative[0].status, announcement: `${negative[0].status.label}: ${howMany}` }, kind: 'negative_summary', count: negative.length })];
+  const common = commonActionOf(negative);
+  const summary = negative.length === 0 ? [] : [signalNode({ ...negative[0], status: { ...negative[0].status, announcement: `${negative[0].status.label}: ${howMany}` }, kind: 'negative_summary', count: negative.length, detail: common })];
   el('rows').replaceChildren(...summary, ...others.map((s) => signalNode(s)));
-  paintNegative(negative);
+  paintNegative(negative, common);
 
   el('kpis-heading').hidden = view.kpis.length === 0;
   el('kpis-heading').textContent = t('kpisHeading');
