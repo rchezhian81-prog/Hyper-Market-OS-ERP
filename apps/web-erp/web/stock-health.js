@@ -92,7 +92,23 @@ function signalNode(s) {
   // money signal. The view reads the kind so it never shows rupees as units.
   const facts = document.createElement('div');
   facts.className = 'facts';
-  if (s.kind === 'negative_stock' && s.productId !== null) {
+  if (s.kind === 'negative_summary') {
+    const n = document.createElement('span');
+    n.className = 'count';
+    n.textContent = s.status.announcement.slice(s.status.label.length + 2);
+    facts.append(n);
+    // D-198 (outside audit 11 Dec 2026, item 9): what a line below zero means and what to do about it is said ONCE, here
+    // above the list — not again in every line (P-08: it stays on the page, visible).
+    if (s.detail) {
+      li.append(facts);
+      const said = document.createElement('p');
+      said.id = 'negative-explainer'; said.className = 'explainer';
+      const label = document.createElement('strong'); label.textContent = `${t('ownerActionLabel')}: `;
+      said.append(label, document.createTextNode(s.detail));
+      li.append(said);
+      return li;
+    }
+  } else if (s.kind === 'negative_stock' && s.productId !== null) {
     // U2 · G16: the product's and the place's NAME where the ids were shown (the id itself when no name is known)
     // D-016: head office's name for the item when it said it, else the office's directory name, else the id.
     const where = document.createElement('span'); where.className = 'where';
@@ -109,6 +125,48 @@ function signalNode(s) {
   }
   if (facts.childElementCount > 0) li.append(facts);
   return li;
+}
+
+/** D-197: the item and the place a line below zero is at — head office's name for the item when it said it (D-016). */
+const whereOf = (s) => `${typeof s.productName === 'string' && s.productName !== '' ? s.productName : nameOf('product', s.productId)} @ ${nameOf('place', s.locationId)}`;
+const quantityOf = (s) => (typeof s.quantity === 'string' && s.quantity !== '' ? s.quantity : (s.amountMinor !== null ? s.amountMinor.toLocaleString('en-IN') : ''));
+/** D-198: the action most lines below zero share (head office says the same sentence for each) — said once above the list. */
+function commonActionOf(lines) {
+  const seen = new Map();
+  for (const s of lines) if (s.detail) seen.set(s.detail, (seen.get(s.detail) ?? 0) + 1);
+  let best = ''; let most = 0;
+  for (const [said, n] of seen) if (n > most) { best = said; most = n; }
+  return best;
+}
+let negativeList = null;
+let negativeOwnColumn = false;
+let negativeCommon = ''; // read by the list's columns at draw time, so it follows the language toggle
+/** D-197: the lines below zero on the shared register, a page at a time (its words follow the language toggle).
+ *  D-198: a line carries only what differs per item — the item @ place and how many; the shared action is said once above,
+ *  and a "What to do" column appears only for a line whose action really differs from it. */
+function paintNegative(lines, common) {
+  const host = el('negative-lines');
+  const o = office();
+  host.hidden = lines.length === 0;
+  if (lines.length === 0 || !o) { host.replaceChildren(); negativeList = null; return; }
+  const words = (key) => ({ en: session.text('en', key), ta: session.text('ta', key) });
+  negativeCommon = common;
+  const ownOf = (s) => (s.detail && s.detail !== negativeCommon ? s.detail : '');
+  const ownColumn = lines.some((s) => ownOf(s) !== '');
+  if (negativeList !== null && ownColumn !== negativeOwnColumn) { host.replaceChildren(); negativeList = null; }
+  negativeOwnColumn = ownColumn;
+  if (negativeList === null || !negativeList.connected()) {
+    negativeList = o.table(host, {
+      id: 'negative-lines', label: words('sigNegative'), pageSize: 25, sortable: true,
+      columns: [
+        { key: 'where', label: words('colItemPlace'), value: whereOf, render: (s) => { const w = document.createElement('span'); w.className = 'where'; w.textContent = whereOf(s); return w; } },
+        { key: 'qty', label: words('colQuantity'), value: (s) => s.amountMinor, sort: 'number', align: 'end', render: (s) => { const q = document.createElement('span'); q.className = 'qty'; q.textContent = quantityOf(s); return q; } },
+        ...(ownColumn ? [{ key: 'todo', label: words('ownerActionLabel'), value: (s) => ownOf(s) }] : []),
+      ],
+      rowKey: (s) => `${s.productId}|${s.locationId}`, rowData: (s) => ({ product: s.productId ?? '', place: s.locationId ?? '' }),
+    });
+  }
+  negativeList.setRows(lines);
 }
 
 /** The headline numbers as summary cards: a figure the engine could not compute is "Not known" with its reason beside it. */
@@ -145,6 +203,7 @@ function paint() {
     el('signals-heading').hidden = true;
     el('kpis-heading').hidden = true;
     el('rows').replaceChildren();
+    paintNegative([], '');
     el('kpis').replaceChildren();
     return;
   }
@@ -152,7 +211,17 @@ function paint() {
   state.hidden = true;
   el('signals-heading').hidden = false;
   el('signals-heading').textContent = t('signalsHeading');
-  el('rows').replaceChildren(...view.signals.map((s) => signalNode(s)));
+  // D-197 (outside audit 11 Dec 2026, item 8): a line below zero for every item drew one card each (18,309 elements and
+  // 213,000 px tall with 1,200 of them). They are ONE line here saying how many, and the lines themselves are listed on the
+  // chrome's shared register a page at a time — worst first, every line still there, found by its search, sorted by a
+  // heading, downloaded whole.
+  const negative = view.signals.filter((s) => s.kind === 'negative_stock');
+  const others = view.signals.filter((s) => s.kind !== 'negative_stock');
+  const howMany = t('negativeLines').replace('{n}', new Intl.NumberFormat(lang === 'ta' ? 'ta-IN' : 'en-IN').format(negative.length));
+  const common = commonActionOf(negative);
+  const summary = negative.length === 0 ? [] : [signalNode({ ...negative[0], status: { ...negative[0].status, announcement: `${negative[0].status.label}: ${howMany}` }, kind: 'negative_summary', count: negative.length, detail: common })];
+  el('rows').replaceChildren(...summary, ...others.map((s) => signalNode(s)));
+  paintNegative(negative, common);
 
   el('kpis-heading').hidden = view.kpis.length === 0;
   el('kpis-heading').textContent = t('kpisHeading');

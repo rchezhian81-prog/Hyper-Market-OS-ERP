@@ -1142,14 +1142,19 @@ export function createCatalogueSession(
       };
     },
 
-    duplicates: () => detectDuplicateProducts(
-      ports.products().map((p) => ({
-        productId: p.productId,
-        name: p.name,
-        ...(p.brand === undefined ? {} : { brand: p.brand }),
-        barcodes: ports.barcodesInUse().filter((b) => b.productId === p.productId).map((b) => b.barcode),
-      })),
-    ),
+    duplicates: () => {
+      // D-197: each item's barcodes looked up once (every item searched every barcode — 100 million steps at 10,000 items).
+      const codes = new Map<string, string[]>();
+      for (const b of ports.barcodesInUse()) { const have = codes.get(b.productId); if (have) have.push(b.barcode); else codes.set(b.productId, [b.barcode]); }
+      return detectDuplicateProducts(
+        ports.products().map((p) => ({
+          productId: p.productId,
+          name: p.name,
+          ...(p.brand === undefined ? {} : { brand: p.brand }),
+          barcodes: codes.get(p.productId) ?? [],
+        })),
+      );
+    },
 
     proposePrice: (input) => {
       // The MRP in force today, from the effective-dated history — not the newest one recorded. A future MRP increase

@@ -110,6 +110,7 @@ export type CopyKey =
   | 'signalsHeading' | 'kpisHeading' | 'asOfLabel' | 'refresh'
   | 'sigHealthy' | 'sigNegative' | 'sigUncosted' | 'sigAged'
   | 'ownerActionLabel'
+  | 'negativeLines' | 'colItemPlace' | 'colQuantity'
   | 'kpiStockValue' | 'kpiUncosted' | 'kpiAged' | 'kpiTurns' | 'kpiDaysOfCover' | 'kpiGmroi'
   | 'notMeaningful' | 'unitsWord'
   | 'scrReady' | 'scrEmpty' | 'stateNotPermitted'
@@ -125,6 +126,8 @@ export const STOCK_HEALTH_COPY: BilingualCopy<CopyKey> = {
     sigUncosted: 'Stock with no cost recorded — it cannot be valued',
     sigAged: 'Stock over 90 days — money sitting still',
     ownerActionLabel: 'What to do',
+    // D-197: the lines below zero are listed a page at a time under one line that says how many there are.
+    negativeLines: '{n} lines below zero — each is listed below.', colItemPlace: 'Item @ place', colQuantity: 'How many',
     kpiStockValue: 'Stock value', kpiUncosted: 'Stock with no cost', kpiAged: 'Stock over 90 days',
     kpiTurns: 'Stock turns', kpiDaysOfCover: 'Days of cover', kpiGmroi: 'Margin per rupee of stock (GMROI)',
     notMeaningful: 'Not enough data to say',
@@ -143,6 +146,7 @@ export const STOCK_HEALTH_COPY: BilingualCopy<CopyKey> = {
     sigUncosted: 'விலை பதிவு இல்லாத சரக்கு — மதிப்பிட முடியாது',
     sigAged: '90 நாட்களுக்கு மேற்பட்ட சரக்கு — அசையாமல் இருக்கும் பணம்',
     ownerActionLabel: 'என்ன செய்ய வேண்டும்',
+    negativeLines: 'பூஜ்ஜியத்துக்குக் கீழே {n} வரிகள் — ஒவ்வொன்றும் கீழே உள்ளது.', colItemPlace: 'பொருள் @ இடம்', colQuantity: 'எவ்வளவு',
     kpiStockValue: 'சரக்கு மதிப்பு', kpiUncosted: 'விலை இல்லாத சரக்கு', kpiAged: '90 நாட்களுக்கு மேற்பட்ட சரக்கு',
     kpiTurns: 'சரக்கு சுழற்சி', kpiDaysOfCover: 'ஈடுசெய்யும் நாட்கள்', kpiGmroi: 'சரக்கின் ஒரு ரூபாய்க்கு லாபம் (GMROI)',
     notMeaningful: 'சொல்ல போதிய தரவு இல்லை',

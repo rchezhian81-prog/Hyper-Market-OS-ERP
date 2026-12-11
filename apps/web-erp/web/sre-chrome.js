@@ -3000,7 +3000,8 @@
       if (focused) byId(focused)?.focus();
     }
     const controller = {
-      setRows(rows) { if (loader) { void load(); return; } state.rows = rows; state.kind = null; paint(); },
+      // D-197: `{ firstPage: true }` — the rows are a new search's answer, so the list starts again on its first page.
+      setRows(rows, how = {}) { if (how && how.firstPage === true) state.page = 0; if (loader) { void load(); return; } state.rows = rows; state.kind = null; paint(); },
       /** U7: read the current page again from head office (a loader-fed register) — after the page changed a record. */
       reload() { if (loader) { state.page = 0; return load(); } paint(); return Promise.resolve(); },
       total: () => (loader ? state.total : (state.rows ?? []).length),

@@ -69,8 +69,8 @@ async function read(path) { const res = await fetch(path, { credentials: 'same-o
 function field(labelKey, control) { const label = document.createElement('label'); const span = document.createElement('span'); span.textContent = t(labelKey); label.append(span, control); return label; }
 function input(type, cls) { const i = document.createElement('input'); i.type = type; if (cls) i.className = cls; return i; }
 function button(key, cls, onClick) { const b = document.createElement('button'); b.type = 'button'; b.className = `sre-btn ${cls === 'quiet' ? 'sre-btn-quiet' : (cls ?? '')}`.trim(); b.textContent = t(key); b.addEventListener('click', onClick); return b; }
-function row(tone, headText, stateText) {
-  const li = document.createElement('li'); li.className = `row tone-${tone}`;
+function row(tone, headText, stateText, tag = 'li') {
+  const li = document.createElement(tag); li.className = `row tone-${tone}`;
   const head = document.createElement('div'); head.className = 'head';
   const h = document.createElement('span'); h.className = 'headline'; h.textContent = headText;
   const s = document.createElement('span'); s.className = 'state'; s.textContent = stateText;
@@ -98,25 +98,44 @@ function paintDetails() {
   el('tcs').textContent = d?.tcs ? t('tcsLine') : '';
 }
 
+// D-197 (outside audit 11 Dec 2026, item 8): every product is a listing, so with 10,000 items this drew 10,000 rows, each
+// with its form (10,459 elements, 200,000 px tall, 11 s to open). The listings stand on the chrome's shared register a page
+// at a time — every one still there: found by its search (name, code, state), sorted by its heading, downloaded whole.
+let listingsTable = null;
+let waitingForChrome = false;
 function paintListings() {
   const rows = view.listings?.listings ?? [];
-  el('listings').replaceChildren(...rows.map((l) => {
-    const li = row(l.listed ? 'ok' : l.publishable ? 'idle' : 'error', `${l.name} (${l.productId})`, l.listed ? t('listed') : t('notListed'));
-    li.dataset.product = l.productId;
-    facts(li, l.publishable ? [t('publishable')] : [l.refusal, `${t('missing')}: ${l.missing.join(', ')}`]);
-    const form = document.createElement('form');
-    if (l.listed) {
-      const why = input('text', 'reason');
-      form.append(field('withdrawReason', why), button('withdraw', 'quiet withdraw', async () => {
-        if (why.value.trim() === '') { tell(false, t('needReason')); return; }
-        await post(`/v1/online-store/listings/${encodeURIComponent(l.productId)}`, { action: 'withdraw', reason: why.value.trim() }, `withdraw-${l.productId}`); await refresh();
-      }));
-    } else {
-      form.append(button('publish', 'publish', async () => { await post(`/v1/online-store/listings/${encodeURIComponent(l.productId)}`, { action: 'publish' }, `publish-${l.productId}`); await refresh(); }));
-    }
-    li.append(form);
-    return li;
-  }));
+  const o = window.sreOffice;
+  if (!o || typeof o.table !== 'function') {
+    if (!waitingForChrome) { waitingForChrome = true; document.addEventListener('sre:chrome', () => { waitingForChrome = false; paintListings(); }, { once: true }); }
+    return;
+  }
+  if (listingsTable === null || !listingsTable.connected()) {
+    const both = (k) => ({ en: WORDS.en[k], ta: WORDS.ta[k] ?? WORDS.en[k] });
+    listingsTable = o.table(el('listings'), {
+      id: 'listings', label: both('hListings'), pageSize: 25, sortable: true,
+      columns: [{ key: 'item', label: both('hListings'), value: (l) => `${l.name} (${l.productId}) · ${l.listed ? t('listed') : t('notListed')}`, render: listingRow }],
+      rowKey: (l) => l.productId,
+    });
+  }
+  listingsTable.setRows(rows);
+}
+function listingRow(l) {
+  const li = row(l.listed ? 'ok' : l.publishable ? 'idle' : 'error', `${l.name} (${l.productId})`, l.listed ? t('listed') : t('notListed'), 'div');
+  li.dataset.product = l.productId;
+  facts(li, l.publishable ? [t('publishable')] : [l.refusal, `${t('missing')}: ${l.missing.join(', ')}`]);
+  const form = document.createElement('form');
+  if (l.listed) {
+    const why = input('text', 'reason');
+    form.append(field('withdrawReason', why), button('withdraw', 'quiet withdraw', async () => {
+      if (why.value.trim() === '') { tell(false, t('needReason')); return; }
+      await post(`/v1/online-store/listings/${encodeURIComponent(l.productId)}`, { action: 'withdraw', reason: why.value.trim() }, `withdraw-${l.productId}`); await refresh();
+    }));
+  } else {
+    form.append(button('publish', 'publish', async () => { await post(`/v1/online-store/listings/${encodeURIComponent(l.productId)}`, { action: 'publish' }, `publish-${l.productId}`); await refresh(); }));
+  }
+  li.append(form);
+  return li;
 }
 
 function paintComplaints() {

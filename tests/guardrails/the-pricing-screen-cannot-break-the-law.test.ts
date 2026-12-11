@@ -198,7 +198,8 @@ describe('the completeness score is counts first, percentage second', () => {
     // A zero reads as "somebody has filled in nothing" and sends a person to fix a finished record.
     expect(code(SCORE)).toMatch(/knowable: false/);
     expect(code(SCORE)).toMatch(/CategoryNotFoundError/);
-    const list = code(VIEW).slice(code(VIEW).indexOf('function itemRow'));
+    // D-197: the item list is the shared register; each item's score is drawn by its own cell, `itemScore`.
+    const list = code(VIEW).slice(code(VIEW).indexOf('function itemScore'));
     expect(list, 'an unscoreable record still shows a number').toMatch(/view\.score\.knowable\s*\n?\s*\?/);
   });
 

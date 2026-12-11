@@ -79,7 +79,7 @@ describe.skipIf(!HAVE_BROWSER)('D-005 — Products names an item that is not on 
 
   it('the manager reads "Not on the tills — no price" in red, with why, on the milk — and "On sale" on the oil', async () => {
     const { page, errors } = await open(MANAGER);
-    const milk = page.locator('#item-list .row[data-not-on-tills="no_price"]');
+    const milk = page.locator('#item-list tr[data-not-on-tills="no_price"]');
     await milk.waitFor({ timeout: 15_000 });
     expect((await milk.locator('strong').textContent())?.trim()).toBe('Milk 500 ml');
     const milkText = (await milk.locator('.what').innerText()).replace(/\s+/g, ' ');
@@ -89,9 +89,12 @@ describe.skipIf(!HAVE_BROWSER)('D-005 — Products names an item that is not on 
     const colour = await milk.locator('small.not-on-tills').evaluate((n) => (globalThis as unknown as { getComputedStyle(e: unknown): { color: string } }).getComputedStyle(n).color);
     const danger = await page.evaluate(`(() => { const p = document.createElement('small'); p.style.color = 'var(--danger-text)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; })()`);
     expect(colour).toBe(danger);
-    expect(await milk.getAttribute('class')).toContain('stopped');
+    // D-197: the list is the shared register — the row says it is stopped, and its first cell carries the red edge.
+    expect(await milk.getAttribute('data-stopped')).toBe('true');
+    const edge = await milk.locator('td').first().evaluate((n) => (globalThis as unknown as { getComputedStyle(e: unknown): { borderLeftStyle: string; borderLeftWidth: string } }).getComputedStyle(n));
+    expect([edge.borderLeftStyle, edge.borderLeftWidth]).toEqual(['solid', '5px']);
 
-    const oil = (await page.locator('#item-list .row').filter({ hasText: 'Sunflower oil 1 L' }).first().locator('.what').innerText()).replace(/\s+/g, ' ');
+    const oil = (await page.locator('#item-list tbody tr').filter({ hasText: 'Sunflower oil 1 L' }).first().locator('.what').innerText()).replace(/\s+/g, ' ');
     expect(oil).toContain('On sale');
     expect(oil).not.toContain('Not on the tills');
 

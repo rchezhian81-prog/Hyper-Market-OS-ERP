@@ -112,6 +112,8 @@ const WORDS = {
     priceRefused: 'This price cannot be saved', historyTitle: 'What this item has been priced at',
     noHistory: 'This item has never had a price set.', wasReplacing: 'Replaces',
     from: 'From', price: 'Price', status: 'State', version: 'Change',
+    // D-197: the item list's column headings (the list is shown a page at a time).
+    itemColumn: 'Item', filledColumn: 'Filled in', duplicatePair: 'Items', duplicateWhy: 'Why they look alike',
     offerLead: '1. See what an offer does to the margin. 2. Record its rule at head office. 3. Start it.',
     ruleTitle: 'The offer\u2019s rule',
     ruleLead: 'Tell head office what the offer is. It is kept as a draft and does nothing until you start it.',
@@ -198,6 +200,7 @@ const WORDS = {
     priceRefused: 'இந்த விலையைச் சேமிக்க முடியாது', historyTitle: 'இந்தப் பொருளுக்கு இருந்த விலைகள்',
     noHistory: 'இந்தப் பொருளுக்கு இதுவரை விலை நிர்ணயிக்கப்படவில்லை.', wasReplacing: 'மாற்றுவது',
     from: 'முதல்', price: 'விலை', status: 'நிலை', version: 'மாற்றம்',
+    itemColumn: 'பொருள்', filledColumn: 'நிரப்பியவை', duplicatePair: 'பொருட்கள்', duplicateWhy: 'ஏன் ஒன்றுபோல் தெரிகின்றன',
     offerLead: '1. சலுகையால் லாபத்தில் என்ன விளைவு என்று பாருங்கள். 2. அதன் விதியைத் தலைமை அலுவலகத்தில் பதிவு செய்யுங்கள். 3. அதைத் தொடங்குங்கள்.',
     ruleTitle: 'சலுகையின் விதி',
     ruleLead: 'சலுகை என்ன என்று தலைமை அலுவலகத்திற்குச் சொல்லுங்கள். அது வரைவாக வைக்கப்படும்; நீங்கள் தொடங்கும் வரை எதையும் செய்யாது.',
@@ -537,10 +540,8 @@ const notOnTills = new Map((Array.isArray(window.catalogueData?.notOnTills) ? wi
 // OB-569: the cashier's view — name, price and barcode only (the store computer sent nothing else; nothing here edits).
 const cashierView = window.catalogueCashierView ?? null;
 
-function cashierRow(r) {
-  const row = document.createElement('div');
-  row.className = 'row';
-  row.dataset.product = r.productId;
+/** The cashier's item cell: the name and its barcodes. */
+function cashierWhat(r) {
   const what = document.createElement('span');
   what.className = 'what';
   const name = document.createElement('strong');
@@ -549,13 +550,19 @@ function cashierRow(r) {
   sub.className = 'barcodes';
   sub.textContent = r.barcodes.length === 0 ? t('noBarcode') : r.barcodes.join(', ');
   what.append(name, sub);
+  return what;
+}
+/** The cashier's price cell: the price, or why it is not shown and the button that reads it. */
+function cashierPrice(r) {
+  const cell = document.createElement('span');
+  cell.className = 'price-cell';
   const price = document.createElement('span');
   price.className = 'pct price';
   if (r.priceState === 'loaded') price.textContent = inr(r.priceMinor);
   else if (r.priceState === 'none') price.textContent = t('noPrice');
   else if (r.priceState === 'loading') price.textContent = t('pricesReading');
   else if (r.priceState === 'lost_link' || r.priceState === 'refused') price.textContent = r.why ?? t('priceNotRead');
-  row.append(what, price);
+  cell.append(price);
   if (r.priceState !== 'loaded' && r.priceState !== 'none' && r.priceState !== 'loading') {
     const show = document.createElement('button');
     show.type = 'button';
@@ -563,49 +570,98 @@ function cashierRow(r) {
     show.textContent = t('showPrice');
     show.setAttribute('aria-label', `${t('showPrice')}: ${r.name}`);
     show.addEventListener('click', () => { void cashierView.loadPrice(r.productId).then(() => { renderItems(); }); renderItems(); });
-    row.append(show);
+    cell.append(show);
   }
-  return row;
+  return cell;
 }
 
+// D-197 (outside audit 11 Dec 2026, item 8): the item list stands on the chrome's shared register, ONE PAGE at a time — with
+// 3,000 items it drew every one (461,118 elements, 7.8 million px tall). "Find an item" still looks through EVERY item (its
+// name, its code and its barcodes) and the register pages the matches; a heading sorts every item, and Download writes them all.
+const ITEMS_PER_PAGE = 25;
+const listHost = document.createElement('div');
+listHost.id = 'item-register';
+/** Each item's barcodes, from the store computer's catalogue (looked up once). */
+const barcodesOf = (() => {
+  const map = new Map();
+  for (const b of Array.isArray(window.catalogueData?.barcodes) ? window.catalogueData.barcodes : []) {
+    if (b === null || typeof b !== 'object' || typeof b.productId !== 'string') continue;
+    const have = map.get(b.productId); if (have) have.push(String(b.barcode)); else map.set(b.productId, [String(b.barcode)]);
+  }
+  return (productId) => map.get(productId) ?? [];
+})();
+/** Every word typed must be in the item's name, code or one of its barcodes. */
+const matches = (words, ...hay) => { const text = hay.join(' ').toLowerCase(); return words.every((w) => text.includes(w)); };
+/** Show the list (with an optional line above it) or the "nothing" line in its place. */
+function showList(lead, rows, spec) {
+  if (rows.length === 0) {
+    const none = document.createElement('p');
+    none.className = 'empty';
+    none.textContent = t('noItems');
+    el('item-list').replaceChildren(none);
+    return;
+  }
+  el('item-list').replaceChildren(...(lead === null ? [] : [lead]), listHost);
+  // The register is built once for this kind of list and fed the matching rows; a new search starts on its first page.
+  const reg = register(listHost, spec);
+  if (reg === null) return;
+  const query = el('item-search').value;
+  reg.setRows(rows, { firstPage: listHost.dataset.query !== query || listHost.dataset.kind !== spec.id });
+  listHost.dataset.query = query;
+  listHost.dataset.kind = spec.id;
+}
+
+let dupesKey = null;
+let dupesFound = [];
 function renderItems() {
   const query = el('item-search').value.trim().toLowerCase();
+  const words = query.split(/\s+/).filter((w) => w !== '');
   if (cashierView === null) readStockOnce();
   if (cashierView !== null) {
-    const rows = cashierView.rows(query);
-    if (rows.length === 0) {
-      const none = document.createElement('p');
-      none.className = 'empty';
-      none.textContent = t('noItems');
-      el('item-list').replaceChildren(none);
-    } else {
-      const lead = document.createElement('p');
-      lead.className = 'empty cashier-lead';
-      lead.textContent = t('cashierLead');
-      el('item-list').replaceChildren(lead, ...rows.map(cashierRow));
-    }
+    const rows = cashierView.rows('').filter((r) => words.length === 0 || matches(words, r.name, r.productId, ...r.barcodes));
+    const lead = document.createElement('p');
+    lead.className = 'empty cashier-lead';
+    lead.textContent = t('cashierLead');
+    showList(lead, rows, {
+      id: 'cashier-items', label: pair('items'), pageSize: ITEMS_PER_PAGE, search: false, sortable: true,
+      columns: [
+        { key: 'item', label: pair('itemColumn'), value: (r) => r.name, render: cashierWhat },
+        { key: 'price', label: pair('price'), value: (r) => (r.priceState === 'loaded' ? r.priceMinor : null), sort: 'number', render: cashierPrice, align: 'end' },
+      ],
+      rowKey: (r) => r.productId, rowData: (r) => ({ product: r.productId }),
+      empty: { title: t('noItems') },
+    });
     el('dupes-title').textContent = '';
     el('dupes-lead').textContent = '';
     el('dupes').replaceChildren();
     return;
   }
-  const views = session.shelf().filter((v) =>
-    query === ''
-    || v.product.name.toLowerCase().includes(query)
-    || v.product.sku.toLowerCase().includes(query));
+  const shelfNow = session.shelf();
+  const views = shelfNow.filter((v) => words.length === 0
+    || matches(words, v.product.name, v.product.sku, v.product.productId, ...barcodesOf(v.product.productId)));
+  // Least-finished first: the work goes where a field or two unlocks an item.
+  const ordered = [...views].sort((a, b) => weightOf(a) - weightOf(b));
+  showList(null, ordered, {
+    id: 'items', label: pair('items'), pageSize: ITEMS_PER_PAGE, search: false, sortable: true,
+    columns: [
+      { key: 'item', label: pair('itemColumn'), value: (v) => (v.product.name === '' ? v.product.productId : v.product.name), render: itemWhat },
+      { key: 'filled', label: pair('filledColumn'), value: (v) => weightOf(v), sort: 'number', render: itemScore, align: 'end' },
+      { key: 'do', label: pair('whatYouCanDo'), sort: false, render: itemButtons, align: 'end' },
+    ],
+    rowKey: (v) => v.product.productId,
+    rowData: (v) => {
+      const out = notOnTills.get(v.product.productId);
+      const off = out !== undefined && v.sellable === 'sellable';
+      return { product: v.product.productId, ...(v.sellable === 'recall_blocked' || off ? { stopped: 'true' } : {}), ...(off ? { notOnTills: out.why } : {}) };
+    },
+    empty: { title: t('noItems') },
+  });
 
-  if (views.length === 0) {
-    const none = document.createElement('p');
-    none.className = 'empty';
-    none.textContent = t('noItems');
-    el('item-list').replaceChildren(none);
-  } else {
-    // Least-finished first: the work goes where a field or two unlocks an item.
-    const ordered = [...views].sort((a, b) => weightOf(a) - weightOf(b));
-    el('item-list').replaceChildren(...ordered.map(itemRow));
-  }
-
-  const dupes = session.duplicates();
+  // The possible duplicates are worked out once for the items on the page (not again at every letter typed), and shown a page
+  // at a time on the same shared register.
+  const key = shelfNow.map((v) => `${v.product.productId}\u0000${v.product.name}`).join('\u0001');
+  if (key !== dupesKey) { dupesFound = session.duplicates(); dupesKey = key; }
+  const dupes = dupesFound;
   el('dupes-title').textContent = t('possibleDuplicates');
   el('dupes-lead').textContent = t('duplicatesLead');
   if (dupes.length === 0) {
@@ -614,19 +670,17 @@ function renderItems() {
     none.textContent = t('noDuplicates');
     el('dupes').replaceChildren(none);
   } else {
-    el('dupes').replaceChildren(...dupes.map((pair) => {
-      const row = document.createElement('div');
-      row.className = 'row';
-      const what = document.createElement('span');
-      what.className = 'what';
-      const head = document.createElement('strong');
-      head.textContent = `${pair.productIdA} · ${pair.productIdB}`;
-      const why = document.createElement('small');
-      why.textContent = `${pair.signal.replace(/_/g, ' ')} — ${pair.confidence.replace(/_/g, ' ')}`;
-      what.append(head, why);
-      row.append(what);
-      return row;
-    }));
+    const host = el('dupes').querySelector(':scope > #dupes-register') ?? (() => { const d = document.createElement('div'); d.id = 'dupes-register'; return d; })();
+    if (host.parentElement !== el('dupes')) el('dupes').replaceChildren(host);
+    const reg = register(host, {
+      id: 'dupes', label: pair('possibleDuplicates'), pageSize: 10, search: false, sortable: true,
+      columns: [
+        { key: 'pair', label: pair('duplicatePair'), value: (d) => `${d.productIdA} · ${d.productIdB}` },
+        { key: 'why', label: pair('duplicateWhy'), value: (d) => `${d.signal.replace(/_/g, ' ')} — ${d.confidence.replace(/_/g, ' ')}` },
+      ],
+      rowKey: (d) => `${d.productIdA}|${d.productIdB}`,
+    });
+    if (reg !== null) reg.setRows(dupes);
   }
 }
 
@@ -636,11 +690,8 @@ function weightOf(view) {
   return view.score.percent;
 }
 
-function itemRow(view) {
-  const row = document.createElement('div');
-  row.className = 'row';
-  if (view.sellable === 'recall_blocked') row.classList.add('stopped');
-
+/** The item cell: its name, code, state and price; how many we have; and, in red, when the tills were not given it. */
+function itemWhat(view) {
   const what = document.createElement('span');
   what.className = 'what';
   const name = document.createElement('strong');
@@ -660,29 +711,29 @@ function itemRow(view) {
   // D-005 (fix batch 3): the store computer says this item is NOT on the tills — said instead of "On sale", in red, with why.
   const out = notOnTills.get(view.product.productId);
   if (out !== undefined && view.sellable === 'sellable') {
-    row.classList.add('stopped', 'not-on-tills');
-    row.dataset.notOnTills = out.why;
     sub.textContent = `${view.product.sku} · ${priceWords(view)}`;
     const warn = document.createElement('small');
     warn.className = 'not-on-tills';
     warn.textContent = `${t(`notOnTills_${out.why}`)} — ${out.detail ?? t(`notOnTillsWhy_${out.why}`)}`;
     what.append(warn);
   }
+  return what;
+}
 
+/** How much of what is needed is filled in — never a bare percentage: an unscoreable record says "—". */
+function itemScore(view) {
   const pct = document.createElement('span');
   pct.className = 'pct';
-  // Never a bare percentage: an unscoreable record says so in words instead of showing a number
-  // that would read as "somebody has filled in nothing".
   pct.textContent = view.score.knowable
     ? `${view.score.required.done}/${view.score.required.total}`
     : '—';
+  return pct;
+}
 
-  const open = document.createElement('button'); open.classList.add('sre-btn');
-  open.type = 'button';
-  open.textContent = '›';
-  open.setAttribute('aria-label', view.product.name);
-  open.addEventListener('click', () => { openItem(view.product); });
-
+/** The item's two buttons: change its price (OB-390) and open it. */
+function itemButtons(view) {
+  const cell = document.createElement('span');
+  cell.className = 'row-actions';
   // OB-390 · product-merchandising.md "edit a price ≤3 (open → new price → submit)": the price form opens ALREADY HOLDING
   // this item — its code filled, its MRP and margin floor shown — so the person types only the new price.
   const price = document.createElement('button');
@@ -694,8 +745,13 @@ function itemRow(view) {
   else price.textContent = t('priceThis');
   price.addEventListener('click', () => { openPriceFor(view.product); });
 
-  row.append(what, pct, price, open);
-  return row;
+  const open = document.createElement('button'); open.classList.add('sre-btn');
+  open.type = 'button';
+  open.textContent = '›';
+  open.setAttribute('aria-label', view.product.name);
+  open.addEventListener('click', () => { openItem(view.product); });
+  cell.append(price, open);
+  return cell;
 }
 
 // ── Round A: the prices already set, read from head office item by item (the store computer's relay) ─────────────
@@ -1263,33 +1319,25 @@ function renderShelf() {
 
   // Named, not counted. Each one is a walk back across the shop, and the person who can fix it is
   // exactly the person reading this.
-  if (walk.unmapped.length === 0) {
-    const none = document.createElement('p');
-    none.className = 'empty';
-    none.textContent = t('nothingUnmapped');
-    el('unmapped-list').replaceChildren(none);
-  } else {
-    el('unmapped-list').replaceChildren(...walk.unmapped.map((productId) => {
-      const step = walk.steps.find((s) => s.productId === productId);
-      const row = document.createElement('div');
-      row.className = 'row';
-      const what = document.createElement('span');
-      what.className = 'what';
-      const name = document.createElement('strong');
-      name.textContent = step?.name ?? productId;
-      const sub = document.createElement('small');
-      sub.textContent = `${productId} · ${t('noShelfAddress')}`;
-      what.append(name, sub);
-      row.append(what);
-      return row;
-    }));
-  }
+  // D-197: on the shared register a page at a time — with 10,000 items and no shelf map this drew a row for every item
+  // (40,000 elements). Every item is still on it: paged, sorted by a heading, found by its search, downloaded whole.
+  const nameById = new Map(walk.steps.map((s) => [s.productId, s.name]));
+  const unmappedReg = register(el('unmapped-list'), {
+    id: 'unmapped', label: pair('unmappedTitle'), pageSize: 20, sortable: true,
+    columns: [
+      { key: 'item', label: pair('itemColumn'), value: (u) => u.name, render: (u) => { const s = document.createElement('strong'); s.textContent = u.name; return s; } },
+      { key: 'code', label: pair('itemCode'), value: (u) => u.productId },
+    ],
+    rowKey: (u) => u.productId, rowData: (u) => ({ product: u.productId }),
+    empty: { title: pair('nothingUnmapped') },
+  });
+  if (unmappedReg !== null) unmappedReg.setRows(walk.unmapped.map((productId) => ({ productId, name: nameById.get(productId) ?? productId })));
 
   const walkReg = register(el('walk-list'), {
     id: 'picker-walk', label: pair('walkTitle'), pageSize: 20, search: false, count: false,
     columns: [
       { key: 'n', label: pair('walkStep'), value: (step) => step.n, align: 'end' },
-      { key: 'item', label: pair('item'), value: (step) => step.name },
+      { key: 'item', label: pair('itemColumn'), value: (step) => step.name },
       { key: 'shelf', label: pair('shelf'), value: (step) => step.shelf ?? t('noShelfAddress') },
     ],
     rowKey: (step) => step.productId, rowData: (step) => ({ product: step.productId, shelf: step.shelf ?? '' }),
@@ -1813,6 +1861,9 @@ shopDate('rule-starts', { en: WORDS.en.ruleStarts, ta: WORDS.ta.ruleStarts });
 shopDate('rule-ends', { en: WORDS.en.ruleEnds, ta: WORDS.ta.ruleEnds });
 paintChrome();
 renderItems();
+// D-197: the item list and the Shelf tab's lists stand on the chrome's shared register — drawn again once the chrome has
+// loaded, when it loads later.
+if (!window.sreOffice) document.addEventListener('sre:chrome', () => { renderItems(); renderShelf(); }, { once: true });
 // Open the tab the menu asked for. The "Pricing" and "Promotions" menu items redirect here with
 // ?tab=price / ?tab=promo (screen-server SCREEN_ALIASES); anything else opens on the item list.
 const wantedTab = new URLSearchParams(window.location.search).get('tab');
