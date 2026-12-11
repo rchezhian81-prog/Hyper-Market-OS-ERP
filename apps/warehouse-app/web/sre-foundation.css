@@ -961,3 +961,14 @@ html:not([lang="ta"]) [data-one-lang="ta"], html[lang="ta"] [data-one-lang="en"]
 .w5-section > .lead { margin: 0 0 12px; color: var(--muted); }
 .w5-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 
+
+/* ── D-190 (outside audit, 11 Dec 2026 · OB-968): every control on a phone is at least 44×44 ──────────────────────────────
+   On a phone or any touch screen, a tick box or a radio is itself a 44px target (WCAG 2.5.8 asks 24; design system §3
+   asks 44) — never a 13px box squeezed beside long words. Buttons, fields and the chrome's controls already stand on
+   --tap; a page that sets its own smaller box is lifted here. A desk with a mouse keeps the small box (its label is the
+   target there, as before). */
+@media (max-width: 999px), (pointer: coarse) {
+  body.sre-shell input[type="checkbox"], body.sre-shell input[type="radio"] {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex: 0 0 44px; margin: 0;
+  }
+}
