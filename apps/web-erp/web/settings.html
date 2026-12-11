@@ -44,6 +44,8 @@
       ul.rows > li[data-state="in_force"], ul.rows > li[data-state="stands"] { border-left-color: var(--ok); }
       table.reg { border-collapse: collapse; font-size: 14px; width: 100%; } table.reg th, table.reg td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
       .wide { overflow-x: auto; max-width: 100%; }
+      ul.simple-list { margin: 8px 0 0; padding-left: 20px; columns: 2 220px; font-size: 14px; }
+      details > summary { cursor: pointer; min-height: var(--tap); padding: 12px 0; box-sizing: border-box; font-weight: 600; }
       [hidden] { display: none !important; }
     </style>
   </head>
@@ -59,6 +61,15 @@
         <h2 id="page-h">Settings</h2>
         <p class="lead" id="lead"></p>
         <p class="status" id="page-status" role="status" aria-live="polite"></p>
+      </section>
+      <!-- OB-972 (owner, 11 Dec 2026, "menu A"): the "Simple shop" switch — one press; recorded like every setting below. -->
+      <section id="simple-shop" hidden aria-labelledby="simple-shop-h">
+        <h3 id="simple-shop-h"></h3>
+        <p class="meta" id="simple-shop-lead"></p>
+        <p id="simple-shop-state"></p>
+        <button type="button" class="sre-btn" id="simple-shop-toggle" hidden></button>
+        <p class="status" id="simple-shop-status" role="status" aria-live="polite"></p>
+        <details id="simple-shop-which"><summary id="simple-shop-which-h"></summary><ul class="simple-list" id="simple-shop-screens"></ul></details>
       </section>
       <section id="list" hidden aria-labelledby="list-h">
         <h3 id="list-h"></h3>

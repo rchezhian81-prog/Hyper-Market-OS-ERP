@@ -7,20 +7,22 @@ import { FINDING_KINDS, kindWords, groupFindings, FINDINGS_COPY, type BillFindin
  * The audit: 48 identical cards in one 9,000-pixel column — a manager could not see what KIND of finding there was, nor
  * how many of each. The page now groups the findings by kind, each group a register with paging, with a count per kind
  * at the top. This proves the session's side: every kind head office raises has its words in both languages (a kind the
- * page does not know is shown as head office named it, never hidden), and the grouping puts the kind with the most
+ * page does not know is named in plain words with head office's code as a small reference, never hidden — D-189), and the grouping puts the kind with the most
  * critical findings first, then the largest, each group critical first.
  */
 const f = (kind: string, severity: 'critical' | 'material', saleId: string): BillFinding => ({ kind, severity, saleId, detail: `d ${saleId}`, ownerAction: '' });
 
 describe('U5: the Bill findings page groups and counts', () => {
-  it('every kind head office raises has English and Tamil words; an unknown kind keeps head office\'s name', () => {
+  it('every kind head office raises has English and Tamil words; an unknown kind is named in plain words (D-189)', () => {
     expect(FINDING_KINDS.length).toBeGreaterThanOrEqual(12);
     for (const kind of FINDING_KINDS) {
       expect(kindWords('en', kind), kind).not.toBe(kind);
       expect(kindWords('ta', kind), kind).not.toBe(kind);
       expect(kindWords('ta', kind), kind).not.toBe(kindWords('en', kind));
     }
-    expect(kindWords('en', 'some_new_rule_head_office_added')).toBe('some_new_rule_head_office_added');
+    // D-189: never the raw code as the name — the page shows head office's code only as a small reference beside it
+    expect(kindWords('en', 'some_new_rule_head_office_added')).toBe('A finding this page does not name yet');
+    expect(kindWords('ta', 'some_new_rule_head_office_added')).toBe('இந்தப் பக்கம் இன்னும் பெயரிடாத கண்டறிதல்');
     expect(Object.keys(FINDINGS_COPY.ta).sort()).toEqual(Object.keys(FINDINGS_COPY.en).sort());
   });
 

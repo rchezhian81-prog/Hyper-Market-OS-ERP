@@ -38,7 +38,7 @@ interface TextSample { selector: string; fg: string; bg: string; px: number; bol
 interface RawReport {
   texts: TextSample[];
   nonText: { selector: string; fg: string; bg: string }[];
-  targets: { selector: string; w: number; h: number }[];
+  targets: { selector: string; w: number; h: number; ownW: number; ownH: number; inline: boolean }[];
   unnamed: string[];
   unlabelled: string[];
   lang: string;
@@ -108,7 +108,17 @@ const COLLECT_SOURCE = String.raw`(() => {
   const controls = [...d.querySelectorAll('button, a[href], input, select, textarea, [role="button"], [role="switch"]')].filter(visible);
   // A tick box or radio inside a <label> is tapped by its label: the label's box is the target (2.5.8).
   const targetOf = (el) => (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio') && el.closest('label')) ? el.closest('label') : el;
-  const targets = controls.filter((el) => !inactive(el)).map((el) => { const r = targetOf(el).getBoundingClientRect(); return { selector: describe(el), w: r.width, h: r.height }; });
+  // WCAG 2.5.8's INLINE exception: a link that sits inside a sentence (displayed inline, with words of its own block
+  // around it) is sized by the line of text, not by a box. Reported as such; only a caller that asks exempts it.
+  const blockOf = (el) => { let n = el.parentElement; while (n && cs(n).display.startsWith('inline')) n = n.parentElement; return n; };
+  const inSentence = (el) => {
+    if (el.tagName !== 'A' || cs(el).display !== 'inline') return false;
+    const block = blockOf(el);
+    const all = block ? (block.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    const own = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    return all.length > own.length + 3;
+  };
+  const targets = controls.filter((el) => !inactive(el)).map((el) => { const r = targetOf(el).getBoundingClientRect(); const o = el.getBoundingClientRect(); return { selector: describe(el), w: r.width, h: r.height, ownW: o.width, ownH: o.height, inline: inSentence(el) }; });
   const nameOf = (el) => {
     const aria = el.getAttribute('aria-label') || '';
     const by = el.getAttribute('aria-labelledby');
@@ -155,7 +165,15 @@ function dim(fgHex: string, bgHex: string, alpha: number): string {
   return `#${mix(1)}${mix(3)}${mix(5)}`;
 }
 
-export async function auditPage(page: Page, options: { readonly minTarget?: number; readonly expectLang?: string; readonly ignore?: readonly RegExp[] } = {}): Promise<A11yFinding[]> {
+/**
+ * `exemptInlineLinks` (D-190, 11 Dec 2026): WCAG 2.5.8 exempts a target "in a sentence or block of text" — a link displayed
+ * inline with words of its own block around it. Off by default, so every existing check is unchanged; the phone sweep
+ * turns it on and nothing else.
+ * `tickBoxesBySelf` (D-190): the outside audit of 11 Dec 2026 measured a tick box or radio by ITS OWN box, not by the
+ * label round it — a 13px box squeezed beside long words is what a thumb aims at. Off by default (the label is the
+ * target, as before); the phone sweep turns it on.
+ */
+export async function auditPage(page: Page, options: { readonly minTarget?: number; readonly expectLang?: string; readonly ignore?: readonly RegExp[]; readonly exemptInlineLinks?: boolean; readonly tickBoxesBySelf?: boolean } = {}): Promise<A11yFinding[]> {
   const minTarget = options.minTarget ?? 44;
   const raw = (await page.evaluate(COLLECT_SOURCE)) as RawReport;
   const findings: A11yFinding[] = [];
@@ -177,8 +195,11 @@ export async function auditPage(page: Page, options: { readonly minTarget?: numb
     if (ratio === undefined || ratio < 300) findings.push({ rule: '1.4.11', selector: n.selector, detail: `${fg ?? n.fg} on ${bg ?? n.bg} = ${((ratio ?? 0) / 100).toFixed(2)}:1 (needs 3:1)` });
   }
   for (const c of raw.targets) {
+    if (c.inline && options.exemptInlineLinks === true) continue;
     // Half a CSS pixel of sub-pixel layout (a fractional offset, a font's line box) is rounding, not a smaller target.
-    if (c.w < minTarget - 0.5 || c.h < minTarget - 0.5) findings.push({ rule: '2.5.8', selector: c.selector, detail: `${Math.round(c.w)}×${Math.round(c.h)} px, needs ${minTarget}×${minTarget}` });
+    const w = options.tickBoxesBySelf === true ? Math.min(c.w, c.ownW) : c.w;
+    const h = options.tickBoxesBySelf === true ? Math.min(c.h, c.ownH) : c.h;
+    if (w < minTarget - 0.5 || h < minTarget - 0.5) findings.push({ rule: '2.5.8', selector: c.selector, detail: `${Math.round(w)}×${Math.round(h)} px, needs ${minTarget}×${minTarget}` });
   }
   for (const s of raw.unnamed) findings.push({ rule: '4.1.2', selector: s, detail: 'control has no accessible name' });
   for (const s of raw.unlabelled) findings.push({ rule: '3.3.2', selector: s, detail: 'input has no label' });

@@ -199,6 +199,56 @@ const COMPONENT_WORDS: Record<string, { en: string; ta: string }> = {
 };
 export const componentWords = (lang: Lang, c: string): string => COMPONENT_WORDS[c]?.[lang] ?? c;
 
+/**
+ * D-189 (outside audit, 11 Dec 2026 · OB-967): the plain name of each account the suggested map and the books name, in both
+ * languages, so the Tamil screen reads "விற்பனை வருவாய்", not `sales_revenue`. The CODE stays the account's key — it is what
+ * the accountant types in a rule and what the Tally names are matched against — shown in the account's drawer. An account
+ * the accountant named themselves (a code this list does not know) is shown as they typed it.
+ */
+export const ACCOUNT_WORDS: Readonly<Record<string, { readonly en: string; readonly ta: string }>> = Object.freeze({
+  sales_revenue: { en: 'Sales revenue', ta: 'விற்பனை வருவாய்' },
+  sales_clearing: { en: 'Sales clearing', ta: 'விற்பனை இடைநிலைக் கணக்கு' },
+  cash_in_hand: { en: 'Cash in hand', ta: 'கையிருப்புப் பணம்' },
+  card_receivable: { en: 'Card takings to come', ta: 'அட்டை மூலம் வர வேண்டியது' },
+  upi_receivable: { en: 'UPI takings to come', ta: 'UPI மூலம் வர வேண்டியது' },
+  online_payment_clearing: { en: 'Online payments clearing', ta: 'இணையவழிச் செலுத்தல் இடைநிலைக் கணக்கு' },
+  cod_receivable: { en: 'Cash on delivery to come', ta: 'டெலிவரியில் வசூலிக்க வேண்டியது' },
+  trade_receivables: { en: 'Owed by customers', ta: 'வாடிக்கையாளர்களிடமிருந்து வர வேண்டியது' },
+  bank_clearing: { en: 'Bank clearing', ta: 'வங்கி இடைநிலைக் கணக்கு' },
+  bank_receipts_clearing: { en: 'Bank receipts clearing', ta: 'வங்கி வரவு இடைநிலைக் கணக்கு' },
+  store_credit_liability: { en: 'Store credit owed to customers', ta: 'வாடிக்கையாளருக்குத் தர வேண்டிய கடைக் கடன்' },
+  loyalty_points_liability: { en: 'Loyalty points owed', ta: 'தர வேண்டிய விசுவாசப் புள்ளிகள்' },
+  loyalty_expense: { en: 'Loyalty cost', ta: 'விசுவாசச் செலவு' },
+  exchange_credit_clearing: { en: 'Exchange credit clearing', ta: 'மாற்றுக் கடன் இடைநிலைக் கணக்கு' },
+  gst_output: { en: 'GST on sales', ta: 'விற்பனை மீதான GST' },
+  gst_output_cgst: { en: 'CGST on sales', ta: 'விற்பனை மீதான CGST' },
+  gst_output_sgst: { en: 'SGST on sales', ta: 'விற்பனை மீதான SGST' },
+  gst_input_cgst: { en: 'CGST on purchases', ta: 'கொள்முதல் மீதான CGST' },
+  gst_input_sgst: { en: 'SGST on purchases', ta: 'கொள்முதல் மீதான SGST' },
+  gst_input_igst: { en: 'IGST on purchases', ta: 'கொள்முதல் மீதான IGST' },
+  round_off: { en: 'Round off', ta: 'முழுமையாக்கல்' },
+  inventory: { en: 'Stock', ta: 'சரக்கு இருப்பு' },
+  inventory_gain: { en: 'Stock found over', ta: 'சரக்கு உபரி' },
+  inventory_loss: { en: 'Stock loss', ta: 'சரக்கு இழப்பு' },
+  inventory_write_off: { en: 'Stock written off', ta: 'தள்ளுபடி செய்த சரக்கு' },
+  cost_of_goods_sold: { en: 'Cost of goods sold', ta: 'விற்ற பொருளின் அடக்கவிலை' },
+  purchases_grni: { en: 'Goods received, bill not yet in', ta: 'பில் வராத சரக்கு வரவு' },
+  supplier_payable: { en: 'Owed to suppliers', ta: 'சப்ளையருக்குச் செலுத்த வேண்டியது' },
+  display_funding_income: { en: 'Display funding income', ta: 'காட்சி நிதி வருமானம்' },
+  opening_balances: { en: 'Opening balances', ta: 'தொடக்க இருப்புகள்' },
+  opening_balance_adjustment: { en: 'Opening balance correction', ta: 'தொடக்க இருப்புத் திருத்தம்' },
+  paid_on_old_erp_clearing: { en: 'Paid on the old ERP, clearing', ta: 'பழைய ERP-இல் செலுத்தியவை — இடைநிலைக் கணக்கு' },
+  fixed_assets: { en: 'Fixed assets', ta: 'நிலைச் சொத்துகள்' },
+  accumulated_depreciation: { en: 'Depreciation so far', ta: 'இதுவரை தேய்மானம்' },
+  fixed_asset_disposal_proceeds: { en: 'Fixed asset sale proceeds', ta: 'நிலைச் சொத்து விற்ற தொகை' },
+  fixed_asset_clearing: { en: 'Fixed asset clearing', ta: 'நிலைச் சொத்து இடைநிலைக் கணக்கு' },
+  depreciation_expense: { en: 'Depreciation', ta: 'தேய்மானச் செலவு' },
+  loss_on_asset_disposal: { en: 'Loss on selling an asset', ta: 'சொத்தை விற்றதில் நட்டம்' },
+  gain_on_asset_disposal: { en: 'Gain on selling an asset', ta: 'சொத்தை விற்றதில் லாபம்' },
+});
+/** An account's plain name in a language; an account the accountant named themselves is shown as they typed it. */
+export const accountWords = (lang: Lang, account: string): string => ACCOUNT_WORDS[account]?.[lang] ?? account;
+
 export const POSTING_MAP_COPY = {
   en: {
     title: 'Accounts and Tally names',

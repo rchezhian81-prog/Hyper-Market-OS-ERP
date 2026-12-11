@@ -12,6 +12,7 @@
 // `platform.setup.read`, the rollback `platform.setup.write`; head office re-checks both.
 
 import { makeCaller, outcomeIn, type Outcome } from './r4-insight-call';
+import { ERP_NAVIGATION, SIMPLE_SHOP_HIDDEN } from './navigation';
 import { shopDateTimeOf, servedShopZone } from '../../../packages/calendar/src/shop-day';
 
 export type Lang = 'en' | 'ta';
@@ -31,6 +32,13 @@ export const SETTINGS_COPY = {
     nobody: 'Nobody is signed in on this screen.', cannotRead: 'Your role cannot see the shop\'s settings.', cannotWrite: 'You can see the history; putting a value back needs the setup permission.',
     needReason: 'Say why you are going back.', current: 'That is already the value in force.',
     refused: 'Head office refused:', unreachable: 'Head office cannot be reached — nothing was read or changed.', reading: 'Reading from head office…',
+    // OB-972: the "Simple shop" switch.
+    simpleH: 'Simple shop',
+    simpleLead: 'For a single shop: leaves the 16 screens below out of everyone\'s menu. Nothing is deleted, no permission changes, and each screen still opens by its link. Switch it off to bring them all back. Every change is kept in the history below and can be undone in one step.',
+    simpleOn: 'On — these 16 screens are left out of the menus.', simpleOff: 'Off — every screen is in the menus.',
+    turnOn: 'Turn on Simple shop', turnOff: 'Turn off Simple shop (show all screens)', simpleWhich: 'The 16 screens',
+    simpleSaved: 'Saved (version {v}). The menus change when the store computer next takes its update from head office — within 5 minutes.',
+    simpleCannot: 'Only a person with the setup permission (the owner) can switch it.',
   },
   ta: {
     title: 'அமைப்புகள்',
@@ -46,12 +54,25 @@ export const SETTINGS_COPY = {
     nobody: 'இந்தத் திரையில் யாரும் உள்நுழையவில்லை.', cannotRead: 'உங்கள் பங்கு கடையின் அமைப்புகளைப் பார்க்க முடியாது.', cannotWrite: 'வரலாற்றைப் பார்க்கலாம்; ஒரு மதிப்பைத் திரும்ப வைக்க அமைப்பு அனுமதி தேவை.',
     needReason: 'ஏன் திரும்பச் செல்கிறீர்கள் என்று சொல்லுங்கள்.', current: 'அதுவே ஏற்கனவே நடைமுறையில் உள்ள மதிப்பு.',
     refused: 'தலைமை அலுவலகம் மறுத்தது:', unreachable: 'தலைமை அலுவலகத்தை அடைய முடியவில்லை — எதுவும் படிக்கப்படவில்லை, மாற்றப்படவில்லை.', reading: 'தலைமை அலுவலகத்திலிருந்து படிக்கிறது…',
+    simpleH: 'எளிய கடை',
+    simpleLead: 'ஒற்றைக் கடைக்கு: கீழே உள்ள 16 திரைகளை அனைவரின் பட்டியலிலிருந்தும் விடுகிறது. எதுவும் அழிக்கப்படுவதில்லை, எந்த அனுமதியும் மாறுவதில்லை, ஒவ்வொரு திரையும் அதன் இணைப்பில் இன்னும் திறக்கும். அனைத்தையும் திரும்பக் கொண்டுவர அணைக்கவும். ஒவ்வொரு மாற்றமும் கீழே உள்ள வரலாற்றில் வைக்கப்படுகிறது, ஒரே படியில் திரும்பப் பெறலாம்.',
+    simpleOn: 'இயக்கத்தில் — இந்த 16 திரைகள் பட்டியல்களில் இல்லை.', simpleOff: 'அணைப்பில் — ஒவ்வொரு திரையும் பட்டியல்களில் உள்ளது.',
+    turnOn: 'எளிய கடையை இயக்கு', turnOff: 'எளிய கடையை அணை (எல்லா திரைகளையும் காட்டு)', simpleWhich: 'அந்த 16 திரைகள்',
+    simpleSaved: 'சேமிக்கப்பட்டது (பதிப்பு {v}). கடைக் கணினி அடுத்து தலைமை அலுவலகத்திலிருந்து புதுப்பிப்பைப் பெறும்போது பட்டியல்கள் மாறும் — 5 நிமிடங்களுக்குள்.',
+    simpleCannot: 'அமைப்பு அனுமதி உள்ளவர் (உரிமையாளர்) மட்டுமே இதை மாற்ற முடியும்.',
   },
 } as const;
 
 export const settingsWords = (lang: Lang, key: string): string =>
   (SETTINGS_COPY[lang] as Record<string, string>)[key] ?? (SETTINGS_COPY.en as Record<string, string>)[key] ?? key;
 export const settingsOutcomeWords = (lang: Lang, out: Outcome<unknown>): string => outcomeIn((k) => settingsWords(lang, k), out);
+
+/** OB-972: the setting behind the "Simple shop" switch, and the reason each press records (the history's "why"). */
+export const SIMPLE_SHOP_KEY = 'menu.simple_shop';
+export const SIMPLE_SHOP_REASON = { on: 'Simple shop switched on from Settings', off: 'Simple shop switched off from Settings' } as const;
+/** OB-972: the screens the switch leaves out of the menus, by name in the reader's language — the one list in navigation.ts. */
+export const simpleShopScreens = (lang: Lang): string[] =>
+  SIMPLE_SHOP_HIDDEN.flatMap((id) => { const item = ERP_NAVIGATION.find((i) => i.id === id); return item === undefined ? [] : [lang === 'ta' ? item.labelTa : item.label]; });
 
 export interface Setting { readonly key: string; readonly label: string; readonly value: unknown; readonly isDefault: boolean; readonly version: number }
 export interface SettingVersion { readonly version: number; readonly value: unknown; readonly author: string; readonly reason: string; readonly at: string; readonly rolledBackFrom: number | null }
@@ -79,6 +100,8 @@ export interface SettingsSession {
   /** Whether that approval is decided yet: 'approved', 'waiting', or how it ended. */
   approvalOf(requestId: string): Done<string>;
   moment(iso: string): string;
+  /** OB-972: switch "Simple shop" on or off in one press, against the version on screen; the reason says which. */
+  setSimpleShop(on: boolean, current: number): Done<{ readonly version: number }>;
 }
 
 export function createSettingsSession(input: { readonly viewer: { readonly userId?: string; readonly permissions: readonly string[] } | undefined; readonly fetch?: typeof globalThis.fetch; readonly timeZone?: string }): SettingsSession {
@@ -123,6 +146,13 @@ export function createSettingsSession(input: { readonly viewer: { readonly userI
       const out = await call<{ requestId?: unknown }>('POST', '/v1/approvals/requests', { kind: 'config_change', subjectRef: `setting:${ask.key}`, details, valueMinor: null, summary: `Put ${ask.key} back to version ${ask.toVersion}`, reason: ask.reason });
       if (out.result !== 'ok') return out;
       return isStr(out.value.requestId) ? { result: 'ok', value: { requestId: out.value.requestId } } : { result: 'lost_link' };
+    },
+    setSimpleShop: async (on, current) => {
+      const g = gate('write'); if (g) return g;
+      const out = await call<{ items?: unknown[] }>('PUT', `/v1/platform/setup/${SIMPLE_SHOP_KEY}`, { value: on, ifVersion: current, reason: on ? SIMPLE_SHOP_REASON.on : SIMPLE_SHOP_REASON.off });
+      if (out.result !== 'ok') return out;
+      const item = (out.value.items ?? []).find((i) => isObj(i) && i['key'] === SIMPLE_SHOP_KEY);
+      return { result: 'ok', value: { version: isObj(item) && typeof item['version'] === 'number' ? item['version'] : current + 1 } };
     },
     approvalOf: async (requestId) => {
       const g = gate('write'); if (g) return g;

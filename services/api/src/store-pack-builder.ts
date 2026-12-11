@@ -147,6 +147,8 @@ export interface StorePackBuildInput {
   readonly supplierClaimDisputes?: (tenantId: string) => Promise<{ readonly open: number; readonly overdue: number }>;
   /** Batch 15: the store's town or city from store setup (`store.town`), carried in the policies. Undefined/absent → not sent. */
   readonly storeTown?: (tenantId: string, storeId: string) => Promise<string | undefined>;
+  /** OB-972: whether the "Simple shop" switch (`menu.simple_shop`) is on, carried in the policies only when it is. */
+  readonly simpleShop?: (tenantId: string) => Promise<boolean>;
 }
 
 /**
@@ -218,7 +220,10 @@ export async function buildStorePackSections(input: StorePackBuildInput, tenantI
     const toleranceConfirmed = input.handoverToleranceConfirmation === undefined ? undefined : await input.handoverToleranceConfirmation(tenantId, storeId);
     // Batch 15: the town under the store's name in the menu — only when store setup holds one.
     const town = input.storeTown === undefined ? undefined : (await input.storeTown(tenantId, storeId))?.trim();
+    // OB-972: the "Simple shop" switch — sent only when on, so a pack from before it (or with it off) reads the same.
+    const simpleShop = input.simpleShop === undefined ? false : await input.simpleShop(tenantId);
     sections['policies'] = {
+      ...(simpleShop ? { simpleShop: true } : {}),
       ...(town === undefined || town === '' ? {} : { branchTown: town }),
       ...(toleranceConfirmed === undefined ? {} : { handoverToleranceConfirmed: toleranceConfirmed }),
       ...floorDevices,

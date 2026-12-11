@@ -114,11 +114,16 @@ function paintExport() {
     const li = document.createElement('li'); li.className = 'row';
     const what = document.createElement('span'); what.className = 'what';
     const name = document.createElement('strong'); name.textContent = domainName(d.domain);
-    const code = document.createElement('code'); code.className = 'domain-code'; code.textContent = d.domain; name.append(document.createTextNode(' '), code);
     // U5 · G13: "n sensitive" as the chrome's chip (tone + icon), never a page-own pill
     if (d.sensitiveCount > 0) { const o = window.sreOffice; const words = `${d.sensitiveCount} ${t('sensitiveTag')}`; const tag = o && typeof o.chip === 'function' ? o.chip('degraded', words) : document.createElement('span'); if (!tag.classList.contains('sre-chip')) tag.textContent = words; tag.classList.add('sensitive'); name.append(' ', tag); }
-    // The file's column names are codes: shown as code.
-    const cols = line(''); const colCode = document.createElement('code'); colCode.textContent = d.columns.map((c) => c.name).join(', '); cols.append(colCode);
+    // The file's column names (and the record's code) are codes the file carries: shown as code, one press away under
+    // "Columns in the file (n)" — D-189: the line a person reads is the record's name in their language, never the codes.
+    const cols = document.createElement('details'); cols.className = 'cols';
+    const colsSummary = document.createElement('summary'); colsSummary.textContent = `${t('columnsLabel')} (${d.columns.length})`;
+    const colLine = line(''); const code = document.createElement('code'); code.className = 'domain-code'; code.textContent = d.domain;
+    const colCode = document.createElement('code'); colCode.textContent = d.columns.map((c) => c.name).join(', ');
+    colLine.append(code, document.createTextNode(': '), colCode);
+    cols.append(colsSummary, colLine);
     what.append(name, cols);
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'act small export-btn sre-btn'; btn.textContent = t('exportBtn'); btn.dataset.domain = d.domain;
     if (d.period) {
@@ -150,7 +155,7 @@ function paintExport() {
   else recent.replaceChildren(...view.recent.map((e) => {
     const li = document.createElement('li'); li.className = 'row';
     const what = document.createElement('span'); what.className = 'what';
-    const name = document.createElement('strong'); name.textContent = `${e.domain} — ${e.rowCount} ${t('rowsLabel')}`;
+    const name = document.createElement('strong'); name.textContent = `${domainName(e.domain)} — ${e.rowCount} ${t('rowsLabel')}`; // D-189: by name
     what.append(name, line(`${e.userId} · ${e.at}${e.redactedColumns.length > 0 ? ` · ${e.redactedColumns.length} ${t('redactedLabel')}` : ''}`));
     li.append(what);
     return li;
