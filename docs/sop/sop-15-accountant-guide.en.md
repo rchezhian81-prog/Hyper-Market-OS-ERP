@@ -161,7 +161,7 @@ list** and **Download to Excel**.
 - **Payables and receivables** — what the shop owes suppliers and what credit customers owe, the register beside the
   ledger with the difference shown. **Post the payables to the books** posts them through your mapping.
 - **Supplier offer funding** — what a supplier agreed to pay towards an offer; **Record the receipt** when it comes.
-- **Concessions** — switched off for this shop (the owner's decision of 23 Oct 2026). Not in use.
+- **Concessions** — the shop rents counters (owner, 11 Dec 2026, OB-980; this replaces "not in use" of 23 Oct 2026). The screen is on the menu, Simple shop included. Its figures appear once the owner has the rented-counter part (`dept.concession`) switched on for the shop; until then it says the part is off.
 - **GST returns**, **Input tax credit (GSTR-2B)** — see Part B.
 - **Reopen a locked day** — only to correct an error found after a day was closed and locked. Give your reason; a
   **different** authorised person approves by keying **their own** till PIN on this screen. Never key their PIN.
@@ -236,7 +236,7 @@ list** and **Download to Excel**.
 match, payments, debit notes); M23-FR-01, M23-FR-02, M23-FR-03, WF-18, D10-FR-03 (Day book, Tally files, posting map,
 GST, settlement, bank, month-end); M14-FR-04 (reopen a locked day); M19-FR-01, M29 (reports); M05-FR-04 (supplier offer
 funding); M06-FR-02, M06-FR-03, D03-FR-03, M24-FR-01, M24-FR-02 (buying screens read by the accountant); M27-FR-01
-(concessions, switched off); M28-FR-02 (scrap); M11-FR-02 (production costs); M17, M13 (store credit, refund
+(concessions — the shop rents counters, OB-980); M28-FR-02 (scrap); M11-FR-02 (production costs); M17, M13 (store credit, refund
 exceptions); M15-FR-03, M15-FR-04 (investigations, related parties); M22-FR-03 (sales commission); M30-FR-01 (import and
 export); M34-FR-01 (audit log); M02-FR-01 (access review); M25-FR-04 (help); MG-01 to MG-12 (old system checks); M23 TDS
 and reverse charge; M28 (EPR registers).
