@@ -114,6 +114,15 @@ export interface BuildSnapshotResult {
 export function buildCatalogueSnapshot(input: BuildSnapshotInput): BuildSnapshotResult {
   const products: CatalogueProduct[] = [];
   const excluded: ExcludedProduct[] = [];
+  // D-201: each product's own price entries, found once, in the order given. `resolvePrice` keeps only the product's
+  // entries (and sorts them stably), so handing it just those gives the very same answer — without looking through every
+  // entry of the shop for every product (products × entries, on each pack a saved price sends to the tills).
+  const entriesOf = new Map<string, PriceEntry[]>();
+  for (const e of input.priceEntries) {
+    const list = entriesOf.get(e.productId);
+    if (list === undefined) entriesOf.set(e.productId, [e]);
+    else list.push(e);
+  }
 
   for (const master of input.products) {
     // W4 · M03-FR-01: a draft is never in a pack — not on any till, the app or a shelf label. Left out and said.
@@ -145,7 +154,8 @@ export function buildCatalogueSnapshot(input: BuildSnapshotInput): BuildSnapshot
       continue;
     }
 
-    const priceEntry = resolvePrice(input.priceEntries, {
+    const ownEntries = entriesOf.get(master.productId) ?? [];
+    const priceEntry = resolvePrice(ownEntries, {
       productId: master.productId,
       at: input.asOf,
       storeId: input.scope.storeId,
@@ -167,11 +177,11 @@ export function buildCatalogueSnapshot(input: BuildSnapshotInput): BuildSnapshot
 
     // D-20: each batch under an approved markdown, resolved by the same precedence engine at the same instant — charged only
     // when the barcode carries that batch. A batch price above the MRP is never shipped (M05-FR-02); the product still is.
-    const batchIds = [...new Set(input.priceEntries
-      .filter((e) => e.productId === master.productId && typeof e.batchId === 'string' && e.batchId !== '')
+    const batchIds = [...new Set(ownEntries
+      .filter((e) => typeof e.batchId === 'string' && e.batchId !== '')
       .map((e) => e.batchId as string))].sort();
     const batchPrices = batchIds.flatMap((batchId) => {
-      const entry = resolvePrice(input.priceEntries, {
+      const entry = resolvePrice(ownEntries, {
         productId: master.productId, at: input.asOf, storeId: input.scope.storeId, zoneId: input.scope.zoneId, channel: input.scope.channel, batchId,
       });
       if (entry === null || (master.mrpMinor !== undefined && entry.price.minor > master.mrpMinor)) return [];

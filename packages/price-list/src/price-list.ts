@@ -115,8 +115,21 @@ function scopeValue(scope: PriceScope, ctx: ResolveContext): string | undefined 
  * M01-FR-02) — read as UTC midnight, a price "from today" began only at 05:30 IST. An instant is taken as written.
  */
 export function effectiveInstant(value: string, timeZone: string = DEFAULT_SHOP_CALENDAR.timeZone): number {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(instantOf(`${value}T00:00`, timeZone)) : Date.parse(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return Date.parse(value);
+  // D-201: a day's start in a zone never changes, so it is worked out once and remembered (a pack build reads every price's
+  // start day, on every price a save sends to the tills). Same answer, an unknown zone still throws; the memory is bounded.
+  const key = `${timeZone}\u0000${value}`;
+  let at = dayStarts.get(key);
+  if (at === undefined) {
+    at = Date.parse(instantOf(`${value}T00:00`, timeZone));
+    if (dayStarts.size >= DAY_STARTS_KEPT) dayStarts.clear();
+    dayStarts.set(key, at);
+  }
+  return at;
 }
+/** D-201: the start instant of each (zone, day) already worked out — at most this many kept, then begun afresh. */
+const DAY_STARTS_KEPT = 20_000;
+const dayStarts = new Map<string, number>();
 
 function isEffective(entry: PriceEntry, at: string, timeZone: string = DEFAULT_SHOP_CALENDAR.timeZone): boolean {
   if (entry.status !== 'active') return false;

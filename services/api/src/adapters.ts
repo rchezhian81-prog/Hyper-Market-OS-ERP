@@ -30,7 +30,7 @@ import { makeEvent, type DomainEvent } from '../../../packages/contracts/src/eve
 import type { Money, CurrencyCode } from '../../../packages/contracts/src/money';
 import { money } from '../../../packages/contracts/src/money';
 import type { AppendResult, BatchEntry, EventStore, PersistedEvent, WriteGuard } from '../../../packages/persistence/src/event-store';
-import { ConcurrencyConflictError } from '../../../packages/persistence/src/event-store';
+import { ConcurrencyConflictError, readEachStream } from '../../../packages/persistence/src/event-store';
 import { issuedSeriesFor, PrefixWriteRaced, type ReceiptPrefixDeps, type ReceiptPrefixIssue } from '../../platform/src/receipt-prefixes';
 import { splitReceiptNumber, receiptNumberFor, isFormatAHead, RECEIPT_COUNTER_MAX } from '../../../packages/contracts/src/receipt-number';
 import { notCanonical } from '../../platform/src/store-computer-identity';
@@ -2707,6 +2707,11 @@ export function cataloguePreviewAdapter(input: {
   return {
     products: pm.products,
     priceEntries: pl.entries,
+    // D-201: every product's price-list stream in one read (the same stream and type `pl.entries` reads, product by product).
+    priceEntriesOf: async (tenantId, productIds) => {
+      const read = await readEachStream(input.store, tenantId, productIds.map(forPriceList), { type: 'PriceListEntryPublished' });
+      return new Map(productIds.map((id) => [id, (read.get(forPriceList(id)) ?? []).map((e) => payloadOf<PriceEntry>(e))] as const));
+    },
     barcodes: bc.all,
     taxSchedule: tc.schedule,
     // SF-01: the offers the pack carries to the lanes (assembly keeps only the switched-on, not-yet-ended ones).

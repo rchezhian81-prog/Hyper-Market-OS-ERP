@@ -39,6 +39,24 @@ function previousDate(dateStr: string): string {
   return dt.toISOString().slice(0, 10);
 }
 
+const WALL_CLOCK_OPTIONS: Intl.DateTimeFormatOptions = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+/** D-201: one formatter per named zone, made once — making one costs far more than using it, and a pack build reads every price's start day. */
+const wallClockFormats = new Map<string, Intl.DateTimeFormat>();
+/**
+ * The formatter `wallClockIn` reads a zone's clock with. A NAMED zone's is kept and reused (a formatter is immutable, so
+ * the reading is the same); an unknown zone still throws RangeError, every time, and is never kept. This machine's own
+ * zone (none named) is made afresh each call, so a change of the machine's zone is read as before.
+ */
+function wallClockFormat(timeZone: string | undefined): Intl.DateTimeFormat {
+  if (timeZone === undefined) return new Intl.DateTimeFormat('en-CA', WALL_CLOCK_OPTIONS);
+  let f = wallClockFormats.get(timeZone);
+  if (f === undefined) {
+    f = new Intl.DateTimeFormat('en-CA', { ...WALL_CLOCK_OPTIONS, timeZone });
+    wallClockFormats.set(timeZone, f);
+  }
+  return f;
+}
+
 /**
  * The local wall-clock moment ("YYYY-MM-DDTHH:MM") an ISO-8601 instant falls on, in a time zone — the store's when
  * named, otherwise this machine's (the till PC and the store box stand in the shop). `tradingDate` wants the LOCAL
@@ -50,10 +68,7 @@ export function wallClockIn(isoInstant: string, timeZone?: string): string {
   if (Number.isNaN(ms)) {
     throw new RangeError(`isoInstant must be an ISO-8601 instant, got "${isoInstant}".`);
   }
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    ...(timeZone === undefined ? {} : { timeZone }),
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(new Date(ms));
+  const parts = wallClockFormat(timeZone).formatToParts(new Date(ms));
   const part = (type: string): string => parts.find((p) => p.type === type)?.value ?? '';
   return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
 }

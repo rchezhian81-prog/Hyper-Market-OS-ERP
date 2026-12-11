@@ -143,6 +143,13 @@ export interface EventStore {
    */
   readStream(tenantId: string, stream: string, opts?: ReadOptions): Promise<readonly PersistedEvent[]>;
   /**
+   * D-201: several of a tenant's streams at once — for each stream named, exactly what `readStream` gives for it (append
+   * order, the same narrowing), in ONE read rather than one per stream. A stream with nothing in it maps to an empty list.
+   * The catalogue pack is the case that needed it: each product keeps its own price-list stream, and a pack built for
+   * 10,000 products asked the database 10,000 times. OPTIONAL: `readEachStream` asks a store without it stream by stream.
+   */
+  readStreams?(tenantId: string, streams: readonly string[], opts?: ReadOptions): Promise<ReadonlyMap<string, readonly PersistedEvent[]>>;
+  /**
    * The most recent event of one type in a stream, **without reading the ones before it**.
    *
    * "Current" is a fold, and folding is what makes the ledger the only truth — but *the latest of
@@ -314,6 +321,12 @@ export class InMemoryEventStore implements EventStore {
     );
   }
 
+  async readStreams(tenantId: string, streams: readonly string[], opts?: ReadOptions): Promise<ReadonlyMap<string, readonly PersistedEvent[]>> {
+    const out = new Map<string, readonly PersistedEvent[]>();
+    for (const stream of streams) if (!out.has(stream)) out.set(stream, await this.readStream(tenantId, stream, opts));
+    return out;
+  }
+
   registerTenant(): Promise<void> { return Promise.resolve(); } // no register in memory — every tenant is welcome here
 
   exportTenant(tenantId: string): Promise<readonly PersistedEvent[]> {
@@ -364,6 +377,8 @@ function rowToPersisted(row: SqlRow): PersistedEvent {
 }
 
 const COLUMNS = 'seq, id, tenant_id, stream, type, occurred_at, idempotency_key, source, version, payload';
+/** D-201: how many streams one `readStreams` statement names at most. */
+const READ_STREAMS_AT_ONCE = 1_000;
 
 /**
  * SQL-backed event store over the `event_ledger` table (migration 0001). Depends
@@ -564,6 +579,32 @@ export class SqlEventStore implements EventStore {
     return rows.map(rowToPersisted);
   }
 
+  async readStreams(
+    tenantId: string, streams: readonly string[], opts?: ReadOptions,
+  ): Promise<ReadonlyMap<string, readonly PersistedEvent[]>> {
+    const names = [...new Set(streams)];
+    const out = new Map<string, PersistedEvent[]>(names.map((n) => [n, []]));
+    // The same statement as `readStream`, for a list of streams (`stream = ANY`), a slice at a time so no statement grows
+    // without bound; each stream's rows come back in seq order, exactly as `readStream` returns them.
+    for (let i = 0; i < names.length; i += READ_STREAMS_AT_ONCE) {
+      const rows = await scopedTo(this.client, tenantId).query(
+        `SELECT ${COLUMNS} FROM event_ledger
+         WHERE tenant_id = $1 AND stream = ANY($2::text[])
+           AND ($3::bigint IS NULL OR seq > $3::bigint)
+           AND ($4::text IS NULL OR type = $4::text)
+           AND ($5::timestamptz IS NULL OR occurred_at >= $5::timestamptz)
+           AND ($6::timestamptz IS NULL OR occurred_at < $6::timestamptz)
+         ORDER BY seq ASC`,
+        [tenantId, names.slice(i, i + READ_STREAMS_AT_ONCE), opts?.sinceSeq ?? null, opts?.type ?? null, opts?.from ?? null, opts?.to ?? null],
+      );
+      for (const row of rows) {
+        const record = rowToPersisted(row);
+        out.get(record.stream)?.push(record);
+      }
+    }
+    return out;
+  }
+
   async latestOfType(
     tenantId: string, stream: string, type: string,
   ): Promise<PersistedEvent | undefined> {
@@ -598,4 +639,15 @@ export class SqlEventStore implements EventStore {
     );
     return rows.map(rowToPersisted);
   }
+}
+
+/**
+ * D-201: several streams' events, each exactly as `readStream` gives it — in one read where the store can (`readStreams`),
+ * otherwise stream by stream. Every stream named is in the answer (empty when it holds nothing).
+ */
+export async function readEachStream(store: EventStore, tenantId: string, streams: readonly string[], opts?: ReadOptions): Promise<ReadonlyMap<string, readonly PersistedEvent[]>> {
+  if (store.readStreams !== undefined) return store.readStreams(tenantId, streams, opts);
+  const out = new Map<string, readonly PersistedEvent[]>();
+  for (const stream of streams) if (!out.has(stream)) out.set(stream, await store.readStream(tenantId, stream, opts));
+  return out;
 }

@@ -414,6 +414,21 @@ export class PersonalDataSealingStore implements EventStore {
     return this.open(await this.inner.readStream(tenantId, stream, opts));
   }
 
+  // D-201: several streams in one read when the inner store has it — each opened exactly as `readStream` opens it.
+  get readStreams(): EventStore['readStreams'] {
+    const inner = this.inner;
+    if (inner.readStreams === undefined) return undefined;
+    return async (tenantId, streams, opts) => {
+      const read = [...(await inner.readStreams!(tenantId, streams, opts))];
+      // Opened together (one key read for the lot), then handed back stream by stream in the same order.
+      const opened = await this.open(read.flatMap(([, records]) => records));
+      const out = new Map<string, readonly PersistedEvent[]>();
+      let at = 0;
+      for (const [stream, records] of read) { out.set(stream, opened.slice(at, at + records.length)); at += records.length; }
+      return out;
+    };
+  }
+
   async latestOfType(tenantId: string, stream: string, type: string): Promise<PersistedEvent | undefined> {
     const r = await this.inner.latestOfType(tenantId, stream, type);
     return r === undefined ? undefined : (await this.open([r]))[0];
