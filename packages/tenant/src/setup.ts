@@ -351,6 +351,15 @@ export const SETUP_CATALOGUE: readonly SetupItem[] = [
     validate: validateTown,
   },
   {
+    // OB-972: the "Simple shop" switch — changed on Settings in one press; listed here so it is versioned like every setting.
+    setting: SETTINGS.SIMPLE_SHOP,
+    group: 'check_default',
+    required: false,
+    question: 'Is this a single shop? Switched on, every menu leaves out the 16 screens a single shop does not use (they still open by their link). Switch it off to show them all again.',
+    questionTa: 'இது ஒரே ஒரு கடையா? இயக்கினால், ஒற்றைக் கடை பயன்படுத்தாத 16 திரைகள் எல்லா பட்டியல்களிலிருந்தும் விடப்படும் (அவை அவற்றின் இணைப்பில் இன்னும் திறக்கும்). அனைத்தையும் மீண்டும் காட்ட அணைக்கவும்.',
+    validate: validateBool,
+  },
+  {
     // OB-299: the till's delivery sale — the fee line is this catalogue product at its signed price (₹0 allowed).
     setting: SETTINGS.TILL_DELIVERY_FEE_PRODUCT,
     group: 'give_now',

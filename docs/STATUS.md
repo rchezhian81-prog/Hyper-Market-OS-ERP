@@ -19,6 +19,34 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## A 'Simple shop' switch shortens the menu (OB-972, OB-973, 11 Dec 2026)
+Owner, in writing (11 Dec 2026): **"menu A, bills keep typing"**. Branch `claude/simple-shop-menu` (no pull request yet).
+- **Done (OB-972 "A"):** **Settings** has a **Simple shop** box at the top. One press on **Turn on Simple shop** leaves 16
+  screens a single shop does not use out of every menu (Supplier submissions, Supplier display space, Store groups and
+  seasons, Concessions, Quality gates, EPR registers, Company report, Compare side by side, Open and close branches, Trial
+  switches, Electronic shelf labels, CERT-In reports, Partner webhooks, Shelf labels and floor devices, Partners and
+  sandboxes, Developer guide). The owner's menu goes from **174 to 160**, the store manager's from **154 to 142**. The
+  menu's last line then says **Simple shop is on — 14 screens hidden. Show all** (Tamil too); **Show all** opens Settings,
+  where **Turn off Simple shop (show all screens)** brings every screen back. Nothing is deleted, no permission changes,
+  and a hidden screen still opens by its link. Each press is a new version of the setting (who, when, why) and can be put
+  back in one step. The store computer applies it from the last update it took from head office, so it holds with no
+  internet. SOP-16 (English and Tamil) says it.
+- **OB-973 (record only):** the owner keeps typing paper supplier bills; no reading engine is connected (OB-861 A stands).
+- **Decided under OB-801:** see OB-972 — off until someone presses it; the rail's search does not find a hidden screen
+  (the menu's last line says how many and Show all is one press away); the note counts the reader's own hidden screens;
+  someone who cannot open Settings is told to ask the owner instead of getting a link; one press, with a fixed recorded
+  reason; menus change within 5 minutes (the store computer's next update); no note through the remote door.
+- **Tests:** guardrail 10 (the list and every role's count), unit 5, integration on memory and real PostgreSQL (history and
+  put-back, the manager refused, the store computer's menu with the cable out across a restart, hidden screens still open by
+  link, a cashier still refused), browser test (English, Tamil, phone 360; screenshots). Each failed first on main.
+- **Owner, in the store (after the next update):**
+  1. Open **Settings**. At the top, **Simple shop** says **Off**. Press **Turn on Simple shop** once.
+  2. Wait up to 5 minutes, then open any page. The menu's last line says **Simple shop is on — 14 screens hidden.** Open
+     **More**: Electronic shelf labels, Quality gates and Company report are no longer in it.
+  3. To bring them back: press **Show all** on that line, then **Turn off Simple shop (show all screens)**.
+- **Owner decision needed:** none.
+- **Not done:** nothing. (The page header in `sre-chrome.js` is another change's; this one adds only the menu's last line.)
+
 ## A bill for a delivery with no purchase order reaches the books (OB-966, D-188, 9 Dec 2026)
 Owner, in writing (9 Dec 2026): **"bills A"**. Branch `claude/bill-without-order-reaches-the-books` (no pull request yet).
 - **Fault (D-188):** a supplier bill for a delivery that came with no purchase order never reached the books. Its check
