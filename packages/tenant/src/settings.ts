@@ -302,6 +302,17 @@ export const SETTINGS = {
     labelTa: 'கடை அமைந்துள்ள ஊர் / நகரம் (காலி = அமைக்கப்படவில்லை)',
     defaultValue: '',
   } as TenantSetting<string>,
+  /**
+   * OB-972 (owner, 11 Dec 2026, in writing: "menu A"): the "Simple shop" switch. On, every menu leaves out the fixed list of
+   * screens a single shop does not use (`SIMPLE_SHOP_HIDDEN`, apps/web-erp/src/navigation.ts). Only the menu: permissions,
+   * data and approvals are untouched and a hidden screen still opens by its link. Off by default (decided under OB-801).
+   */
+  SIMPLE_SHOP: {
+    key: 'menu.simple_shop',
+    label: 'Simple shop: hide the screens a single shop does not use from every menu',
+    labelTa: 'எளிய கடை: ஒற்றைக் கடை பயன்படுத்தாத திரைகளை எல்லா பட்டியல்களிலிருந்தும் மறை',
+    defaultValue: false,
+  } as TenantSetting<boolean>,
   TILL_DELIVERY_FEE_PRODUCT: {
     key: 'delivery.till_fee_product',
     label: 'The product whose price is the till\'s delivery-fee line (empty = not set)',

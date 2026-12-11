@@ -65,7 +65,9 @@ describe.each(backings)('delivery proof is captured and checked (M19-FR-03 · OB
     expect([probe.status, codeOf(probe)]).toEqual([403, 'not_your_order']);
     expect(((await shop.ok('GET', '/v1/storefront/access-refusals', OWNER))['refusals'] as { orderId: string; customerRef: string }[])).toEqual([expect.objectContaining({ orderId: 'ORD-1', customerRef: 'c-2' })]);
     expect((await shop.call('GET', '/v1/storefront/orders/ORD-1/delivery-code', DISPATCHER)).status).toBe(403);
-    expect(JSON.stringify(await shop.ok('GET', '/v1/delivery/orders/ORD-1/proof', DISPATCHER))).not.toContain(code1);
+    // D-196: look for the code as a VALUE (or any "code" field), never as bare digits — a code of 2026 matched the year in a
+    // timestamp and failed a pull request's checks (11 Dec 2026).
+    expect(JSON.stringify(await shop.ok('GET', '/v1/delivery/orders/ORD-1/proof', DISPATCHER))).not.toMatch(new RegExp(`"${code1}"|"code"`));
     expect(await shop.ok('GET', '/v1/storefront/orders/ORD-2/delivery-eta', 'c-2')).toMatchObject({ state: 'not_started', stopsBeforeYou: 1, stopsOnRun: 2, estimateIs: 'straight_line_estimate' });
 
     // ── The door, as the store computer relays the phone's records. Stop 1: the customer's code, the phone at the door.

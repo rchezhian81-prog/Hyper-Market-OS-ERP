@@ -209,6 +209,8 @@ const TABLE: Readonly<Record<string, Row>> = {
   'delivery.till_fee_product': { enter: 'p-delivery', stored: 'p-delivery', control: 'text', bad: { enter: 'home delivery', value: 'home delivery' } },
   // Batch 15: the town under the store's name in every menu — empty (not set) or one line of at most 60 characters.
   'store.town': { enter: 'Tiruppur', stored: 'Tiruppur', control: 'text', bad: { enter: 'x'.repeat(61), value: 'x'.repeat(61) } },
+  // OB-972: the "Simple shop" switch — on/off (also one press on Settings).
+  'menu.simple_shop': { enter: true, stored: true },
 };
 
 /** The control a setting must be edited with: derived from its default's type for numbers, on/off and lists. */

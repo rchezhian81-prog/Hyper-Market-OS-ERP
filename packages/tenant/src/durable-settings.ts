@@ -67,6 +67,8 @@ export class DurableTenantSettings {
     author: string,
     effectiveAt: string,
     ifVersion?: number,
+    /** OB-972: why the person changed it, as they (or the page) said it; absent → "store setup", as before. */
+    reason?: string,
   ): Promise<void> {
     validateSetupAnswer(item, value);
     if (ifVersion !== undefined) {
@@ -74,6 +76,7 @@ export class DurableTenantSettings {
       const actual = current?.version ?? 0;
       if (actual !== ifVersion) throw new SetupVersionConflictError(item.setting.key, ifVersion, actual);
     }
-    await this.store.set(tenantId, item.setting.key, value, author, 'store setup', effectiveAt);
+    const why = reason?.trim() ?? '';
+    await this.store.set(tenantId, item.setting.key, value, author, why === '' ? 'store setup' : why.slice(0, 300), effectiveAt);
   }
 }
