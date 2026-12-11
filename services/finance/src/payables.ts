@@ -44,6 +44,12 @@ export interface PayablesDeps extends Pick<FinanceDeps, 'periodStates' | 'nextOp
   /** R1b (M01-FR-02): the shop's calendar — a supplier bill's or debit note's journal date is its shop trading day. */
   readonly calendar?: ShopCalendarOf;
   readonly postingMap: (tenantId: string) => Promise<StoredPostingMap | undefined> | StoredPostingMap | undefined;
+  /**
+   * OB-970 · D-192 (owner, 11 Dec 2026, "freight A"): before a posting run, the freight / charges of every bill with NO order
+   * that stands checked against its delivery are brought into the goods' cost (only what is not yet posted — a bill matched
+   * before this change, or units released after the match). Not a ledger write; absent where not wired.
+   */
+  readonly beforePosting?: (tenantId: string, by: string) => Promise<void> | void;
   /** Every supplier's account as the purchase service projects it from its registers. */
   readonly supplierAccounts: (tenantId: string) => Promise<readonly PayablesAccount[]> | readonly PayablesAccount[];
   readonly payablesJournals: (tenantId: string) => Promise<readonly PayablesJournal[]> | readonly PayablesJournal[];
@@ -83,6 +89,7 @@ export function payablesRoutes(deps: PayablesDeps): readonly Route[] {
             nextSafeAction: 'The accountant defines the mapping first (PUT /v1/finance/posting-map; GET it for a suggested starting map, which includes the supplier-account rules). Nothing was posted and nothing was lost.',
           });
         }
+        await deps.beforePosting?.(t, ctx.userId);
         const [accounts, posted, states] = await Promise.all([deps.supplierAccounts(t), deps.payablesJournals(t), deps.periodStates(t)]);
         const calendar = await shopClock(deps.calendar).calendar(t);
         const planned = planPayablesPostings(accounts, posted.map(asPosted), (iso) => tradingDayIn(iso, calendar));

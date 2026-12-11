@@ -254648,443 +254648,227 @@
         "x-derived-from": "services/purchase/src/index.ts"
       },
       "PostPurchaseInvoicesByInvoiceIdMatchReply": {
-        "anyOf": [
-          {
+        "type": "object",
+        "required": [
+          "invoiceId",
+          "poId",
+          "matchedBy",
+          "matchedAt",
+          "sources",
+          "flags",
+          "lines",
+          "payableMinor",
+          "invoicedMinor",
+          "withheldMinor",
+          "blocked",
+          "detail",
+          "ownerAction"
+        ],
+        "properties": {
+          "otherCharges": {
+            "$ref": "#/components/schemas/OtherChargesStanding"
+          },
+          "landedCost": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              }
+            ]
+          },
+          "invoiceId": {
+            "type": "string"
+          },
+          "poId": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "matchedBy": {
+            "type": "string"
+          },
+          "matchedAt": {
+            "type": "string"
+          },
+          "sources": {
             "type": "object",
             "required": [
-              "invoiceId",
-              "poId",
-              "matchedBy",
-              "matchedAt",
-              "sources",
-              "flags",
-              "lines",
-              "payableMinor",
-              "invoicedMinor",
-              "withheldMinor",
-              "blocked",
-              "detail",
-              "ownerAction"
+              "invoice",
+              "order",
+              "received"
             ],
             "properties": {
-              "otherCharges": {
-                "$ref": "#/components/schemas/OtherChargesStanding"
-              },
-              "invoiceId": {
-                "type": "string"
-              },
-              "poId": {
+              "invoice": {
                 "anyOf": [
                   {
                     "type": "null"
                   },
                   {
-                    "type": "string"
-                  }
-                ]
-              },
-              "matchedBy": {
-                "type": "string"
-              },
-              "matchedAt": {
-                "type": "string"
-              },
-              "sources": {
-                "type": "object",
-                "required": [
-                  "invoice",
-                  "order",
-                  "received"
-                ],
-                "properties": {
-                  "invoice": {
-                    "anyOf": [
-                      {
-                        "type": "null"
-                      },
-                      {
-                        "type": "object",
-                        "required": [
-                          "capturedBy",
-                          "capturedAt",
-                          "totalMinor"
-                        ],
-                        "properties": {
-                          "capturedBy": {
-                            "type": "string"
-                          },
-                          "capturedAt": {
-                            "type": "string"
-                          },
-                          "totalMinor": {
-                            "type": "number"
-                          }
-                        },
-                        "additionalProperties": true
-                      }
-                    ]
-                  },
-                  "order": {
-                    "anyOf": [
-                      {
-                        "type": "null"
-                      },
-                      {
-                        "type": "object",
-                        "required": [
-                          "status",
-                          "supplierId",
-                          "lineCount"
-                        ],
-                        "properties": {
-                          "status": {
-                            "type": "string"
-                          },
-                          "supplierId": {
-                            "type": "string"
-                          },
-                          "lineCount": {
-                            "type": "number"
-                          }
-                        },
-                        "additionalProperties": true
-                      }
-                    ]
-                  },
-                  "received": {
-                    "type": "string",
-                    "enum": [
-                      "goods_receipts_folded_into_the_order",
-                      "none",
-                      "the_delivery_matched_to_the_bill"
-                    ]
-                  },
-                  "deliveries": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "policy": {
                     "type": "object",
                     "required": [
-                      "quantityToleranceBps",
-                      "priceToleranceBps",
-                      "immaterialMinor",
-                      "defaulted"
+                      "capturedBy",
+                      "capturedAt",
+                      "totalMinor"
                     ],
                     "properties": {
-                      "quantityToleranceBps": {
-                        "type": "number"
+                      "capturedBy": {
+                        "type": "string"
                       },
-                      "priceToleranceBps": {
-                        "type": "number"
+                      "capturedAt": {
+                        "type": "string"
                       },
-                      "immaterialMinor": {
+                      "totalMinor": {
                         "type": "number"
-                      },
-                      "defaulted": {
-                        "type": "boolean"
                       }
                     },
                     "additionalProperties": true
-                  },
-                  "invoicedBefore": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "number"
-                    }
                   }
-                },
-                "additionalProperties": true
+                ]
               },
-              "flags": {
+              "order": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "status",
+                      "supplierId",
+                      "lineCount"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string"
+                      },
+                      "supplierId": {
+                        "type": "string"
+                      },
+                      "lineCount": {
+                        "type": "number"
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "received": {
+                "type": "string",
+                "enum": [
+                  "goods_receipts_folded_into_the_order",
+                  "none",
+                  "the_delivery_matched_to_the_bill"
+                ]
+              },
+              "deliveries": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 }
               },
-              "tax": {
-                "$ref": "#/components/schemas/MatchTax"
-              },
-              "landedCharges": {
+              "policy": {
                 "type": "object",
                 "required": [
-                  "freightMinor",
-                  "dutyMinor",
-                  "otherMinor",
-                  "totalMinor"
+                  "quantityToleranceBps",
+                  "priceToleranceBps",
+                  "immaterialMinor",
+                  "defaulted"
                 ],
                 "properties": {
-                  "freightMinor": {
+                  "quantityToleranceBps": {
                     "type": "number"
                   },
-                  "dutyMinor": {
+                  "priceToleranceBps": {
                     "type": "number"
                   },
-                  "otherMinor": {
+                  "immaterialMinor": {
                     "type": "number"
                   },
-                  "totalMinor": {
-                    "type": "number"
+                  "defaulted": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": true
               },
-              "roundOffMinor": {
-                "type": "number"
-              },
-              "lines": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/LineMatch.purchasing.three-way-match"
+              "invoicedBefore": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
                 }
-              },
-              "payableMinor": {
-                "type": "number"
-              },
-              "invoicedMinor": {
-                "type": "number"
-              },
-              "withheldMinor": {
-                "type": "number"
-              },
-              "blocked": {
-                "type": "boolean"
-              },
-              "detail": {
-                "type": "string"
-              },
-              "ownerAction": {
-                "type": "string"
               }
             },
             "additionalProperties": true
           },
-          {
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tax": {
+            "$ref": "#/components/schemas/MatchTax"
+          },
+          "landedCharges": {
             "type": "object",
             "required": [
-              "invoiceId",
-              "poId",
-              "matchedBy",
-              "matchedAt",
-              "sources",
-              "flags",
-              "lines",
-              "payableMinor",
-              "invoicedMinor",
-              "withheldMinor",
-              "blocked",
-              "detail",
-              "ownerAction"
+              "freightMinor",
+              "dutyMinor",
+              "otherMinor",
+              "totalMinor"
             ],
             "properties": {
-              "otherCharges": {
-                "$ref": "#/components/schemas/OtherChargesStanding"
-              },
-              "landedCost": {
-                "anyOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "type": "object",
-                    "additionalProperties": true
-                  }
-                ]
-              },
-              "invoiceId": {
-                "type": "string"
-              },
-              "poId": {
-                "anyOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ]
-              },
-              "matchedBy": {
-                "type": "string"
-              },
-              "matchedAt": {
-                "type": "string"
-              },
-              "sources": {
-                "type": "object",
-                "required": [
-                  "invoice",
-                  "order",
-                  "received"
-                ],
-                "properties": {
-                  "invoice": {
-                    "anyOf": [
-                      {
-                        "type": "null"
-                      },
-                      {
-                        "type": "object",
-                        "required": [
-                          "capturedBy",
-                          "capturedAt",
-                          "totalMinor"
-                        ],
-                        "properties": {
-                          "capturedBy": {
-                            "type": "string"
-                          },
-                          "capturedAt": {
-                            "type": "string"
-                          },
-                          "totalMinor": {
-                            "type": "number"
-                          }
-                        },
-                        "additionalProperties": true
-                      }
-                    ]
-                  },
-                  "order": {
-                    "anyOf": [
-                      {
-                        "type": "null"
-                      },
-                      {
-                        "type": "object",
-                        "required": [
-                          "status",
-                          "supplierId",
-                          "lineCount"
-                        ],
-                        "properties": {
-                          "status": {
-                            "type": "string"
-                          },
-                          "supplierId": {
-                            "type": "string"
-                          },
-                          "lineCount": {
-                            "type": "number"
-                          }
-                        },
-                        "additionalProperties": true
-                      }
-                    ]
-                  },
-                  "received": {
-                    "type": "string",
-                    "enum": [
-                      "goods_receipts_folded_into_the_order",
-                      "none",
-                      "the_delivery_matched_to_the_bill"
-                    ]
-                  },
-                  "deliveries": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "policy": {
-                    "type": "object",
-                    "required": [
-                      "quantityToleranceBps",
-                      "priceToleranceBps",
-                      "immaterialMinor",
-                      "defaulted"
-                    ],
-                    "properties": {
-                      "quantityToleranceBps": {
-                        "type": "number"
-                      },
-                      "priceToleranceBps": {
-                        "type": "number"
-                      },
-                      "immaterialMinor": {
-                        "type": "number"
-                      },
-                      "defaulted": {
-                        "type": "boolean"
-                      }
-                    },
-                    "additionalProperties": true
-                  },
-                  "invoicedBefore": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "number"
-                    }
-                  }
-                },
-                "additionalProperties": true
-              },
-              "flags": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "tax": {
-                "$ref": "#/components/schemas/MatchTax"
-              },
-              "landedCharges": {
-                "type": "object",
-                "required": [
-                  "freightMinor",
-                  "dutyMinor",
-                  "otherMinor",
-                  "totalMinor"
-                ],
-                "properties": {
-                  "freightMinor": {
-                    "type": "number"
-                  },
-                  "dutyMinor": {
-                    "type": "number"
-                  },
-                  "otherMinor": {
-                    "type": "number"
-                  },
-                  "totalMinor": {
-                    "type": "number"
-                  }
-                },
-                "additionalProperties": true
-              },
-              "roundOffMinor": {
+              "freightMinor": {
                 "type": "number"
               },
-              "lines": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/LineMatch.purchasing.three-way-match"
-                }
-              },
-              "payableMinor": {
+              "dutyMinor": {
                 "type": "number"
               },
-              "invoicedMinor": {
+              "otherMinor": {
                 "type": "number"
               },
-              "withheldMinor": {
+              "totalMinor": {
                 "type": "number"
-              },
-              "blocked": {
-                "type": "boolean"
-              },
-              "detail": {
-                "type": "string"
-              },
-              "ownerAction": {
-                "type": "string"
               }
             },
             "additionalProperties": true
+          },
+          "roundOffMinor": {
+            "type": "number"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineMatch.purchasing.three-way-match"
+            }
+          },
+          "payableMinor": {
+            "type": "number"
+          },
+          "invoicedMinor": {
+            "type": "number"
+          },
+          "withheldMinor": {
+            "type": "number"
+          },
+          "blocked": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "ownerAction": {
+            "type": "string"
           }
-        ],
+        },
+        "additionalProperties": true,
         "x-body-schema": "derived",
         "x-derived-from": "services/purchase/src/index.ts"
       },
