@@ -116,12 +116,14 @@
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
       }
       /* A long Tamil name and the row's buttons wrap on a phone rather than push the page sideways (WCAG 1.4.10). */
-      .row .what { display: grid; gap: 2px; min-width: 0; flex: 1 1 12rem; overflow-wrap: anywhere; }
-      .row .what small { color: var(--muted); font-size: 14px; }
-      .row .pct { font-variant-numeric: tabular-nums; font-weight: 700; }
-      .row > button { min-width: var(--tap); }
-      .row.stopped { border-left: 5px solid var(--danger); }
-      .row .what small.not-on-tills { color: var(--danger-text); font-weight: 600; }
+      .row .what, #item-list .what { display: grid; gap: 2px; min-width: 0; flex: 1 1 12rem; overflow-wrap: anywhere; }
+      .row .what small, #item-list .what small { color: var(--muted); font-size: 14px; }
+      .row .pct, #item-list .pct { font-variant-numeric: tabular-nums; font-weight: 700; }
+      .row > button, #item-list .row-actions > button { min-width: var(--tap); }
+      /* D-197: the item list is the shared register, a page at a time; a stopped item keeps its red edge and its red words. */
+      #item-list .row-actions, #item-list .price-cell { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+      .row.stopped, #item-list tr[data-stopped] > td:first-child { border-left: 5px solid var(--danger); }
+      .row .what small.not-on-tills, #item-list .what small.not-on-tills { color: var(--danger-text); font-weight: 600; }
       .empty { color: var(--muted); padding: 20px 4px; }
 
       /* ── A second person's approval: a reason the approver reads, then ask (ADR-0024) ── */

@@ -154,15 +154,17 @@ describe.skipIf(!HAVE_BROWSER)('daily-work defects: the office pages say it in t
     const api = await officeApi();
     const { url } = await storePc(api.url);
     const page = await signedIn(url, '/stock-health');
-    await page.waitForSelector('#rows .row.tone-error .qty');
-    const rows = await page.$$eval('#rows .row.tone-error .facts', (els) => els.map((e) => (e as unknown as { innerText: string }).innerText.replace(/\s+/g, ' ').trim()));
+    // D-197: the lines below zero are on the shared register under one line saying how many.
+    await page.waitForSelector('#negative-lines .qty');
+    expect(await page.textContent('#rows .row.tone-error')).toContain('2 lines below zero');
+    const rows = await page.$$eval('#negative-lines tbody tr', (els) => els.map((e) => (e as unknown as { innerText: string }).innerText.replace(/\s+/g, ' ').trim()));
     expect(rows.join(' | ')).toContain('Loose ponni rice @ Main store');
     expect(rows.join(' | ')).toContain('−1.25 kg');
     expect(rows.join(' | ')).toContain('Marie biscuits 200 g @ Main store');
     expect(rows.join(' | ')).toContain('−4 pieces');
     expect(rows.join(' | ')).not.toMatch(/−?0\.04|−?12\.5\b|BISC @|RICE @/);
     await page.click('#lang');
-    await says(page, '#rows', /−4 எண்ணிக்கை/);
+    await says(page, '#negative-lines', /−4 எண்ணிக்கை/);
   }, 120_000);
 
   it('D-028: a store PC whose clock agrees with head office shows no clock line — only the time-zone line, in shop words', async () => {

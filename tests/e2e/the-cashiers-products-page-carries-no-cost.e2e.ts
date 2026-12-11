@@ -93,12 +93,12 @@ describe.skipIf(!HAVE_BROWSER)('OB-569 — the cashier\'s Products page carries 
     // Nothing commercial in ANY byte the store computer sent this browser — not the cost, the maker, the code, the MRP.
     expect(html).not.toMatch(new RegExp(`${COST}|costsMinor|unitCostMinor|Sunny|marginFloorBps|OIL-1L|mrpHistory|taxClass|1512`));
     // On screen: the name and the barcode; the price once read from head office.
-    const row = page.locator('#item-list .row[data-product="OIL"]');
+    const row = page.locator('#item-list tr[data-product="OIL"]');
     await row.waitFor({ timeout: 15_000 });
     expect((await row.locator('strong').textContent())?.trim()).toBe('Sunflower oil 1 L');
     expect((await row.locator('.barcodes').textContent())?.trim()).toBe('8901234567890');
     await row.locator('button.show-price').click();
-    await page.waitForFunction(() => /₹165\.00/.test((globalThis as unknown as { document: { querySelector(s: string): { textContent: string | null } | null } }).document.querySelector('#item-list .row[data-product="OIL"] .price')?.textContent ?? ''), undefined, { timeout: 15_000 });
+    await page.waitForFunction(() => /₹165\.00/.test((globalThis as unknown as { document: { querySelector(s: string): { textContent: string | null } | null } }).document.querySelector('#item-list tr[data-product="OIL"] .price')?.textContent ?? ''), undefined, { timeout: 15_000 });
     expect(await page.locator('#item-list').textContent()).toContain('Costs and suppliers are not shown on this screen.');
     expect(errors).toEqual([]);
   });

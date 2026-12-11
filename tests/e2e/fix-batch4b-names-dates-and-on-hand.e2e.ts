@@ -101,7 +101,7 @@ describe.skipIf(!HAVE_BROWSER)('fix batch 4b: names not codes, this store by def
     try {
       await page.waitForFunction(() => (globalThis as unknown as { document: { querySelectorAll(s: string): { length: number; [i: number]: { textContent: string | null } } } }).document.querySelectorAll('#item-list small.on-hand').length === 3
         && !/reading/.test((globalThis as unknown as { document: { querySelector(s: string): { textContent: string | null } | null } }).document.querySelector('#item-list small.on-hand')?.textContent ?? 'reading'), undefined, { timeout: 15_000 });
-      const rows = await page.$$eval('#item-list .row', (els) => els.map((e) => e.textContent ?? ''));
+      const rows = await page.$$eval('#item-list tbody tr', (els) => els.map((e) => e.textContent ?? ''));
       const rowOf = (name: string) => rows.find((r) => r.includes(name)) ?? '';
       expect(rowOf('Marie biscuits')).toMatch(/₹35\.00 on the tills/);
       expect(rowOf('Marie biscuits')).toMatch(/in stock: 48 ea/);
