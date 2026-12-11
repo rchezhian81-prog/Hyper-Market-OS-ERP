@@ -25,7 +25,9 @@ let mapRegister = null;
 let namesRegister = null;
 
 const legsNow = (row) => (changes.has(row.kind) ? (changes.get(row.kind) ?? []) : row.legs);
-const accountsOn = (row, side) => legsNow(row).filter((l) => l.side === side).map((l) => l.account || '—').join(', ');
+// D-189: an account by its plain name on the Tamil screen (its code stays the key: in the drawer, the form and the Tally names)
+const accountName = (account) => (lang === 'ta' && typeof api?.accountWords === 'function' ? api.accountWords('ta', account) : account);
+const accountsOn = (row, side) => legsNow(row).filter((l) => l.side === side).map((l) => (l.account ? accountName(l.account) : '—')).join(', ');
 const stateKey = (row) => (changes.has(row.kind) ? (changes.get(row.kind) === null ? 'leftOut' : 'changed') : row.state);
 const toneOf = (key) => (key === 'in_force' ? 'ok' : key === 'to_map' ? 'degraded' : 'pending');
 const inForceRules = () => (setup?.rows ?? []).filter((r) => r.inForce !== null).map((r) => ({ kind: r.kind, legs: r.inForce }));
@@ -126,11 +128,11 @@ function paintRegisters() {
       rowKey: (a) => a.account,
       empty: { title: both('namesNone'), detail: both('emptyDetail') },
       columns: [
-        { key: 'account', label: both('colAccount'), sort: 'text' },
+        { key: 'account', label: both('colAccount'), sort: 'text', value: (a) => accountName(a.account) },
         { key: 'tally', label: both('colTally'), sort: 'text', value: (a) => nameEdits.get(a.account) ?? a.tallyName ?? both('notNamed'), render: (a) => { const n = nameEdits.get(a.account) ?? a.tallyName; return n === null ? o.chip('pending', t('notNamed')) : n; } },
         { key: 'usedBy', label: both('colUsedBy'), value: (a) => a.kinds.map((k) => api.kindWords(lang, k)).join('; ') },
       ],
-      drawer: { title: (a) => a.account, body: nameDrawer },
+      drawer: { title: (a) => accountName(a.account), body: nameDrawer },
     });
   }
   if (setup !== null) { mapRegister.setRows(setup.rows); namesRegister.setRows(setup.accounts); } else if (readOut !== null) {
@@ -152,7 +154,7 @@ function paintDraft() {
   $('draft-summary').textContent = changes.size === 0 ? t('draftNone') : `${changes.size} ${t('draftCount')}`;
   $('draft-kinds').replaceChildren(...[...changes.entries()].map(([kind, legs]) => {
     const li = el('li'); li.dataset.kind = kind;
-    li.append(el('p', `${api.kindWords(lang, kind)} — ${legs === null ? t('leftOut') : legs.map((l) => `${t(l.side)} ${l.account}`).join(' · ')}`));
+    li.append(el('p', `${api.kindWords(lang, kind)} — ${legs === null ? t('leftOut') : legs.map((l) => `${t(l.side)} ${accountName(l.account)}`).join(' · ')}`));
     return li;
   }));
 }
