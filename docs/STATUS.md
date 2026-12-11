@@ -46,6 +46,62 @@ pull request each). Branch `claude/online-store-fast` (no pull request yet).
   3. Press **தமிழ்**: the same list, in Tamil.
 - **Owner decision needed:** none.
 - **Not done:** nothing of this item.
+## Saving prices one by one no longer slows down as the list grows (D-201, OB-976, 11 Dec 2026)
+Found during D-197; owner, 11 Dec 2026, in writing: "A, tell me when merged" (fix both slow spots, the price one first).
+Branch `claude/price-save-fast` (from main `fcdbdaf1`; no pull request yet).
+- **Fault (D-201):** each price saved through **Price lists** (`POST /v1/prices/list/:productId/entries/:entryId`) that starts
+  today is sent to the store's tills at once (OB-806 A): head office builds the store's whole signed pack again. That build
+  (1) looked through EVERY price of the shop for EVERY product, (2) worked out each price's start day afresh, making a new
+  date reader each time, and (3) on PostgreSQL asked the database once per product for its prices. So each save was slower
+  than the one before: 10,000 prices one by one did not finish in 30 minutes.
+- **Done (speed only — same answers):** each product is handed only its own prices; a day's start in the shop's zone is
+  worked out once and remembered; one date reader per zone is kept; the database is asked for every product's prices in
+  one go (1,000 products a question). Every check is unchanged — MRP ceiling, margin floor, second person, approvals, audit,
+  versions; every save still sends a new signed pack to the tills; nothing written is changed (append-only).
+- **Measured (10,000 products, prices saved one by one, each from today, each sent to the tills):**
+  - head office in memory: a save **43 ms → 3.8 s** as the list filled, now **47 → 101 ms**; all 10,000 about
+    **4 h 10 min → 11 min**;
+  - real PostgreSQL: a save **3.3 → 7.2 s**, now **0.34 → 0.74 s**; all 10,000 about **14 h → 80 min**;
+  - 2,000 products: the last 100 saves took **31×** the first 100 (15.6 → 488.7 ms); now about 2× (6.3 → 13.4 ms in
+    memory, 88 → 132 ms on PostgreSQL) — the pack each sends grows from none to 2,000 priced items.
+  A save still grows with the number of PRODUCTS (each one re-sends the whole pack, ~10,000 items), not with the number
+  of prices already saved.
+- **Decided under OB-801 (OB-976):** the timing test lives with the other speed tests (run alone, as the house rule says),
+  compares the middle save of each hundred and lets the last hundred take up to three times the first (before: 31 times;
+  the pack each save sends grows in that test from none to 2,000 priced items, which alone about doubles a save); at most
+  20,000 remembered day-starts and 1,000 products per database question.
+- **Tests:** new speed test (2,000 prices, in memory and PostgreSQL) — failed first on main (saved), passes now; new unit test
+  (200 random price lists: the faster build gives exactly the old answer; remembered day-starts and the kept date reader
+  read as fresh ones); new integration test (in memory and PostgreSQL: reading many price lists at once gives exactly what
+  reading each gives, personal text opened as before, and the pack built is the same); 336 unit/integration tests of
+  prices, packs and the store pass in memory and 238 on PostgreSQL.
+- **Owner, in the store (after the next update):**
+  1. Open **Price lists**, change one item's price from today and save — it says it went to the tills, as before.
+  2. Change ten more, one after another — the tenth saves as quickly as the first.
+- **Owner decision needed:** none.
+- **Not done (found, each its own task if wanted):** (1) a save still re-sends the whole pack — 10,000 single saves on
+  PostgreSQL take about 80 minutes; the full Bpal load does not go this way (it goes through the old-system load, not
+  this screen), so this matters only for very large hand edits. (2) Loading products one by one also slows as the product list
+  grows on PostgreSQL (about 30 ms each at 500 products, 59 ms at 1,000) — the product save counts every earlier product.
+## Owner decisions of 11 Dec 2026, and the Simple shop menu keeps rented counters (OB-978–OB-982, D-203)
+
+- **Owner (11 Dec 2026, in writing), five decisions recorded in `docs/registers/decisions.md`:**
+  - **OB-978 — audit finding 9 DEFERRED:** one `PACK_SIGNING_KEY` signs packs, derives the till PIN key and sits on every
+    store computer. Must be fixed before a second branch opens or before the product is sold to another retailer.
+  - **OB-979:** no second branch is planned in the next 12 months.
+  - **OB-980:** the shop runs café / fresh food, online orders, loyalty, gift cards, business (credit) customers, rented
+    counters, self-checkout and payroll today; the Simple shop menu must keep every screen these need.
+  - **OB-981:** all staff work in English; Tamil stays, but full Tamil cover is no longer a go-live condition.
+  - **OB-982:** the repository is to be private — then, told the cost (≈43,000 check minutes a month against 2,000 free;
+    branch protection off on a free private project; the store PC's download key), the owner chose **A: stay public for now**.
+- **Built (D-203):** #1026 hid **Concessions** (rented counters). It is back on the Simple shop menu (15 screens hidden,
+  the owner's menu 161, the manager's 142). Every other needed screen was already kept; a test holds the whole list.
+  Settings words (English and Tamil), SOP-16 and SOP-15 updated; SOP-15 no longer says concessions are "not in use".
+- **Owner step (store):** the optional parts of the system — rented counters (`dept.concession`), loyalty, business
+  customers (`b2b`), delivery and the bakery / deli / food-court departments — are switched per shop and are OFF until
+  turned on (OB-304 recorded "no concessions today"; OB-980 replaces that). Check on each screen (Concessions, Loyalty,
+  Business customers, Online orders, Production) that it shows figures, not "this part is switched off for your shop".
+- **Next:** D-201 / OB-976 (saving prices fast) and D-202 / OB-977 (Online store opens fast), owner's "A" — in progress.
 
 ## Five long screens are split into tabs or steps (D-200, OB-975, 11 Dec 2026)
 Outside audit of 11 Dec 2026, item 4. Branch `claude/audit11-long-screens-tabs` (built on `claude/audit11-long-lists-paged`; no pull request yet).

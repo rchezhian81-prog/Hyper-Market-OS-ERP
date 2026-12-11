@@ -14,8 +14,8 @@ import type { HttpRequest } from '../../services/kernel/src/index';
  * **OB-972 in a real Chromium (owner, 11 Dec 2026, in writing: "menu A").** Head office's real routes (in memory) and the
  * REAL store computer, which takes its store setup from head office like a shop's does.
  *   • The owner's menu: 174 screens, no note. On Settings he presses "Turn on Simple shop" (one press; recorded with who,
- *     when and why). When the store computer next takes its update, his menu has 160 and its last line says
- *     "Simple shop is on — 14 screens hidden. Show all", linking to Settings. A hidden screen (Electronic shelf labels) still
+ *     when and why). When the store computer next takes its update, his menu has 161 (OB-980: Concessions stays) and its last line says
+ *     "Simple shop is on — 13 screens hidden. Show all", linking to Settings. A hidden screen (Electronic shelf labels) still
  *     opens by its link. The store manager's menu has 142 and the note tells her to ask the owner (she cannot open Settings).
  *   • Tamil; a phone 360 px wide (no sideways scroll).
  *   • "Show all" → Settings → "Turn off Simple shop": every screen is back and the note is gone.
@@ -130,11 +130,11 @@ describe.skipIf(!HAVE_BROWSER)('OB-972 — the owner turns on Simple shop and th
     const history = (await call('GET', '/v1/platform/config/menu.simple_shop/history', 'u-owner')).body as { versions: { version: number; value: unknown; author: string; reason: string }[] };
     expect(history.versions).toEqual([expect.objectContaining({ version: 1, value: true, author: 'u-owner', reason: 'Simple shop switched on from Settings' })]);
 
-    // ── The store computer takes its update: the owner's menu is 160, and its last line says so ──
+    // ── The store computer takes its update: the owner's menu is 161, and its last line says so ──
     expect(await box.refreshStorePack!()).toMatchObject({ status: 'updated' });
     const owner = await open('u-owner', '/manager/');
-    expect(await menuCount(owner.page)).toBe(160);
-    expect(await note(owner.page)).toMatch(/^Simple shop is on — 14 screens hidden\.\s*Show all$/);
+    expect(await menuCount(owner.page)).toBe(161);
+    expect(await note(owner.page)).toMatch(/^Simple shop is on — 13 screens hidden\.\s*Show all$/);
     expect(await owner.page.getAttribute('#sre-menu .sre-simple-shop a', 'href')).toBe('/settings#simple-shop');
     expect(await owner.page.$$eval('#sre-menu a[href="/esl"]', (as) => as.length)).toBe(0);
     await owner.page.click('#sre-menu button.sre-more-toggle');
@@ -162,7 +162,7 @@ describe.skipIf(!HAVE_BROWSER)('OB-972 — the owner turns on Simple shop and th
     await textMatches(ta.page, '#simple-shop-state', /^On/);
     await ta.page.click('#lang');
     await textMatches(ta.page, '#sre-menu .sre-simple-shop', /[஀-௿]/);
-    expect(await note(ta.page)).toMatch(/^எளிய கடை இயக்கத்தில் உள்ளது — 14 திரைகள் மறைக்கப்பட்டுள்ளன\.\s*அனைத்தையும் காட்டு$/);
+    expect(await note(ta.page)).toMatch(/^எளிய கடை இயக்கத்தில் உள்ளது — 13 திரைகள் மறைக்கப்பட்டுள்ளன\.\s*அனைத்தையும் காட்டு$/);
     for (const sel of ['#simple-shop-h', '#simple-shop-lead', '#simple-shop-state', '#simple-shop-toggle']) expect(await ta.page.textContent(sel), sel).toMatch(TAMIL);
     expect(await ta.page.textContent('#simple-shop-toggle')).not.toMatch(/[A-Za-z]{3}/);
     await shot(ta.page, 'desk-1280-ta-settings-on.png');
