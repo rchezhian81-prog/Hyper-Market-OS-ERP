@@ -18,7 +18,7 @@ import { shopDateIn } from '../../packages/calendar/src/shop-clock';
  *   - "Find an item" on Products finds an item that is NOT on the first page — by its name and by its barcode — and opens it;
  *   - Stock health pages its list too, and the last line below zero is reached with Next / its search.
  * Synthetic data only. Without a browser it SKIPS. `AUDIT11_ITEMS` sets the count (default 10,000); `AUDIT11_FIGURES`
- * names a file the measured figures are appended to (before/after evidence); `AUDIT11_SHOTS` names a folder for pictures.
+ * names a file the measured figures are appended to (before/after evidence).
  */
 
 const CHROMIUM = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? '/opt/pw-browsers/chromium';
@@ -26,7 +26,6 @@ const HAVE_BROWSER = existsSync(CHROMIUM);
 const N = Number(process.env['AUDIT11_ITEMS'] ?? 10_000);
 const NEGATIVE = Math.min(1_200, Math.floor(N / 8));
 const FIGURES = process.env['AUDIT11_FIGURES'];
-const SHOTS = process.env['AUDIT11_SHOTS']; // a folder: pictures of the paged screens (desk 1280 English and Tamil, phone 360)
 const USABLE_MS = 3_000;
 const MAX_ELEMENTS = 5_000;
 const WAIT = 180_000; // how long the page is given before it is called unusable (the measured time is what is asserted)
@@ -188,29 +187,4 @@ describe.skipIf(!HAVE_BROWSER)(`D-197 — Products and Stock health open fast wi
       expect(elements, `${path} draws a bounded page, not a row for every item`).toBeLessThan(MAX_ELEMENTS);
     } finally { await close().catch(() => undefined); }
   }, 120_000);
-
-  it.skipIf(SHOTS === undefined)('pictures of the paged screens: desk 1280 English and Tamil, phone 360', async () => {
-    const screens: ReadonlyArray<readonly [string, string, string]> = [
-      ['products', '/products', '#item-list strong'], ['products-shelf', '/products#tab-shelf', '#unmapped-list strong'],
-      ['stock-health', '/stock-health', '#negative-lines .where'], ['online-store', '/online-store', '#listings .row'],
-    ];
-    for (const [name, path, ready] of screens) {
-      for (const [view, width, height] of [['desk', 1280, 900], ['phone', 360, 780]] as const) {
-        const { context, page } = await shop.asPerson(PEOPLE.owner, { viewport: { width, height } });
-        try {
-          const [where, tab] = path.split('#');
-          await page.goto(`${shop.base}${where}`, { timeout: WAIT });
-          if (tab !== undefined) { await page.locator('#item-list strong').first().waitFor({ timeout: WAIT }); await page.click(`#${tab}`); }
-          await page.locator(ready).first().waitFor({ state: 'visible', timeout: WAIT });
-          await page.waitForTimeout(1_000);
-          await page.screenshot({ path: `${SHOTS}/d197-${name}-${view}-en.png`, fullPage: view === 'desk' });
-          if (view === 'desk') {
-            await page.click('#lang');
-            await page.waitForTimeout(800);
-            await page.screenshot({ path: `${SHOTS}/d197-${name}-${view}-ta.png`, fullPage: true });
-          }
-        } finally { await context.close(); }
-      }
-    }
-  }, 900_000);
 });
