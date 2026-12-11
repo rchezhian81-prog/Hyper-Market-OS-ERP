@@ -390,7 +390,7 @@
   // U5 (G11): a phone — the header shows the page's name ONCE with the badge and the toggle; the breadcrumb goes, and
   // Find and Pin fold into the menu drawer so the first screenful is the page's first task.
   const phone = window.matchMedia('(max-width: 519px)');
-  let topTools = null; // { line, pin, findWrap, count } — kept by reference: the menu's own repaint detaches them on a phone
+  let topTools = null; // { line, where, pin, findWrap, count } — kept by reference: the menu's own repaint detaches them on a phone
   let drawerOpen = false;
 
   // The shell: the rail first in <body>, then the page — everything the page had in <body>, moved as one into
@@ -1176,9 +1176,14 @@
       pin.id = 'sre-pin';
       pin.className = 'sre-btn sre-btn-quiet sre-pin';
       pin.addEventListener('click', () => togglePin());
-      line.append(crumbs, pin, findWrap, count);
+      // D-191: the path and Pin are one short line above the search, so on a desk the page's name, the search and the
+      // status words share one row under it (the header is two lines, not four)
+      const where = document.createElement('div');
+      where.className = 'sre-where';
+      where.append(crumbs, pin);
+      line.append(where, findWrap, count);
       header.prepend(line);
-      topTools = { line, pin, findWrap, count };
+      topTools = { line, where, pin, findWrap, count };
     }
     foldTopline(); // the elements below are looked up by id: they must be in the document first
     const place = nav ? currentPlace(nav) : null;
@@ -1207,7 +1212,7 @@
     find.placeholder = t('findScreen');
     find.hidden = !nav || (nav.groups ?? []).length === 0;
     byId('sre-find-wrap').hidden = find.hidden;
-    paintAccount(line, nav);
+    paintAccount(header, nav);
     foldTopline();
   }
   /**
@@ -1215,7 +1220,7 @@
    * the same Sign out the page already offers (the box's bar, or the menu's form). Nothing new is decided here: it only
    * presses a button that already exists. No person named → no avatar.
    */
-  function paintAccount(line, nav) {
+  function paintAccount(header, nav) {
     const person = nav && nav.person && typeof nav.person.name === 'string' && nav.person.name !== '' ? nav.person : null;
     let box = byId('sre-account');
     if (!person) { if (box) box.remove(); return; }
@@ -1236,8 +1241,10 @@
       box.append(summary, panel);
       box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.open) { box.open = false; summary.focus(); } });
       document.addEventListener('click', (e) => { if (box.open && !box.contains(e.target)) box.open = false; });
-      line.append(box);
     }
+    // D-191: the avatar is the header's last thing — at the end of the row with the status words and the language
+    // switch, and the last stop for Tab in the header (the eye reads it last too)
+    if (header.lastElementChild !== box) header.append(box);
     const initials = person.name.split(/\s+/).filter((w) => /^[A-Za-z஀-௿]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '•';
     box.querySelector('.avatar').textContent = initials;
     box.querySelector('.sr-only').textContent = `${t('account')}: ${person.name}`;
@@ -1265,7 +1272,7 @@
   function foldTopline() {
     const panel = byId('sre-menu');
     if (!topTools || !panel) return;
-    const { line, pin, findWrap, count } = topTools;
+    const { line, where, pin, findWrap, count } = topTools;
     if (phone.matches) {
       let tools = panel.querySelector(':scope > .sre-rail-tools');
       if (!tools) {
@@ -1280,7 +1287,8 @@
       if (findWrap.parentElement !== tools) tools.append(findWrap, count, pin);
     } else {
       panel.querySelector(':scope > .sre-rail-tools')?.remove();
-      if (pin.parentElement !== line) line.append(pin, findWrap, count);
+      if (pin.parentElement !== where) where.append(pin);
+      if (findWrap.parentElement !== line) line.append(findWrap, count);
     }
   }
 

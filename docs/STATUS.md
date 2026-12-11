@@ -19,6 +19,29 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## The page header takes fewer lines (D-191, 11 Dec 2026)
+Outside audit (owner, in writing, 11 Dec 2026): "At 1280px the path, search box, title and status take about a quarter of
+the screen height. Put them on fewer lines." Branch `claude/audit11-compact-header` (no pull request yet).
+- **Fault (D-191):** at 1280 × 800 the header of every office page ended at 133–170 px in English (Today 170) and 193–238 px
+  in Tamil (Today 238): the path and search on one line, the page's name with its lines under it, then the status and the
+  language switch.
+- **Done (OB-969):** on a desk the header is two lines: the page's name at the left; the path with **Pin this page** on the
+  top line; the search, the status words, the language switch and the avatar on the line under it. Every page tested now
+  ends its header at **117 px**, English and Tamil. The page's name is still the page's one heading; Tab goes Pin → search →
+  language → avatar; status words are never hidden; a long Tamil name or status wraps between words, never cut off. On a
+  phone the status and the language switch go under each other when they do not fit (Today in Tamil spilled off the screen).
+- **Decided under OB-801:** see OB-969 — the two-line layout, Pin beside the path, the avatar last, Today's header buttons
+  48 px on a desk (its page buttons stay 56 px), the status chip may wrap onto two lines.
+- **Tests:** browser test `tests/e2e/d191-the-page-header-takes-fewer-lines.e2e.ts` (5 cases; the two desk cases failed first
+  on main — before/after saved). Related browser tests of the header and menu pass.
+- **Owner, in the store (after the next update):**
+  1. Open **Today** on the store PC. The page's name, the search, the status and the language switch now sit in two short
+     lines at the top; the figures start higher up.
+  2. Press **தமிழ்**: the same two lines, nothing cut off or overlapping.
+  3. Press the Tab key a few times from the top: it goes Pin, the search, the language switch, your round initial.
+- **Owner decision needed:** none.
+- **Not done:** nothing.
+
 ## A bill for a delivery with no purchase order reaches the books (OB-966, D-188, 9 Dec 2026)
 Owner, in writing (9 Dec 2026): **"bills A"**. Branch `claude/bill-without-order-reaches-the-books` (no pull request yet).
 - **Fault (D-188):** a supplier bill for a delivery that came with no purchase order never reached the books. Its check
