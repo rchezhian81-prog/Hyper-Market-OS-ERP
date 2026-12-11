@@ -154,10 +154,12 @@ const D200_WORDS = {
 const STEP_VIEWS = ['source', 'codes', 'trial', 'left', 'night', 'changes', 'books', 'cutover', 'retire'];
 function paintSteps() {
   const w = D200_WORDS[lang] ?? D200_WORDS.en;
-  for (const step of STEP_VIEWS) {
+  const empty = STEP_VIEWS.map((step) => [...$(`view-${step}`).children].every((c) => c.hidden));
+  const all = empty.every(Boolean); // every part out of sight: the steps all stay, never an empty strip
+  STEP_VIEWS.forEach((step, i) => {
     $(`tab-${step}`).textContent = w[step];
-    $(`tab-${step}`).hidden = [...$(`view-${step}`).children].every((c) => c.hidden);
-  }
+    $(`tab-${step}`).hidden = !all && empty[i];
+  });
   $('src-more-h').textContent = w.srcMore; $('map-more-h').textContent = w.mapMore;
 }
 document.addEventListener('DOMContentLoaded', paintSteps); // after the evidence part has decided its own sections

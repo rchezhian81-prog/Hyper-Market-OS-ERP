@@ -28,7 +28,7 @@ const WEB_DIR = 'apps/web-erp/web';
 /** Every office page that carries the "Sample data" strip. */
 const SAMPLE_PAGES = readdirSync(WEB_DIR).filter((f) => f.endsWith('.html') && readFileSync(join(WEB_DIR, f), 'utf8').includes('id="sample"')).sort();
 /** The controls that only change what is LOOKED at — the same list the chrome keeps (sre-chrome.js `SAMPLE_KEEP`). */
-const LOOK_ONLY = '.filter, .sre-sort, [role="tab"], #back, #back-to-items, [data-sample-ok]';
+const LOOK_ONLY = '.filter, .sre-sort, [role="tab"], #tabs > button, #back, #back-to-items, [data-sample-ok]';
 /** What the store computer injects on every office page it serves (screen-server.ts): the store copy and the menu. */
 const FROM_THE_BOX = {
   storeCopy: { receivedAt: '2026-11-15T03:00:00.000Z', shownAt: '15 Nov 2026, 08:30', ageMinutes: 0 },

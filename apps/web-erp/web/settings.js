@@ -173,7 +173,9 @@ else if (!may.read) $('page-status').textContent = t('cannotRead');
 else { $('list').hidden = false; if (!may.write) $('page-status').textContent = t('cannotWrite'); void load(); }
 // D-200: a tab whose part this person may not see is left out (W5 and working time decide their own sections)
 document.addEventListener('DOMContentLoaded', () => {
-  for (const [tab, view] of [['tab-list', 'view-list'], ['tab-working', 'view-working'], ['tab-rules', 'view-rules']]) {
-    $(tab).hidden = [...$(view).children].every((c) => c.hidden);
-  }
+  const pairs = [['tab-list', 'view-list'], ['tab-working', 'view-working'], ['tab-rules', 'view-rules']];
+  const empty = pairs.map(([, view]) => [...$(view).children].every((c) => c.hidden));
+  // if every part is out of sight (nobody named, or the page may not be read) the tabs all stay: never an empty strip
+  const all = empty.every(Boolean);
+  pairs.forEach(([tab], i) => { $(tab).hidden = !all && empty[i]; });
 });

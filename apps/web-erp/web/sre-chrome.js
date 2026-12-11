@@ -1333,6 +1333,10 @@
     if (!tabs || !tabs.hasAttribute('data-sre-auto') || tabs.dataset.sreWired === '1') return;
     tabs.dataset.sreWired = '1';
     const buttons = () => [...tabs.querySelectorAll('button[id^="tab-"]')].filter((b) => !b.hidden);
+    // A page leaves out a tab whose parts this person may not see. If that leaves none (nobody named, or the page may
+    // not be read), the strip is not left empty: every tab stays, as on every other tabbed page, and the page's own
+    // status line says why there is nothing in it.
+    if (buttons().length === 0) for (const b of tabs.querySelectorAll('button[id^="tab-"]')) b.hidden = false;
     const show = (pick) => {
       for (const b of tabs.querySelectorAll('button[id^="tab-"]')) {
         const on = b === pick;
