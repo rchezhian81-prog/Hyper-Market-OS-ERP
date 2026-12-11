@@ -49,6 +49,27 @@ Outside audit of 11 Dec 2026, item 4. Branch `claude/audit11-long-screens-tabs` 
   5. Press **தமிழ்** on any of them: the tiles read in Tamil.
 - **Owner decision needed:** none.
 - **Not done:** nothing of this item.
+## Stock health explains negative stock once (D-198, 11 Dec 2026)
+Outside audit of 11 Dec 2026, item 9. Branch `claude/audit11-negative-once` (built on `claude/audit11-long-lists-paged`, item 8; no pull request yet).
+- **Fault (D-198):** on **Stock health** every line below zero carried head office's same long sentence ("The shelf cannot hold
+  less than nothing, … Count the line — do not adjust it to zero …") in its own "What to do" cell — with 4 lines it was said
+  4 times, with 1,200 lines 1,200 times.
+- **Done:** the sentence is said ONCE, in the "Negative stock" box above the list, as "What to do: …" (English and Tamil). Each
+  line now shows only what differs: the item @ place and how many. The "What to do" column appears only if some line's action
+  really differs from the shared one, and then only that line shows its own action. Nothing is hidden (P-08). Paging (item 8)
+  unchanged.
+- **Decided (reading of the owner's words, no OB number):** the shared sentence is the one most lines carry; it is labelled
+  "What to do:" above the list.
+- **Tests:** new browser test `tests/e2e/d198-stock-health-explains-negative-stock-once.e2e.ts` (4 lines below zero, English and
+  Tamil, desk and phone: the sentence on the page exactly once, visible above the list, no row repeats it, no "What to do"
+  column; a 5th line with a different action keeps only its own) — failed first on the base branch (3 of 3), passes now (3 of 3).
+- **Owner, in the store (after the next update):**
+  1. Open **Stock health** when some items are below zero: the red "Negative stock" box says how many lines and, once,
+     "What to do: …".
+  2. The list below shows each item, its place and how many below zero — the long sentence is not repeated on every line.
+  3. Press **தமிழ்**: the same, in Tamil, said once.
+- **Owner decision needed:** none.
+- **Not done:** nothing.
 
 ## Long product lists open fast with 10,000 items (D-197, 11 Dec 2026)
 Outside audit of 11 Dec 2026, item 8. Branch `claude/audit11-long-lists-paged` (no pull request yet).
