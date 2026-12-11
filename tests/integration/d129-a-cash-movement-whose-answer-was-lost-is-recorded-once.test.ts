@@ -59,12 +59,16 @@ const lossyWire = async (boxPort: number): Promise<{ port: number; lose: Record<
     req.on('end', () => {
       const path = req.url ?? '/';
       carried.push(`${req.method} ${path}`);
+      // D-194: decide which request loses its answer when the REQUEST arrives, not when the store computer's answer ends —
+      // on a slow machine the first answer could end after the retry's, and the retry's answer was the one lost.
+      const loseThis = (lose[path] ?? 0) > 0; if (loseThis) lose[path] = lose[path]! - 1;
+      const cutThis = !loseThis && (cut[path] ?? 0) > 0; if (cutThis) cut[path] = cut[path]! - 1;
       const out = request({ host: '127.0.0.1', port: boxPort, method: req.method, path, headers: req.headers }, (answer) => {
         const back: Buffer[] = [];
         answer.on('data', (c: Buffer) => back.push(c));
         answer.on('end', () => {
-          if ((lose[path] ?? 0) > 0) { lose[path] = lose[path]! - 1; return; } // the store computer answered; the wire lost it
-          if ((cut[path] ?? 0) > 0) { cut[path] = cut[path]! - 1; req.socket.destroy(); return; } // …or the line was cut
+          if (loseThis) return; // the store computer answered; the wire lost it
+          if (cutThis) { req.socket.destroy(); return; } // …or the line was cut
           res.writeHead(answer.statusCode ?? 500, answer.headers);
           res.end(Buffer.concat(back));
         });

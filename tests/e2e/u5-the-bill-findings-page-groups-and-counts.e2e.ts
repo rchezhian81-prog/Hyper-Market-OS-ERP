@@ -24,7 +24,8 @@ import { auditPage } from './lib/a11y-audit';
  *   • each kind is its own register of at most 10 rows a page — "Showing 1–10 of 14", a next page, a search that narrows
  *     the register to one bill; the kinds with a critical finding come first; no ⚠/✕ characters — the shared chip;
  *   • each row names what head office found and what to do (its sentences, in English) and links to the product;
- *   • in Tamil on the toggle the kind's name and every page word are Tamil; head office's sentences stay English, said once;
+ *   • in Tamil on the toggle the kind's name, what to do and every page word are Tamil; head office's English sentence is one
+ *     press away on each row (D-189);
  *   • one primary action on the page; the rendered WCAG audit is clean at desk width; at 360px nothing reaches past the
  *     viewport; nothing is written.
  * Synthetic data only. Without a browser binary it SKIPS.
@@ -161,11 +162,14 @@ describe.skipIf(!HAVE_BROWSER)('U5: the Bill findings page groups and counts 48 
     // one primary on the page
     expect(await m.page.$$eval('.sre-btn-primary:not([hidden])', (bs) => bs.filter((b) => (b as unknown as { offsetParent: unknown }).offsetParent !== null).length)).toBe(1);
     expect(await auditPage(m.page, { expectLang: 'en' })).toEqual([]);
-    // Tamil: the kind's name and the page's words; head office's sentence stays English, said once
+    // Tamil: the kind's name, what to do and the page's words; head office's English sentence one press away (D-189)
     await m.page.click('#lang');
     await says(m.page, '#s-groups section.group[data-kind="sold_a_recalled_product"] h4', /^திரும்பப் பெறப்பட்ட பொருள் விற்கப்பட்டது · 12 கண்டறிதல்கள்/);
-    await says(m.page, '#s-note', /தலைமை அலுவலகத்தின் சொந்த வாக்கியங்கள் ஆங்கிலத்தில்/);
-    await says(m.page, '#f-sold_a_recalled_product-grid tbody tr:first-child', /ACT NOW: contact the customer\./);
+    await says(m.page, '#s-note', /தலைமை அலுவலகத்தின் சொந்த வாக்கியம் ஆங்கிலத்தில்/);
+    await says(m.page, '#f-sold_a_recalled_product-grid tbody tr:first-child', /இன்றே செயல்படுங்கள்/);
+    const hidden = await m.page.$eval('#f-sold_a_recalled_product-grid tbody tr:first-child details.ho-sentence p', (n) => [n.getAttribute('lang'), n.textContent ?? '']);
+    expect(hidden[0]).toBe('en');
+    expect(hidden[1]).toMatch(/ on bill S-\d+: sold a recalled product$/);
     expect(await auditPage(m.page, { expectLang: 'ta' })).toEqual([]);
     expect(m.errors).toEqual([]);
     expect(m.writes).toEqual([]);

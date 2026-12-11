@@ -390,7 +390,7 @@ import { recallWithdrawSurface } from './recall-withdraw-adapters'; // FG-3 · O
 import { lane2OfflineRoutes } from './lane2-offline-adapters'; // OB-288 lane 2 · P2 — store-box offline queues, expiry move
 import { r7dWorkforceRoutes, withFoodHandlingGate } from './r7d-workforce-adapters'; // Round 7 · OB-507 attendance relay, OB-502 food-handling gate
 // OB-288 P3 (procure-to-pay completion): M06-FR-02/03/04 · M07-FR-01/04 · WF-03 · WF-05 (p3-procure-adapters).
-import { p3ProcureRoutes, p3PurchaseOrderHooks, p3ReceiptHooks, p3PurchaseHooks, p3Segregation, p3RebateHooks } from './p3-procure-adapters';
+import { p3ProcureRoutes, p3PurchaseOrderHooks, p3ReceiptHooks, p3PurchaseHooks, p3Segregation, p3RebateHooks, catchUpNoOrderLandedCosts } from './p3-procure-adapters';
 import { receiptCostHooks } from './receipt-cost-adapters';
 // OB-288 P2 (catalogue, pricing and product legal guards): M03-FR-01–04 · M04-FR-04 · M05-FR-03/04 · D02-FR-02/04 · B15 · B17.
 import { p2CatalogueRoutes, p2TaxClassHooks, p2PromotionHooks, p2SeasonSweep } from './p2-catalogue-adapters';
@@ -1412,6 +1412,7 @@ export function buildSurface(deps: {
         handoverToleranceConfirmation: handoverTolerancePackConfirmationOf({ store }), // OB-676: whether the owner confirmed the driver hand-over limit
         supplierClaimDisputes: claimDisputeCountsFor({ store, now, calendar: shopCalendar }), // U7 · OB-727: the disputed supplier claims on Today
         storeTown: async (tt) => { const town = String(await settings.value(tt, SETTINGS.STORE_TOWN) ?? '').trim(); return town === '' ? undefined : town; }, // Batch 15
+        simpleShop: async (tt) => (await settings.value(tt, SETTINGS.SIMPLE_SHOP)) === true, // OB-972
       }, t, storeId),
     }),
     // OB-847 · OB-844 A: every document-number range, its last number and the 90,000 warning; each till's lane code.
@@ -1800,7 +1801,7 @@ export function buildSurface(deps: {
     ...payablesRoutes(store === undefined ? {
       periodStates: empty(new Map()), nextOpenPeriod: empty(tradingMonthIn(now())), appendJournal: () => {}, now,
       postingMap: empty(undefined), supplierAccounts: empty([]), payablesJournals: empty([]), recordException: () => {}, exceptions: empty([]),
-    } : { ...payablesAdapter({ store, now }), calendar: shopCalendar }), // R1b
+    } : { ...payablesAdapter({ store, now }), calendar: shopCalendar, beforePosting: (t, by) => catchUpNoOrderLandedCosts({ store, now }, t, by) /* OB-970 */ }), // R1b
     // Period-close evidence pack + control-total validation (M23-FR-04 / QG-07) — reconcile both sides of
     // every total (the ledger vs an independent second source the caller supplies) and produce the CA's
     // signable pack; a non-reconciling pack is still produced but marked not signable. Stateless reads.

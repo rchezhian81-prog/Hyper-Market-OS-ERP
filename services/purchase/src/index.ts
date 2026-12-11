@@ -1099,8 +1099,11 @@ export function purchaseRoutes(deps: PurchaseDeps): readonly Route[] {
               correlationId: invoiceId,
             });
             const markingNoOrder = await deps.otherChargesMarking?.(ctx.tenantId, invoiceId);
+            // OB-970 · D-192 (owner, 11 Dec 2026, "freight A"): the bill's charges into the goods' cost exactly as an order
+            // bill's (OB-288 P3) — spread over what its deliveries brought in; only the difference from what is posted.
+            const landedNoOrder = await deps.postLandedCost?.(ctx.tenantId, { invoice, order: undefined, match: checked, by: ctx.userId, stockChargesMinor: stockChargesOf(invoice, markingNoOrder) });
             const otherChargesNoOrder = otherChargesStanding(invoice, markingNoOrder);
-            return { status: 200, body: { ...checked, ...(otherChargesNoOrder === undefined ? {} : { otherCharges: otherChargesNoOrder }) } };
+            return { status: 200, body: { ...checked, ...(landedNoOrder === undefined ? {} : { landedCost: landedNoOrder }), ...(otherChargesNoOrder === undefined ? {} : { otherCharges: otherChargesNoOrder }) } };
           }
           // OB-866 B: the bill's round off rides the verdict like its charges — payable with the bill, withheld with it.
           result = withRoundOff(withLandedCharges(withInvoiceTax(threeWayMatch({ lines: matchLinesFrom(order, invoice, invoicedBefore), ...policy }), invoice), invoice), invoice);

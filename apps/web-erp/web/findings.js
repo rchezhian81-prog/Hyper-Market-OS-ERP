@@ -58,6 +58,21 @@ function productLink(productId) {
   a.title = t('openProduct');
   return a;
 }
+/**
+ * D-189: head office's own sentence about a bill. On the English screen it is the line itself; on the Tamil screen it sits
+ * behind one press ("Head office's own sentence (in English)"), marked English (OB-699, WCAG 3.1.2), so the Tamil reader
+ * reads the kind's name and what to do in Tamil first.
+ */
+function headOfficeSentence(sentence) {
+  if (lang !== 'ta') return document.createTextNode(sentence);
+  const d = document.createElement('details'); d.className = 'ho-sentence';
+  const s = document.createElement('summary'); s.textContent = t('headOfficeSentence');
+  const p = document.createElement('p'); p.lang = 'en'; p.textContent = sentence;
+  d.append(s, p);
+  return d;
+}
+/** What to do: on the Tamil screen the page's own words for the kind; on the English one head office's own sentence. */
+const todoOf = (f) => (lang === 'ta' ? (api.kindTodo?.(lang, f.kind) ?? (f.ownerAction === '' ? null : f.ownerAction)) : (f.ownerAction === '' ? api.kindTodo?.(lang, f.kind) ?? null : f.ownerAction));
 const severityTone = (severity) => (severity === 'critical' ? 'error' : 'pending');
 const kindName = (kind) => (api === null ? kind : api.kindWords(lang, kind));
 
@@ -96,7 +111,8 @@ function paintBills() {
     const h = document.createElement('h4'); h.id = `kind-${g.kind}-h`;
     h.append(document.createTextNode(`${kindName(g.kind)} · ${g.count} ${g.count === 1 ? t('findingOne') : t('findingsN')}`), o.chip(severityTone(g.worst), t(g.worst)));
     sec.append(h);
-    if (!api.knowsKind(g.kind)) sec.append(text('p', t('kindUnknown'), 'meta'));
+    // D-189: a kind this page does not name yet keeps head office's code only as a small reference under the plain words
+    if (!api.knowsKind(g.kind)) { sec.append(text('p', t('kindUnknown'), 'meta')); const ref = text('p', `${t('codeRef')} `, 'meta'); const c = document.createElement('code'); c.textContent = g.kind; ref.append(c); sec.append(ref); }
     const host = document.createElement('div'); sec.append(host);
     o.table(host, {
       id: `f-${g.kind}`, label: kindName(g.kind), rows: g.findings, pageSize: 10,
@@ -106,8 +122,9 @@ function paintBills() {
         { key: 'saleId', label: t('bill'), sort: 'text' },
         { key: 'productId', label: t('product'), render: (f) => (f.productId === undefined ? null : productLink(f.productId)) },
         { key: 'differenceMinor', label: t('difference'), sort: 'number', align: 'end', value: (f) => (f.differenceMinor === undefined ? null : api.rupees(f.differenceMinor)) },
-        { key: 'detail', label: t('whatHappened') },
-        { key: 'ownerAction', label: t('whatToDo'), value: (f) => (f.ownerAction === '' ? null : f.ownerAction) },
+        // D-189: on the Tamil screen head office's English sentence is one press away (marked English), never the line itself
+        { key: 'detail', label: t('whatHappened'), render: (f) => headOfficeSentence(f.detail) },
+        { key: 'ownerAction', label: t('whatToDo'), value: (f) => todoOf(f) },
       ],
       empty: { title: t('salesNone'), detail: t('salesEmptyDetail') },
     });

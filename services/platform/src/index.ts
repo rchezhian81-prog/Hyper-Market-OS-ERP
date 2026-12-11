@@ -266,7 +266,8 @@ export function platformRoutes(deps: PlatformDeps): readonly Route[] {
             nextSafeAction: 'Check the key against GET /v1/platform/setup. Nothing changed.',
           });
         }
-        const body = (ctx.body ?? {}) as { value?: unknown; ifVersion?: number };
+        // OB-972: an optional `reason` — why the person changed it — kept with the version (absent: "store setup").
+        const body = (ctx.body ?? {}) as { value?: unknown; ifVersion?: number; reason?: string };
         if (body.value === undefined) {
           throw apiError(400, {
             code: 'setup_value_not_given',
@@ -276,7 +277,7 @@ export function platformRoutes(deps: PlatformDeps): readonly Route[] {
           });
         }
         try {
-          await deps.settings.apply(ctx.tenantId, item, body.value, ctx.userId, deps.now(), body.ifVersion);
+          await deps.settings.apply(ctx.tenantId, item, body.value, ctx.userId, deps.now(), body.ifVersion, typeof body.reason === 'string' ? body.reason : undefined);
         } catch (e) {
           if (e instanceof InvalidSetupAnswerError) {
             throw apiError(422, {

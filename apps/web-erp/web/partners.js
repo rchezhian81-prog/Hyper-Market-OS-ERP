@@ -143,8 +143,8 @@ function paint() {
   const apis = $('ce-apis');
   const had = new Set([...apis.querySelectorAll('input:checked')].map((i) => i.value));
   apis.querySelectorAll('label').forEach((l) => l.remove());
-  for (const v of currentVersions()) {
-    const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.value = v.contract; i.checked = had.has(v.contract);
+  for (const [n, v] of currentVersions().entries()) {
+    const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.id = `ce-api-${n}`; l.htmlFor = i.id; i.value = v.contract; i.checked = had.has(v.contract);
     const name = manifest.apis.find((a) => a.api === v.contract)?.name ?? '';
     l.append(i, document.createTextNode(`${v.contract} ${v.version} — ${name}`)); apis.append(l);
   }

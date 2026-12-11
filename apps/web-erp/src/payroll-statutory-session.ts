@@ -73,6 +73,56 @@ export const payrollStatutoryWords = (lang: Lang, key: string): string =>
   (PAYROLL_STATUTORY_COPY[lang] as Record<string, string>)[key] ?? (PAYROLL_STATUTORY_COPY.en as Record<string, string>)[key] ?? key;
 export const payrollStatutoryOutcomeWords = (lang: Lang, out: Outcome<unknown>): string => outcomeIn((k) => payrollStatutoryWords(lang, k), out);
 
+/**
+ * D-189 (outside audit, 11 Dec 2026 · OB-967): the legal figures' names, units and "what is missing", and the payslip
+ * particulars, in Tamil — by their keys (packages/payroll/src/legal-settings.ts `PAYROLL_FIGURES`, `PAYSLIP_PARTICULARS`).
+ * Head office sends them in English; on the Tamil screen the page says them in Tamil. A key this list does not know keeps
+ * head office's English. To be checked by a Tamil reader.
+ */
+export const LEGAL_FIGURE_WORDS_TA: Readonly<Record<string, string>> = Object.freeze({
+  pfEmployeeRateBps: 'EPF — PF ஊதியத்தில் பணியாளர் பங்கு',
+  pfEmployerRateBps: 'EPF — PF ஊதியத்தில் முதலாளி பங்கு',
+  pfWageCeilingMinor: 'EPF — பங்களிப்பு கணக்கிடப்படும் அதிகபட்ச மாத PF ஊதியம்',
+  pfHeadcountThreshold: 'EPF — கடை PF செலுத்த வேண்டிய பணியாளர் எண்ணிக்கை',
+  esiEmployeeRateBps: 'ESI — மொத்த ஊதியத்தில் பணியாளர் பங்கு',
+  esiEmployerRateBps: 'ESI — மொத்த ஊதியத்தில் முதலாளி பங்கு',
+  esiGrossCeilingMinor: 'ESI — பணியாளர் உள்ளடங்கும் அதிகபட்ச மாத மொத்த ஊதியம்',
+  esiHeadcountThreshold: 'ESI — கடை ESI செலுத்த வேண்டிய பணியாளர் எண்ணிக்கை',
+  normalDailyMinutes: 'ஒரு நாளின் வழக்கமான வேலை நேரம் — இதற்கு மேல் கூடுதல் நேரம்',
+  normalWeeklyMinutes: 'ஒரு வாரத்தின் வழக்கமான வேலை நேரம் (திங்கள் முதல் ஞாயிறு வரை) — இதற்கு மேல் கூடுதல் நேரம்',
+  overtimeMultiplierPercent: 'கூடுதல் நேர விகிதம், சாதாரண மணி நேர ஊதியத்தின் பங்காக (200%-க்குக் குறையாமல்)',
+});
+export const LEGAL_UNIT_WORDS_TA: Readonly<Record<string, string>> = Object.freeze({
+  'basis points (1% = 100)': 'அடிப்படைப் புள்ளிகள் (1% = 100)', paise: 'பைசா', people: 'நபர்கள்', minutes: 'நிமிடங்கள்', percent: 'சதவீதம்',
+});
+/** What a figure still needs, phrase by phrase (`figureStatuses` in legal-settings.ts joins these after "needs "). */
+export const LEGAL_MISSING_WORDS_TA: Readonly<Record<string, string>> = Object.freeze({
+  'the figure': 'எண்',
+  'where it comes from': 'அது எங்கிருந்து வருகிறது',
+  'who confirmed it (the CA) and their reference': 'உறுதிசெய்தவர் (பட்டயக் கணக்காளர்), அவரது குறிப்பு',
+  'a rate of at least 200% (overtime below 2×)': 'குறைந்தது 200% விகிதம் (கூடுதல் நேரம் 2 மடங்குக்குக் கீழே)',
+});
+export const PAYSLIP_PARTICULAR_WORDS_TA: Readonly<Record<string, string>> = Object.freeze({
+  employerName: 'முதலாளியின் பெயர்', establishmentAddress: 'நிறுவனத்தின் முகவரி', employeeName: 'பணியாளரின் பெயர்',
+  employeeId: 'பணியாளர் எண்', designation: 'பதவி', uan: 'EPF பொதுக் கணக்கு எண் (UAN)', esiNumber: 'ESI காப்பீட்டு எண்',
+  payPeriod: 'ஊதியக் காலம்', payDate: 'செலுத்திய தேதி', daysPaid: 'ஊதியம் பெற்ற நாட்கள்', lossOfPayDays: 'ஊதிய இழப்பு நாட்கள்',
+  hoursWorked: 'உண்மையில் வேலை செய்த நேரம்', overtimeHours: 'கூடுதல் நேரமும் கூடுதல் நேர ஊதியமும்', earnings: 'ஒவ்வொரு வருமானமும்',
+  grossWages: 'மொத்த ஊதியம்', deductions: 'ஒவ்வொரு பிடித்தமும்', employerContributions: 'முதலாளியின் பங்களிப்புகள்', netPay: 'நிகர ஊதியம்',
+});
+/** A legal figure's name in a language (head office's English on the English screen). */
+export const legalFigureLabel = (lang: Lang, f: { readonly key: string; readonly label: string }): string => (lang === 'ta' ? LEGAL_FIGURE_WORDS_TA[f.key] ?? f.label : f.label);
+/** A figure's unit in a language. */
+export const legalUnitWords = (lang: Lang, unit: string): string => (lang === 'ta' ? LEGAL_UNIT_WORDS_TA[unit] ?? unit : unit);
+/** What a figure still needs, in a language: head office's "needs a, b, c" said phrase by phrase. */
+export function legalMissingWords(lang: Lang, missing: string): string {
+  if (lang === 'en') return missing;
+  const phrases = missing.replace(/^needs\s+/, '').split(', ');
+  if (!phrases.every((p) => LEGAL_MISSING_WORDS_TA[p] !== undefined)) return missing;
+  return `தேவை: ${phrases.map((p) => LEGAL_MISSING_WORDS_TA[p]!).join(', ')}`;
+}
+/** A payslip particular's name in a language. */
+export const particularLabel = (lang: Lang, p: { readonly key: string; readonly label?: string }): string => (lang === 'ta' ? PAYSLIP_PARTICULAR_WORDS_TA[p.key] ?? p.label ?? p.key : p.label ?? p.key);
+
 type Why = 'nobody' | 'cannotRead' | 'cannotReadLegal' | 'cannotSetLegal' | 'needFields' | 'badPeriod' | 'badDate' | 'badNumber' | 'badAmount';
 type Done<T> = Promise<Outcome<T, Why>>;
 const isPeriod = (v: string): boolean => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);

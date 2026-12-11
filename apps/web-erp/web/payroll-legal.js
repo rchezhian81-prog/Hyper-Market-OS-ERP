@@ -22,11 +22,17 @@ const say = (id, out, okWords = '') => { $(id).textContent = out.result === 'ok'
 
 let legal = null;
 
+// D-189: the figures, units, gaps and payslip particulars in the reader's language (head office sends them in English).
+const figureLabel = (f) => (typeof api?.legalFigureLabel === 'function' ? api.legalFigureLabel(lang(), f) : f.label);
+const unitOf = (u) => (typeof api?.legalUnitWords === 'function' ? api.legalUnitWords(lang(), u) : u);
+const missingOf = (m) => (typeof api?.legalMissingWords === 'function' ? api.legalMissingWords(lang(), m) : m);
+const particularOf = (p) => (typeof api?.particularLabel === 'function' ? api.particularLabel(lang(), p) : p.label ?? p.key);
+
 function legalNode() {
   const box = el('div', { id: 'pl-legal' }, el('h3', { text: t('legalH') }), el('p', { cls: 'lead', text: t('legalLead') }), statusLine('pl-legal-status'));
   if (legal === null) return box;
   const rows = el('div', { cls: 'depts', id: 'pl-figures' });
-  for (const f of legal.figures ?? []) rows.append(el('div', { cls: 'row', 'data-figure': f.key, 'data-state': f.status }, el('span', { text: f.label }), el('span', { text: f.status === 'confirmed' ? `${f.value} ${f.unit} · ${t('confirmed')}` : `${t('not_confirmed')}${f.missing ? ` — ${f.missing}` : ''}` })));
+  for (const f of legal.figures ?? []) rows.append(el('div', { cls: 'row', 'data-figure': f.key, 'data-state': f.status }, el('span', { text: figureLabel(f) }), el('span', { text: f.status === 'confirmed' ? `${f.value} ${unitOf(f.unit)} · ${t('confirmed')}` : `${t('not_confirmed')}${f.missing ? ` — ${missingOf(f.missing)}` : ''}` })));
   box.append(rows, el('p', { cls: 'muted', text: t('overtimeFloor') }));
   const classes = el('div', { cls: 'depts', id: 'pl-classes' });
   if ((legal.minimumWages ?? []).length === 0) classes.append(el('div', { cls: 'row', text: t('noClasses') }));
@@ -36,12 +42,12 @@ function legalNode() {
   const chosen = new Set(legal.particulars?.particulars ?? []);
   for (const p of legal.particulars?.catalogue ?? []) {
     const cb = el('input', { type: 'checkbox', id: `pl-part-${p.key}`, value: p.key }); cb.checked = chosen.has(p.key); cb.disabled = !may.legalSet;
-    parts.append(el('label', { cls: 'row', for: `pl-part-${p.key}` }, el('span', { text: p.label ?? p.key }), cb));
+    parts.append(el('label', { cls: 'row', for: `pl-part-${p.key}` }, el('span', { text: particularOf(p) }), cb));
   }
   box.append(el('h3', { text: `${t('particularsH')} · ${t(legal.particulars?.status ?? 'not_confirmed')}` }), parts);
   if (may.legalSet) {
     const pick = el('select', { id: 'pl-fig-key' });
-    for (const f of legal.figures ?? []) pick.append(el('option', { value: f.key, text: f.label }));
+    for (const f of legal.figures ?? []) pick.append(el('option', { value: f.key, text: figureLabel(f) }));
     box.append(el('div', { cls: 'actions' }, el('label', { for: 'pl-fig-key' }, el('span', { text: t('figure') }), pick), field('pl-fig-value', t('value'), { inputmode: 'numeric' }),
       field('pl-fig-source', t('source')), field('pl-fig-conf', t('confirmation')), btn('pl-fig-save', t('save'), 'check')), statusLine('pl-fig-status'));
     box.append(el('div', { cls: 'actions' }, field('pl-mw-id', t('classId')), field('pl-mw-label', t('classLabel')), field('pl-mw-roles', t('classRoles')), field('pl-mw-monthly', t('monthly'), { inputmode: 'decimal' }),

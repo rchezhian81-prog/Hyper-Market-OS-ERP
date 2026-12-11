@@ -19,6 +19,7 @@ const SETTING_WORDS = {
     loyaltyPointValuePaise: 'Value of one loyalty point when spent (paise)', loyaltyTillSpendCapPaise: 'Most a loyalty member may spend at the till per day, points plus store credit (paise; 0 = off)', loyaltyGiftCardOfflineCapPaise: 'Most one till may take from one gift card while head office cannot be reached (paise; 0 = none offline)',
     productionDepartments: 'In-store production departments operated', pickingZoneOrder: 'Order a picker collects the shop\'s zones in', merchandisingShelfCountStaleAfterMinutes: 'How long a shelf count stays worth acting on (minutes)', merchandisingShelfRefillAtBp: 'How empty a facing must be before it is worth refilling (basis points)',
     platformBoxDiskWarnHours: 'Warn when a store computer would run out of disk within (hours of trading)', platformBoxUnsentWarnHours: 'Warn when bills have waited on a store computer, unsent, for more than (hours)', platformBoxClaimSlackNumbers: 'A store computer\'s "I still hold N bills between X and Y" may span at most this many extra numbers (at least)', platformBoxClaimSlackPercent: 'A store computer\'s "I still hold N bills between X and Y" may span this percentage of N in extra numbers, when that is more',
+    menuSimpleShop: 'Simple shop: hide the screens a single shop does not use from every menu', // OB-972
     receiptPaperFormat: 'Receipt paper size', invoiceB2cDynamicQrOn: 'Print the B2C dynamic QR on every bill (only required above ₹500 crore turnover)', invoiceB2cDynamicQrUpiId: 'The shop\'s UPI ID for the B2C dynamic QR (empty = not set)', invoiceB2cDynamicQrBankAccount: 'The bank account number that UPI ID pays into (empty = not set)', invoiceB2cDynamicQrIfsc: 'That bank account\'s IFSC (empty = not set)', deliveryTillFeeProduct: 'The product whose price is the till\'s delivery-fee line (empty = not set)',
   },
   ta: {
@@ -29,6 +30,7 @@ const SETTING_WORDS = {
     loyaltyPointValuePaise: 'ஒரு விசுவாசப் புள்ளியின் மதிப்பு செலவழிக்கும்போது (பைசா)', loyaltyTillSpendCapPaise: 'ஒரு உறுப்பினர் ஒரு நாளில் கல்லாவில் செலவழிக்கக்கூடிய அதிகபட்சம், புள்ளிகளும் கடைக் கடனும் சேர்த்து (பைசா; 0 = இல்லை)', loyaltyGiftCardOfflineCapPaise: 'தலைமை அலுவலகத்தை அடைய முடியாதபோது ஒரு கல்லா ஒரு பரிசு அட்டையிலிருந்து எடுக்கக்கூடிய அதிகபட்சம் (பைசா; 0 = ஆஃப்லைனில் இல்லை)',
     productionDepartments: 'கடையில் இயங்கும் உற்பத்திப் பிரிவுகள்', pickingZoneOrder: 'பொருட்களை எடுப்பவர் கடையின் பகுதிகளைச் சேகரிக்கும் வரிசை', merchandisingShelfCountStaleAfterMinutes: 'ஒரு அலமாரி எண்ணிக்கை எவ்வளவு நேரம் செயல்படத் தகுந்ததாக இருக்கும் (நிமிடங்கள்)', merchandisingShelfRefillAtBp: 'ஒரு அலமாரி முகப்பு எவ்வளவு காலியானால் நிரப்பத் தகுந்தது (அடிப்படைப் புள்ளிகள்)',
     platformBoxDiskWarnHours: 'கடைக் கணினியின் வட்டு இத்தனை வணிக மணி நேரத்தில் நிரம்பும் என்றால் எச்சரி', platformBoxUnsentWarnHours: 'பில்கள் கடைக் கணினியில் அனுப்பப்படாமல் இத்தனை மணி நேரத்திற்கு மேல் காத்திருந்தால் எச்சரி', platformBoxClaimSlackNumbers: 'கடைக் கணினியின் "X முதல் Y வரை N பில்கள் என்னிடம் உள்ளன" அறிக்கை அதிகபட்சம் இத்தனை கூடுதல் எண்களைக் கொள்ளலாம் (குறைந்தது)', platformBoxClaimSlackPercent: 'கடைக் கணினியின் "X முதல் Y வரை N பில்கள்" அறிக்கை N-இல் இத்தனை சதவீதம் கூடுதல் எண்களைக் கொள்ளலாம், அது அதிகமாக இருக்கும்போது',
+    menuSimpleShop: 'எளிய கடை: ஒற்றைக் கடை பயன்படுத்தாத திரைகளை எல்லா பட்டியல்களிலிருந்தும் மறை', // OB-972
     receiptPaperFormat: 'ரசீது காகித அளவு', invoiceB2cDynamicQrOn: 'ஒவ்வொரு பில்லிலும் B2C டைனமிக் QR அச்சிடு (₹500 கோடி விற்றுமுதலுக்கு மேல் மட்டும் தேவை)', invoiceB2cDynamicQrUpiId: 'B2C டைனமிக் QR-க்கான கடையின் UPI ID (காலி = அமைக்கப்படவில்லை)', invoiceB2cDynamicQrBankAccount: 'அந்த UPI ID பணம் செலுத்தும் வங்கிக் கணக்கு எண் (காலி = அமைக்கப்படவில்லை)', invoiceB2cDynamicQrIfsc: 'அந்த வங்கிக் கணக்கின் IFSC (காலி = அமைக்கப்படவில்லை)', deliveryTillFeeProduct: 'கல்லாவின் விநியோகக் கட்டண வரியாகும் பொருள் (காலி = அமைக்கப்படவில்லை)',
   },
 };
@@ -84,11 +86,40 @@ function versionNode(s, v) {
   return li;
 }
 
+// OB-972: the "Simple shop" switch — its state from the settings list, one press to change it (the reason is recorded).
+let simpleSaid = '';
+function paintSimpleShop() {
+  $('simple-shop-h').textContent = t('simpleH'); $('simple-shop-lead').textContent = t('simpleLead'); $('simple-shop-which-h').textContent = t('simpleWhich');
+  $('simple-shop-screens').replaceChildren(...(api?.simpleShopScreens?.(lang) ?? []).map((name) => text('li', name)));
+  const s = settings?.find((x) => x.key === api?.simpleShopKey) ?? null;
+  $('simple-shop').hidden = s === null;
+  if (s === null) return;
+  const on = s.value === true;
+  $('simple-shop-state').textContent = on ? t('simpleOn') : t('simpleOff');
+  const toggle = $('simple-shop-toggle');
+  toggle.hidden = !may.write;
+  toggle.textContent = on ? t('turnOff') : t('turnOn');
+  $('simple-shop-status').textContent = may.write ? simpleSaid : t('simpleCannot');
+}
+async function pressSimpleShop() {
+  const s = settings?.find((x) => x.key === api?.simpleShopKey);
+  if (!s) return;
+  const toggle = $('simple-shop-toggle');
+  toggle.disabled = true;
+  $('simple-shop-status').textContent = t('reading');
+  const out = await session.setSimpleShop(s.value !== true, s.version);
+  toggle.disabled = false;
+  simpleSaid = out.result === 'ok' ? t('simpleSaved').replace('{v}', String(out.value.version)) : api.outcomeWords(lang, out);
+  $('simple-shop-status').textContent = simpleSaid;
+  if (out.result === 'ok') { await load(); $('simple-shop-status').textContent = simpleSaid; }
+}
+
 function paint() {
   $('title-text').textContent = t('title'); $('page-h').textContent = t('title'); $('lead').textContent = t('lead');
   document.title = `SRE ${t('title')}`;
   $('lang').textContent = lang === 'en' ? 'தமிழ்' : 'English';
   $('list-h').textContent = t('listH');
+  paintSimpleShop();
   const ul = $('rows'); ul.replaceChildren();
   if (settings === null) return;
   for (const s of settings) {
@@ -122,6 +153,7 @@ async function load() {
   paint();
 }
 
+$('simple-shop-toggle').addEventListener('click', () => { void pressSimpleShop(); });
 $('lang').addEventListener('click', () => { lang = lang === 'en' ? 'ta' : 'en'; document.documentElement.lang = lang; paint(); });
 paint();
 if (!may.named) $('page-status').textContent = t('nobody');
