@@ -368,6 +368,9 @@
          recent bills, the store's other cards, and the line saying what this computer holds and when it last sent. */
       h1.who .day { margin-top: 4px; font-size: 15px; font-weight: 500; letter-spacing: 0; }
       header .sync { padding: 6px 14px 6px 8px; border-radius: var(--radius-pill); background: var(--ok-surface); color: var(--on-ok-surface); font-weight: 600; }
+      /* D-191: on a desk the header's own buttons and search are the office's 48 px (this page's 56 px stays for its tiles
+         and buttons on the floor), and the pill is no taller than the language switch in it — the header stays two lines */
+      @media (min-width: 1000px) { body.sre-shell header { --tap: 48px; } body.sre-shell header .sync { padding: 0 0 0 6px; } }
       #view-home { background: transparent; color: var(--ink); border-radius: 0; padding: 0; gap: 16px; }
       #view-home p.lead, #view-home .sre-eyebrow { color: var(--muted); margin: 0; }
       #view-home h2 { color: var(--ink); font-size: 20px; font-weight: 700; }

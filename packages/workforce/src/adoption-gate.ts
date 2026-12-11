@@ -19,6 +19,7 @@
 import type { Employee, SopAcknowledgement } from './workforce';
 import type { ApprovedCurriculum, CurriculumItem, TrainingRow } from './training';
 import type { BuiltInSop, OwnerGuidePart } from './sop-library.generated';
+import { ownerGuideTitleTa } from './owner-guide-titles-ta';
 
 export type AdoptionVerdict = 'GO' | 'HOLD' | 'NOT_PROVEN';
 
@@ -62,7 +63,7 @@ export function proposedCurricula(sheets: readonly BuiltInSop[], ownerGuide: rea
   const out = new Map<string, CurriculumItem[]>();
   for (const s of sheets) for (const r of s.forRoles) out.set(r, [...(out.get(r) ?? []), { itemId: s.sopId, title: s.title, titleTa: s.titleTa, source: s.sopId }]);
   const owner = out.get('owner') ?? [];
-  for (const p of ownerGuide) owner.push({ itemId: `owner-guide-${p.part}`, title: `Owner's guide, Part ${p.part} — ${p.title}`, titleTa: `உரிமையாளர் வழிகாட்டி, பகுதி ${p.part} — ${p.title}`, source: `owner-guide:${p.part}` });
+  for (const p of ownerGuide) owner.push({ itemId: `owner-guide-${p.part}`, title: `Owner's guide, Part ${p.part} — ${p.title}`, titleTa: `உரிமையாளர் வழிகாட்டி, பகுதி ${p.part} — ${ownerGuideTitleTa(p.part, p.title)}`, source: `owner-guide:${p.part}` });
   if (owner.length > 0) out.set('owner', owner);
   return new Map([...out.entries()].sort(([a], [b]) => a.localeCompare(b)));
 }

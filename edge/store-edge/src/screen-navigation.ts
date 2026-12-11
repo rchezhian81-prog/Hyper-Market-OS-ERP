@@ -12,7 +12,7 @@
 // row grants nothing) rather than the whole register.
 
 import { AccessControl, type Role, type RoleAssignment } from '../../../packages/rbac/src/rbac';
-import { ERP_NAVIGATION, NAV_GROUP_LABELS, NAV_SEARCH_WORDS, navigationFor, type NavItem } from '../../../apps/web-erp/src/navigation';
+import { ERP_NAVIGATION, NAV_GROUP_LABELS, NAV_SEARCH_WORDS, navigationFor, simpleShopHiddenFor, type NavItem } from '../../../apps/web-erp/src/navigation';
 import type { StorePack } from './store-pack';
 import { myRosterOnBox, foodHandlingForViewer } from './workforce-pack'; // Round 7 · OB-507 · OB-502
 import type { ScreenName } from './screen-data';
@@ -37,13 +37,19 @@ export interface NavigationPayload {
   readonly userId: string | null;
   readonly branchId: string | null;
   /** The person's name and role as the pack's `people` section and role catalogue say them — null when the pack carries none (the rail then shows the id). */
-  readonly person: { readonly name: string; readonly role: string | null } | null;
+  readonly person: { readonly name: string; readonly role: string | null; readonly roleTa?: string } | null;
   /** The branch's name from the pack's policies — null when the pack carries none. */
   /** The branch's name and — batch 15, when store setup holds one — its town or city, shown under the name. */
   readonly branch: { readonly name: string; readonly town?: string } | null;
   /** Why `groups` is empty, when it is. Null when there is a list (which may still be empty for a user with no grants). */
   readonly why: 'no_user' | 'no_roles' | null;
   readonly groups: readonly NavigationGroup[];
+  /**
+   * OB-972 (P-08 — nothing hidden silently): present only while the "Simple shop" switch is on in the store pack this box
+   * holds, and only when it hides at least one of THIS person's screens. `hidden` is how many; `settingsPath` is where it
+   * is switched off — the Settings screen, when this person may open it (else null: the menu names no page that refuses).
+   */
+  readonly simpleShop?: { readonly hidden: number; readonly settingsPath: string | null };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -82,7 +88,10 @@ export function personOf(userId: string | null, pack: StorePack): NavigationPayl
   const assigned = pack.roleAssignments.known ? assignmentsFrom(pack.roleAssignments.value).find((a) => a.userId === userId)?.roleId ?? null : null;
   const roleId = me.roleId ?? assigned;
   const role = roleId === null ? null : roles.find((r) => r.id === roleId)?.name ?? null;
-  return { name: me.displayName, role };
+  // D-189: the role's own Tamil name (the role catalogue's `nameTa`), so the menu says it in Tamil after the switch.
+  const row = roleId === null || !pack.roles.known ? undefined : pack.roles.value.find((r) => isRecord(r) && r['id'] === roleId);
+  const roleTa = isRecord(row) && typeof row['nameTa'] === 'string' && row['nameTa'].trim() !== '' ? row['nameTa'].trim() : undefined;
+  return { name: me.displayName, role, ...(role !== null && roleTa !== undefined ? { roleTa } : {}) };
 }
 
 /** The branch's name from the pack's policies, when the pack carries one. */
@@ -194,7 +203,12 @@ export function navigationPayload(input: {
   const roleIds = assignments
     .filter((a) => a.userId === userId && (a.branchScope === 'all' || (branchId !== null && a.branchScope.includes(branchId))))
     .map((a) => a.roleId);
-  const groups = navigationFor(access, { userId, branchId, roleIds }, boxServedItems(input.catalogue ?? ERP_NAVIGATION));
+  // OB-972: the "Simple shop" switch, from the store pack this box last took (P-01 — no network call; offline it keeps the last).
+  const simpleShop = input.pack.policies.known && input.pack.policies.value.simpleShop === true;
+  const served = boxServedItems(input.catalogue ?? ERP_NAVIGATION);
+  const groups = navigationFor(access, { userId, branchId, roleIds, simpleShop }, served);
+  const hidden = simpleShop ? simpleShopHiddenFor(access, { userId, branchId }, served) : 0;
+  const settingsPath = groups.flatMap((g) => g.items).find((i) => i.id === 'settings')?.path ?? null;
   return {
     userId,
     branchId,
@@ -212,5 +226,6 @@ export function navigationPayload(input: {
         ...(NAV_SEARCH_WORDS[item.id] === undefined ? {} : { words: NAV_SEARCH_WORDS[item.id]! }),
       })),
     })),
+    ...(hidden > 0 ? { simpleShop: { hidden, settingsPath } } : {}),
   };
 }

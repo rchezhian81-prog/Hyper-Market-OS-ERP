@@ -8,7 +8,7 @@ import { openDeviceOutbox, guardedStore } from '../../../packages/sync/src/devic
 import type { SyncOutbox } from '../../../packages/sync/src/outbox';
 import { createLpSignalsSession, lpSignalsWords, rupees as lpRupees, percent as lpPercent, sourceWords, policyWords } from './lp-signals-session';
 import { createRelatedPartiesSession, relatedPartiesWords, relatedPartiesOutcomeWords } from './related-parties-session';
-import { createAdoptionSession, adoptionWords, adoptionOutcomeWords, rupees as adoptionRupees, hoursOf } from './adoption-session';
+import { createAdoptionSession, adoptionWords, adoptionOutcomeWords, rupees as adoptionRupees, hoursOf, gateReasons } from './adoption-session';
 import { createHelpSession, helpWords, helpOutcomeWords, sheetBlocks, type HelpData } from './help-session';
 import { shopMomentOf } from './findings-session';
 import { createAppointmentLettersSession, lettersWords, lettersOutcomeWords, SCAN_MEDIA_TYPES } from './appointment-letters-session';
@@ -44,7 +44,7 @@ export function wireLpWorkforcePages(win: Win, viewerIdentity: (raw: unknown) =>
   }
   // Training and adoption (QG-09 · M25-FR-01/03 · D11-FR-04 · OB-317 · OB-320).
   if (win['adoptionData'] !== undefined) {
-    win['adoption'] = { session: createAdoptionSession({ viewer: viewerIdentity(win['adoptionData']) }), words: adoptionWords, outcomeWords: adoptionOutcomeWords, rupees: adoptionRupees, hoursOf };
+    win['adoption'] = { session: createAdoptionSession({ viewer: viewerIdentity(win['adoptionData']) }), words: adoptionWords, outcomeWords: adoptionOutcomeWords, rupees: adoptionRupees, hoursOf, gateReasons };
   }
   // Help and procedures (M25-FR-04 · D11-FR-06): offline on the store computer, live at head office.
   const helpData = rec(win['helpData']);

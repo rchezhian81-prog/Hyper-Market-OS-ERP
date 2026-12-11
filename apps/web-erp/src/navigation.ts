@@ -803,6 +803,32 @@ export const RETIRED_NAV_ITEMS: readonly RetiredNavItem[] = Object.freeze([
   { id: 'returns', label: 'Returns', reason: 'Returns are taken on the service desk and governed on Refund exceptions.', insteadUse: 'service' },
 ]);
 
+/**
+ * OB-972 (owner, 11 Dec 2026, in writing: "menu A" — audit of 11 Dec, item 1): the screens the "Simple shop" switch
+ * (`menu.simple_shop`, on Settings) leaves out of every menu — the 16 a single shop does not use, by their stable ids, in
+ * ONE place. Only the menu: every permission, record and approval is untouched, and a hidden screen still opens by its
+ * link for whoever holds its permission (the page gate checks the permission, never the menu). Nothing that shows
+ * problems, alerts, sync or a legal duty is on it (P-08). The guardrail test pins this list and the owner's counts.
+ */
+export const SIMPLE_SHOP_HIDDEN: readonly string[] = Object.freeze([
+  'supplier-submissions', // Supplier submissions — the supplier-portal queue
+  'display-contracts', // Supplier display space
+  'range-clusters', // Store groups and seasons
+  'concessions', // Concessions (switched off until the owner turns it on, OB-304)
+  'gates', // Quality gates
+  'epr', // EPR registers (plastic, e-waste, batteries)
+  'company-report', // Company report (a roll-up across branches)
+  'branch-compare', // Compare side by side (ranks branches)
+  'branches', // Open and close branches
+  'rollout', // Trial switches and shop account
+  'esl', // Electronic shelf labels
+  'cert-in', // CERT-In reports and capacity
+  'partner-webhooks', // Partner webhooks
+  'floor-devices', // Shelf labels and floor devices
+  'partners', // Partners and sandboxes
+  'developer-docs', // Developer guide
+]);
+
 export interface NavGroup {
   readonly group: string;
   readonly items: readonly NavItem[];
@@ -818,6 +844,11 @@ export interface NavigationContext {
    * permission check alone. Absent: no daily group.
    */
   readonly roleIds?: readonly string[];
+  /**
+   * OB-972: the "Simple shop" switch is on — the menu leaves out `SIMPLE_SHOP_HIDDEN`. Absent or false: every screen. It
+   * changes only what the menu offers, never `canOpen`.
+   */
+  readonly simpleShop?: boolean;
 }
 
 /**
@@ -829,7 +860,7 @@ export function navigationFor(
   context: NavigationContext,
   catalogue: readonly NavItem[] = ERP_NAVIGATION,
 ): NavGroup[] {
-  const permitted = catalogue.filter((item) => mayOpenItem(access, context, item));
+  const permitted = catalogue.filter((item) => mayOpenItem(access, context, item) && !(context.simpleShop === true && SIMPLE_SHOP_HIDDEN.includes(item.id)));
 
   // W1: the person's daily jobs first — each still one they may open — and not repeated in their workspace below.
   const dailyIds: string[] = [];
@@ -863,6 +894,15 @@ export function navigationFor(
   const rank = (g: string): number => { const i = order.indexOf(g); return i === -1 ? order.length : i; };
   const sorted = groups.map((g, i) => ({ g, i })).sort((a, b) => rank(a.g.group) - rank(b.g.group) || a.i - b.i).map(({ g }) => g);
   return daily.length > 0 ? [{ group: DAILY_GROUP, items: daily }, ...sorted] : sorted;
+}
+
+/** OB-972: how many of the screens this person may open the "Simple shop" switch leaves out of their menu. */
+export function simpleShopHiddenFor(
+  access: AccessControl,
+  context: NavigationContext,
+  catalogue: readonly NavItem[] = ERP_NAVIGATION,
+): number {
+  return catalogue.filter((item) => SIMPLE_SHOP_HIDDEN.includes(item.id) && mayOpenItem(access, context, item)).length;
 }
 
 /** True if the user may open this path — the same check the server must apply. */

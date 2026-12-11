@@ -358,7 +358,9 @@ export function officeLinksFor(prefix: string): { readonly auditLog: string; rea
 /** The menu with every link under the public prefix; untouched when there is none. */
 export function withPublicPrefix(navigation: NavigationPayload, prefix: string): NavigationPayload {
   if (prefix === '') return navigation;
-  return { ...navigation, groups: navigation.groups.map((g) => ({ ...g, items: g.items.map((item) => ({ ...item, path: `${prefix}${item.path}` })) })) };
+  const simpleShop = navigation.simpleShop === undefined ? {} // OB-972: the note's Settings link, under the same prefix
+    : { simpleShop: { ...navigation.simpleShop, settingsPath: navigation.simpleShop.settingsPath === null ? null : `${prefix}${navigation.simpleShop.settingsPath}` } };
+  return { ...navigation, groups: navigation.groups.map((g) => ({ ...g, items: g.items.map((item) => ({ ...item, path: `${prefix}${item.path}` })) })), ...simpleShop };
 }
 
 export function screenOfPath(path: string): ScreenName | null {
@@ -1295,8 +1297,10 @@ export async function startScreenServer(input: {
       // OB-840: through the remote door the menu offers only what the door lets through (Today, the reports, the approvals).
       // OB-942: a cashier's own-PIN sign-in is offered only their own four screens (and the till) — never a screen that refuses.
       const onlyScreens: readonly string[] | null = remote !== undefined ? REMOTE_SCREENS : officeScope === 'own_screens' ? [...OPEN_SCREENS, ...OWN_SCREENS] : null;
+      // OB-972: such a narrowed menu carries no "Simple shop" note — its count is of the full menu, which is not offered here.
       const navigation = drawn === undefined || onlyScreens === null ? drawn : {
         ...drawn,
+        simpleShop: undefined,
         groups: drawn.groups.map((g) => ({ ...g, items: g.items.filter((i) => { const sc = screenOfPath(i.path.split('?')[0] ?? i.path); return sc !== null && onlyScreens.includes(sc); }) })).filter((g) => g.items.length > 0),
       };
       const served = injectPayload(
