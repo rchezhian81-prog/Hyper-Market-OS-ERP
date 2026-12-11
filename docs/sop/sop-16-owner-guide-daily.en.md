@@ -143,13 +143,13 @@ here.
   back adds a new version and a high-impact setting goes back only with your approval. **Store setup** asks the shop's
   set-up questions one by one (**Save** on each); **Almost there — a few settings are still needed before the store can
   open.** lists what is still needed.
-- **Simple shop** (at the top of **Settings**, OB-972): press **Turn on Simple shop** once and every menu leaves out 16
-  screens a single shop does not use (Supplier submissions, Supplier display space, Store groups and seasons, Concessions,
+- **Simple shop** (at the top of **Settings**, OB-972): press **Turn on Simple shop** once and every menu leaves out 15
+  screens a single shop does not use (Supplier submissions, Supplier display space, Store groups and seasons,
   Quality gates, EPR registers, Company report, Compare side by side, Open and close branches, Trial switches, Electronic
   shelf labels, CERT-In reports, Partner webhooks, Shelf labels and floor devices, Partners and sandboxes, Developer guide;
-  **The 16 screens** lists them). Your menu goes from 174 to 160, the store manager's from 154 to 142. The menus change
+  **The 15 screens** lists them; Concessions — the rented counters — stays on the menu, OB-980). Your menu goes from 174 to 161, the store manager's from 154 to 142. The menus change
   when the store computer next takes its update — within 5 minutes. The menu's last line then says **Simple shop is on —
-  14 screens hidden. Show all**; **Show all** brings you back here, where **Turn off Simple shop (show all screens)** brings
+  13 screens hidden. Show all**; **Show all** brings you back here, where **Turn off Simple shop (show all screens)** brings
   every screen back. Nothing is deleted, no permission changes, and a hidden screen still opens by its link. Each press is
   kept in the setting's history (who, when, why) and can be undone in one step.
 - **Outside access** (**MORE → Tills, devices & connections → Outside access**): a support person asks, from their own

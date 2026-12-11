@@ -9,7 +9,7 @@ import { setupItem, validateSetupAnswer } from '../../packages/tenant/src/setup'
 
 /**
  * **OB-972 (owner, 11 Dec 2026, in writing: "menu A") — one "Simple shop" switch on Settings hides a FIXED list of 16
- * screens a single shop does not use.** The owner's menu goes from 174 to 160, the store manager's from 154 to 142.
+ * screens a single shop does not use.** The owner's menu goes from 174 to 161, the store manager's from 154 to 142.
  * Nothing else is hidden; permissions do not change; switched off, every screen is back; a hidden screen still opens by
  * its link for whoever holds its permission.
  */
@@ -64,13 +64,13 @@ describe('the store computer applies the setting from the pack it holds (P-01)',
     }
   });
 
-  it('on: the owner 160 and the manager 142; the note says how many of THEIR screens are hidden and where to show them', () => {
+  it('on: the owner 161 and the manager 142; the note says how many of THEIR screens are hidden and where to show them', () => {
     const owner = menu(pack(true), 'u-owner');
     const mgr = menu(pack(true), 'u-mgr');
-    expect(count(owner)).toBe(160);
+    expect(count(owner)).toBe(161);
     expect(count(mgr)).toBe(142);
     expect(owner.groups.flatMap((g) => g.items.map((i) => i.id)).filter((id) => SIMPLE_SHOP_HIDDEN.includes(id))).toEqual([]);
-    expect(owner.simpleShop).toEqual({ hidden: 14, settingsPath: '/settings' });
+    expect(owner.simpleShop).toEqual({ hidden: 13, settingsPath: '/settings' });
     // The manager may not open Settings: the note names no link she would be refused on.
     expect(mgr.simpleShop).toEqual({ hidden: 12, settingsPath: null });
   });
