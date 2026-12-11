@@ -1366,7 +1366,15 @@
   // record drawer at a desk (the foundation does that part). The page's scripts keep writing the labels, the leads
   // and the rows; the chrome re-decorates whenever they do, and only writes what changed, so nothing loops.
   const visible = (el) => el !== null && el !== undefined && el.closest('[hidden]') === null;
-  const firstSentence = (text) => { const one = text.trim().split(/(?<=[.!?।])\s/)[0] ?? ''; return one.length > 90 ? `${one.slice(0, 88)}…` : one; };
+  // D-199: a lead that begins with a list number ("1.", "2)", "a.", "(iv)") keeps it and is cut at its first REAL sentence
+  // end — "1. See what an offer does to the margin." — never at the number alone. A decimal ("2.5 kg") has no space after
+  // its point, so it is never a sentence end. Unit-tested from this file (tests/unit/d199-…).
+  function firstSentence(text) {
+    const all = text.trim();
+    const marker = /^\(?(?:\d{1,3}|[a-z]|[ivxlc]{1,5})[.)]\s+/i.exec(all)?.[0] ?? '';
+    const one = marker + (all.slice(marker.length).split(/(?<=[.!?।])\s/)[0] ?? '');
+    return one.length > 90 ? `${one.slice(0, 88)}…` : one;
+  }
   const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
   function currentGroup() {
     const nav = navigation();
