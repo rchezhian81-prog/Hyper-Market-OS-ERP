@@ -296,6 +296,7 @@ describe.skipIf(!HAVE_BROWSER)('the operator exports data and loads a file under
     const rec: Recorder = { data: operator(IMPORTER), exports: [], approvals: [], requests: [] };
     const { page, errors, teardown } = await openScreen(rec);
     try {
+      await page.click('#tab-in'); // D-200: Bring data in is its own tab
       await page.waitForSelector('#import-form:not([hidden])', { timeout: 10_000 });
       // There is no box to type an approver into — anywhere on the page.
       expect(await page.locator('#import-approver').count()).toBe(0);
@@ -366,6 +367,7 @@ describe.skipIf(!HAVE_BROWSER)('the operator exports data and loads a file under
     const rec: Recorder = { data: operator(IMPORTER), exports: [], approvals: [], requests: [] };
     const { page, teardown } = await openScreen(rec);
     try {
+      await page.click('#tab-in'); // D-200: Bring data in is its own tab
       await page.waitForSelector('#import-form:not([hidden])', { timeout: 10_000 });
       await page.selectOption('#import-template', 'products-basic');
       await page.fill('#import-file', CLEAN_FILE);
@@ -397,6 +399,7 @@ describe.skipIf(!HAVE_BROWSER)('the operator exports data and loads a file under
     const rec: Recorder = { data: operator(IMPORTER), exports: [], approvals: [], requests: [] };
     const { page, teardown } = await openScreen(rec);
     try {
+      await page.click('#tab-in'); // D-200: Bring data in is its own tab
       await page.waitForSelector('#import-form:not([hidden])', { timeout: 10_000 });
       await page.selectOption('#import-template', 'products-basic');
       await page.fill('#import-file', CLEAN_FILE);

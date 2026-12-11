@@ -23,17 +23,21 @@ const SHOTS = process.env['D200_SHOTS'];
 
 interface Screen {
   readonly name: string; readonly path: string;
-  /** what opens the rarely used field, and the field */
-  readonly more: string; readonly rare: string;
+  /** what is pressed, in order, to show the rarely used field (its tab, then its "More …"), and the field */
+  readonly more: readonly string[]; readonly rare: string;
   /** a #link to a part on a later tab, and that part */
   readonly hash: string;
+  /** what a person does first so the field is a rarely used one (Import: a load that is not financial) */
+  readonly first?: (page: Page) => Promise<unknown>;
 }
 const ALL: readonly Screen[] = [
-  { name: 'Old system checks', path: '/old-system', more: '#src-more > summary', rare: '#src-owner', hash: 'retire' },
-  { name: 'Settings', path: '/settings', more: '#more-settings > summary', rare: '#more-rows > li', hash: 'working-time' },
-  { name: 'Training and adoption', path: '/adoption', more: '#cur-roles details > summary', rare: '#cur-roles details input[type="checkbox"]', hash: 'prod' },
-  { name: 'Import & export', path: '/data-io', more: '#import-more > summary', rare: '#import-total', hash: 'import-panel' },
-  { name: 'Store setup', path: '/setup', more: '#tab-defaults', rare: '#view-defaults input, #view-defaults select', hash: 'prefixes' },
+  { name: 'Old system checks', path: '/old-system', more: ['#tab-source', '#src-more > summary'], rare: '#src-owner', hash: 'retire' },
+  { name: 'Settings', path: '/settings', more: ['#more-settings > summary'], rare: '#more-rows > li', hash: 'working-time' },
+  { name: 'Training and adoption', path: '/adoption', more: ['#tab-cur', '#cur-roles details > summary'], rare: '#cur-roles details input[type="checkbox"]', hash: 'prod' },
+  { name: 'Import & export', path: '/data-io', more: ['#tab-in', '#import-more > summary'], rare: '#import-total', hash: 'import-panel',
+    // a financial load (supplier bills) opens its declared total by itself; any other load keeps it under More options
+    first: async (page) => page.selectOption('#import-template', (await page.getAttribute('#import-template option:not([data-financial])', 'value'))!) },
+  { name: 'Store setup', path: '/setup', more: ['#tab-defaults'], rare: '#view-defaults input, #view-defaults select', hash: 'prefixes' },
 ];
 /** One screen at a time while working on it (D200_ONLY=/settings); all five otherwise. */
 const SCREENS = ALL.filter((s) => (process.env['D200_ONLY'] ?? s.path) === s.path);
@@ -97,8 +101,10 @@ describe.skipIf(!existsSync(CHROMIUM))('D-200: five long screens open in tabs or
           expect(strip.length, `${s.name}: split into tabs or steps (the shared tiles)`).toBeGreaterThanOrEqual(3);
           if (lang === 'ta') expect(strip.every((x) => /[஀-௿]/.test(x.words)), `${s.name}: the tiles in Tamil: ${strip.map((x) => x.words).join(' | ')}`).toBe(true);
           // the rarely used field is out of sight on open, and shown when asked for
+          for (const press of s.more.slice(0, -1)) await page.locator(press).first().click();
+          await s.first?.(page);
           expect(await page.locator(s.rare).first().isVisible(), `${s.name}: ${s.rare} hidden until asked`).toBe(false);
-          await page.locator(s.more).first().click();
+          await page.locator(s.more.at(-1)!).first().click();
           await expect.poll(() => page.locator(s.rare).first().isVisible(), { message: `${s.name}: ${s.rare} shown when asked` }).toBe(true);
           // every tab opens, shows its own part with its fields, and is the current one
           for (const tile of strip) {

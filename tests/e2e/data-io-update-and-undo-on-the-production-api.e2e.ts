@@ -86,6 +86,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the import
     const page = await context.newPage();
     try {
       await page.goto(`${shell.base}/data-io`, { waitUntil: 'load' });
+      await page.click('#tab-in'); // D-200: Bring data in is its own tab
       await page.locator('#import-template option[value="product-update-v1"]').waitFor({ state: 'attached', timeout: 15_000 });
       await page.selectOption('#import-template', 'product-update-v1');
       await page.fill('#import-file', FILE);
