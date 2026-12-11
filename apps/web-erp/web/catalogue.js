@@ -1319,33 +1319,25 @@ function renderShelf() {
 
   // Named, not counted. Each one is a walk back across the shop, and the person who can fix it is
   // exactly the person reading this.
-  if (walk.unmapped.length === 0) {
-    const none = document.createElement('p');
-    none.className = 'empty';
-    none.textContent = t('nothingUnmapped');
-    el('unmapped-list').replaceChildren(none);
-  } else {
-    el('unmapped-list').replaceChildren(...walk.unmapped.map((productId) => {
-      const step = walk.steps.find((s) => s.productId === productId);
-      const row = document.createElement('div');
-      row.className = 'row';
-      const what = document.createElement('span');
-      what.className = 'what';
-      const name = document.createElement('strong');
-      name.textContent = step?.name ?? productId;
-      const sub = document.createElement('small');
-      sub.textContent = `${productId} · ${t('noShelfAddress')}`;
-      what.append(name, sub);
-      row.append(what);
-      return row;
-    }));
-  }
+  // D-197: on the shared register a page at a time — with 10,000 items and no shelf map this drew a row for every item
+  // (40,000 elements). Every item is still on it: paged, sorted by a heading, found by its search, downloaded whole.
+  const nameById = new Map(walk.steps.map((s) => [s.productId, s.name]));
+  const unmappedReg = register(el('unmapped-list'), {
+    id: 'unmapped', label: pair('unmappedTitle'), pageSize: 20, sortable: true,
+    columns: [
+      { key: 'item', label: pair('itemColumn'), value: (u) => u.name, render: (u) => { const s = document.createElement('strong'); s.textContent = u.name; return s; } },
+      { key: 'code', label: pair('itemCode'), value: (u) => u.productId },
+    ],
+    rowKey: (u) => u.productId, rowData: (u) => ({ product: u.productId }),
+    empty: { title: pair('nothingUnmapped') },
+  });
+  if (unmappedReg !== null) unmappedReg.setRows(walk.unmapped.map((productId) => ({ productId, name: nameById.get(productId) ?? productId })));
 
   const walkReg = register(el('walk-list'), {
     id: 'picker-walk', label: pair('walkTitle'), pageSize: 20, search: false, count: false,
     columns: [
       { key: 'n', label: pair('walkStep'), value: (step) => step.n, align: 'end' },
-      { key: 'item', label: pair('item'), value: (step) => step.name },
+      { key: 'item', label: pair('itemColumn'), value: (step) => step.name },
       { key: 'shelf', label: pair('shelf'), value: (step) => step.shelf ?? t('noShelfAddress') },
     ],
     rowKey: (step) => step.productId, rowData: (step) => ({ product: step.productId, shelf: step.shelf ?? '' }),
@@ -1869,8 +1861,9 @@ shopDate('rule-starts', { en: WORDS.en.ruleStarts, ta: WORDS.ta.ruleStarts });
 shopDate('rule-ends', { en: WORDS.en.ruleEnds, ta: WORDS.ta.ruleEnds });
 paintChrome();
 renderItems();
-// D-197: the item list stands on the chrome's shared register — drawn again once the chrome has loaded, when it loads later.
-if (!window.sreOffice) document.addEventListener('sre:chrome', () => { renderItems(); }, { once: true });
+// D-197: the item list and the Shelf tab's lists stand on the chrome's shared register — drawn again once the chrome has
+// loaded, when it loads later.
+if (!window.sreOffice) document.addEventListener('sre:chrome', () => { renderItems(); renderShelf(); }, { once: true });
 // Open the tab the menu asked for. The "Pricing" and "Promotions" menu items redirect here with
 // ?tab=price / ?tab=promo (screen-server SCREEN_ALIASES); anything else opens on the item list.
 const wantedTab = new URLSearchParams(window.location.search).get('tab');

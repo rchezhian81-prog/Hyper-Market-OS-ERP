@@ -29,22 +29,37 @@ function paint() {
   const isFirst = (r) => r.firstLabel === true && r.done === null && (r.replacedBy === undefined || r.replacedBy === null);
   const first = read.tasks.filter(isFirst);
   const rest = read.tasks.filter((r) => !isFirst(r));
-  const items = rest.map(rowOf);
+  const items = rest.map((r) => rowOf(r));
   if (first.length > 0) {
     const group = document.createElement('li'); group.className = 'row tone-idle first-load'; group.dataset.firstLoad = String(first.length);
     const head = document.createElement('div'); head.className = 'head';
     head.append(text('strong', w('firstLoadH')), text('span', `${first.length} ${w('firstLoadCount')}`, 'state'));
+    // D-197 (outside audit 11 Dec 2026, item 8): a first load of 10,000 prices drew 10,000 hidden rows, each with its form.
+    // The group's labels stand on the chrome's shared register, a page at a time, drawn when the group is opened — every
+    // one still there: found by its search, sorted, downloaded whole.
     const more = document.createElement('details'); more.append(text('summary', w('firstLoadShow')));
-    const inner = document.createElement('ul'); inner.className = 'rows'; inner.replaceChildren(...first.map(rowOf)); more.append(inner);
+    const inner = document.createElement('div'); inner.className = 'first-load-list'; more.append(inner);
+    more.addEventListener('toggle', () => { if (more.open) firstLoadList(inner, first); });
     group.append(head, text('span', w('firstLoadLead'), 'facts'), more);
     items.push(group);
   }
   el('relabel-rows').replaceChildren(...(read.tasks.length === 0 ? [text('li', w('none'), 'muted')] : items));
 }
-function rowOf(r) {
+const both = (k) => ({ en: api === null ? k : api.words('en', k), ta: api === null ? k : api.words('ta', k) });
+function firstLoadList(host, rows) {
+  const o = window.sreOffice;
+  if (host.dataset.drawn === '1' || !o || typeof o.table !== 'function') return;
+  host.dataset.drawn = '1';
+  o.table(host, {
+    id: 'first-labels', label: both('firstLoadH'), pageSize: 25, sortable: true,
+    columns: [{ key: 'label', label: both('firstLoadH'), value: (r) => (typeof api.itemWords === 'function' ? api.itemWords(lang(), r) : r.productId), render: (r) => rowOf(r, 'div') }],
+    rowKey: (r) => r.taskId,
+  }).setRows(rows);
+}
+function rowOf(r, tag = 'li') {
   // D-026: a task a newer price in force has replaced is shown as such, settled — no label to print at its old price.
   const replaced = r.done === null && r.replacedBy !== undefined && r.replacedBy !== null ? r.replacedBy : null;
-  const li = document.createElement('li'); li.className = `row tone-${r.done !== null || replaced !== null ? 'ok' : r.dueNow ? 'degraded' : 'idle'}`; li.dataset.task = r.taskId; li.dataset.product = r.productId;
+  const li = document.createElement(tag); li.className = `row tone-${r.done !== null || replaced !== null ? 'ok' : r.dueNow ? 'degraded' : 'idle'}`; li.dataset.task = r.taskId; li.dataset.product = r.productId;
   if (replaced !== null) li.dataset.replaced = replaced.taskId;
   const head = document.createElement('div'); head.className = 'head';
   const item = typeof api.itemWords === 'function' ? api.itemWords(lang(), r) : `${w('product')} ${r.productId}`;

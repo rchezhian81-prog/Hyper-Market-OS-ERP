@@ -179,12 +179,15 @@ describe.skipIf(!HAVE_BROWSER)('fix batch 4b: names not codes, this store by def
       expect(await page.$$('#relabel-rows > li[data-task^="rl-f"]')).toHaveLength(0);
       expect(await page.getAttribute('#relabel-rows li.first-load', 'data-first-load')).toBe('5');
       expect(await page.textContent('#relabel-rows li.first-load > .head')).toBe('First price load5 labels to check — not due now');
-      expect(await page.$$eval('#relabel-rows li.first-load li[data-task]', (els) => els.length)).toBe(5);
-      expect(await page.textContent('#relabel-rows li.first-load li[data-task="rl-f0"] .state')).toBe('first label — check it');
       expect(((await page.textContent('#relabel-rows')) ?? '').split('⚠ due now').length - 1).toBe(1); // only the one real change
-      // Nothing is lost: open the group and each first label can still be closed with its photo.
+      // Nothing is lost: open the group and each first label can still be closed with its photo (D-197: the labels are on
+      // the shared list, a page at a time, drawn when the group is opened).
+      expect(await page.$$('#relabel-rows li.first-load .row[data-task]')).toHaveLength(0);
       await page.click('#relabel-rows li.first-load summary');
-      expect(await page.$$('#relabel-rows li.first-load li[data-task] form')).toHaveLength(5);
+      await page.locator('#relabel-rows li.first-load .row[data-task="rl-f0"]').waitFor({ timeout: 10_000 });
+      expect(await page.$$eval('#relabel-rows li.first-load .row[data-task]', (els) => els.length)).toBe(5);
+      expect(await page.textContent('#relabel-rows li.first-load .row[data-task="rl-f0"] .state')).toBe('first label — check it');
+      expect(await page.$$('#relabel-rows li.first-load .row[data-task] form')).toHaveLength(5);
       const dir = process.env['B14_SHOTS'];
       if (dir !== undefined && dir !== '') await page.screenshot({ path: `${dir}/d026-store-tasks-first-price-load.png`, fullPage: true });
       // Tamil: the group speaks Tamil too.

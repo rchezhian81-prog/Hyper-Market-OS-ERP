@@ -189,7 +189,7 @@ function paint() {
   // heading, downloaded whole.
   const negative = view.signals.filter((s) => s.kind === 'negative_stock');
   const others = view.signals.filter((s) => s.kind !== 'negative_stock');
-  const howMany = t('negativeLines').replace('{n}', negative.length.toLocaleString(lang === 'ta' ? 'ta-IN' : 'en-IN'));
+  const howMany = t('negativeLines').replace('{n}', new Intl.NumberFormat(lang === 'ta' ? 'ta-IN' : 'en-IN').format(negative.length));
   const summary = negative.length === 0 ? [] : [signalNode({ ...negative[0], status: { ...negative[0].status, announcement: `${negative[0].status.label}: ${howMany}` }, kind: 'negative_summary', count: negative.length })];
   el('rows').replaceChildren(...summary, ...others.map((s) => signalNode(s)));
   paintNegative(negative);

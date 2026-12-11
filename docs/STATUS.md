@@ -19,6 +19,49 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Long product lists open fast with 10,000 items (D-197, 11 Dec 2026)
+Outside audit of 11 Dec 2026, item 8. Branch `claude/audit11-long-lists-paged` (no pull request yet).
+- **Fault (D-197):** Products (Items tab) and Stock health drew every item on one page. Measured with 10,000 products (1,200 of
+  them below zero) on the real head office and store computer, before → after:
+  - **Products:** usable in 231 s → **1.0 s**; 210,758 → **2,308** elements; 1,376,964 → **4,359** px tall.
+    Most of the time was the "Possible duplicates" check comparing every item with every other (50 million pairs) and looking up
+    each item's barcodes by reading all of them; the rest was drawing every row.
+  - **Stock health:** usable in 2.2 s → **2.3 s**; 18,309 → **1,713** elements; 212,978 → **5,116** px tall.
+- **Done (OB-974 "A"):** every list that grows with the number of items stands on the ONE shared list, a page at a time:
+  Products 25 items a page (Items, the cashier's view; Possible duplicates 10; Items with no shelf address 20); Stock health
+  says the lines below zero in ONE line ("1,201 lines below zero — each is listed below.") and lists them 25 a page, worst first;
+  Online store 25 listings a page; Store tasks' first price load labels 25 a page, drawn when the group is opened.
+  **Find an item** searches ALL items by name, code and barcode and opens the one found (found in 0.05 s at 10,000);
+  a heading sorts all items; **Download** writes all of them. The duplicates check compares only items that can match.
+- **Every other screen that lists products, checked with 10,000 items (drawn elements; under 5,000 = fine):**
+  - **Fixed here (drew every item):** Products' Shelf and Price tabs, Pricing and Promotions (the same page as Products) did not open within
+    30 s → 2,300 elements, about 0.9 s; **Online store** 10,459 → 1,769 elements, 200,604 → 5,810 px; **Store tasks** 8,449 → 1,442.
+  - **Fine (a bounded page or nothing until searched), 43 screens:** Price lists, Offer results, Product categories, Product
+    checks, Product content, Product details, Product merges, Publish review, Data quality, Shelf tags, Tax rates, Price
+    integrity, Category policy, Stock ledger, Counts, Count plans, Indents, Opening stock cost, Quarantine, Stock adjustments,
+    Transfers, Packaging, Buying, Requisitions, Quotations (RFQ), Blanket orders, Supplier bills, Expiry, Unsellable, Waste,
+    Write-off capture, Recall trace, Held returns, Scrap, Merchandising, Planogram compliance, Range clusters, Space setup,
+    Reporting, Waste analytics, Basket affinity, Production recipes, Warehouse supervisor — each 1,400–1,700 drawn elements and
+    under 0.4 s (Product checks 2.7–4.1 s, its own head office check). Price lists, Product details, Product merges (and
+    Indents) carry a hidden typing-suggestion list of every item (10,001) — never drawn; kept whole (OB-974).
+- **Decided under OB-801 (OB-974):** 25 rows a page (10 duplicates, 20 shelf-less items); one summary line for the lines below zero;
+  barcode in **Find an item**; first-load labels drawn when opened; typing suggestions (Price lists, Product details, Product
+  merges — a hidden list of every item the browser filters as you type) kept whole and counted apart.
+- **Found, not fixed (each its own task):** (1) **Online store** — head office takes about 11 s to answer the listings at 10,000
+  products (it reads every stock movement once for each product); the page itself is now paged. (2) **Saving 10,000 prices
+  one at a time** (`POST /v1/prices/list/:productId/entries/:entryId`) did not finish in 30 minutes — each save is slower as the
+  list grows. This matters for the full Bpal load (step 3 of the plan) and will be its own task before that load.
+- **Tests:** new browser test with 10,000 items (Products and Stock health within 3 s and under 5,000 elements; the 9,876th item
+  found by name and by barcode and opened; 49 other screens) — failed first on main (saved), passes now; unit test for the
+  duplicates check; the browser tests whose row markup changed updated and passing.
+- **Owner, in the store (after the next update):**
+  1. Open **Products**: the first 25 items show at once; **Next** pages on; type part of a name, a code or scan a barcode into
+     **Find an item** — the item shows even if it is far down the list; click it to open it.
+  2. Click a column heading: the whole list sorts, not only the page. **Download** gives every item.
+  3. Open **Stock health**: one line says how many lines are below zero; the lines are listed below it, 25 a page.
+- **Owner decision needed:** none.
+- **Not done:** the two "found" items above.
+
 ## Freight on a no-order bill goes into the goods' cost (OB-970, OB-971, D-192, 11 Dec 2026)
 Owner, in writing (11 Dec 2026): **"freight A, quarantine A"**. Branch `claude/no-order-freight-into-cost` (no pull request yet).
 - **Fault (D-192):** freight on a bill with no purchase order stayed on goods received, not in the goods' cost. Since OB-966

@@ -18,7 +18,7 @@ import { shopDateIn } from '../../packages/calendar/src/shop-clock';
  *   - "Find an item" on Products finds an item that is NOT on the first page — by its name and by its barcode — and opens it;
  *   - Stock health pages its list too, and the last line below zero is reached with Next / its search.
  * Synthetic data only. Without a browser it SKIPS. `AUDIT11_ITEMS` sets the count (default 10,000); `AUDIT11_FIGURES`
- * names a file the measured figures are appended to (before/after evidence).
+ * names a file the measured figures are appended to (before/after evidence); `AUDIT11_SHOTS` names a folder for pictures.
  */
 
 const CHROMIUM = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? '/opt/pw-browsers/chromium';
@@ -26,6 +26,7 @@ const HAVE_BROWSER = existsSync(CHROMIUM);
 const N = Number(process.env['AUDIT11_ITEMS'] ?? 10_000);
 const NEGATIVE = Math.min(1_200, Math.floor(N / 8));
 const FIGURES = process.env['AUDIT11_FIGURES'];
+const SHOTS = process.env['AUDIT11_SHOTS']; // a folder: pictures of the paged screens (desk 1280 English and Tamil, phone 360)
 const USABLE_MS = 3_000;
 const MAX_ELEMENTS = 5_000;
 const WAIT = 180_000; // how long the page is given before it is called unusable (the measured time is what is asserted)
@@ -39,9 +40,14 @@ interface Doc {
   readonly documentElement: { readonly scrollHeight: number; readonly lang: string };
   querySelectorAll(s: string): { readonly length: number };
 }
-const measure = async (page: Page): Promise<{ elements: number; height: number }> => page.evaluate(() => {
+/**
+ * Elements DRAWN on the page. A typing helper's suggestions (`<datalist>` options, which the browser never draws and filters as
+ * the person types — every item stays findable offline) are counted apart, as `suggestions` (decided under OB-974).
+ */
+const measure = async (page: Page): Promise<{ elements: number; height: number; suggestions: number }> => page.evaluate(() => {
   const d = (globalThis as unknown as { document: Doc }).document;
-  return { elements: d.querySelectorAll('*').length, height: d.documentElement.scrollHeight };
+  const suggestions = d.querySelectorAll('datalist option').length;
+  return { elements: d.querySelectorAll('*').length - suggestions, height: d.documentElement.scrollHeight, suggestions };
 });
 const note = (line: string): void => { if (FIGURES !== undefined) appendFileSync(FIGURES, `${line}\n`); };
 
@@ -161,21 +167,50 @@ describe.skipIf(!HAVE_BROWSER)(`D-197 — Products and Stock health open fast wi
     '/held-returns', '/scrap', '/merchandising/', '/planogram-compliance', '/range-clusters', '/space-setup', '/online-store',
     '/reporting/', '/waste-analytics', '/basket-affinity', '/store-tasks', '/production-recipes', '/warehouse-supervisor/',
   ];
-  it('every other screen that lists products holds one page, not one row per item', async () => {
-    const heavy: string[] = [];
-    for (const path of OTHERS) {
-      const { page, errors, close, started } = await openAsOwner(path);
+  // One screen per test, each with a bounded wait (SURVEY_WAIT): a screen that has not drawn by then counts as heavy.
+  const SURVEY_WAIT = 30_000;
+  it.each(OTHERS)('%s holds one page, not one row per item', async (path) => {
+    const { page, errors, close, started } = await openAsOwner(path);
+    try {
+      let loaded = -1;
       try {
-        await page.waitForLoadState('load', { timeout: WAIT });
-        const loaded = Date.now() - started;
+        await page.waitForLoadState('load', { timeout: SURVEY_WAIT });
+        loaded = Date.now() - started;
         await page.waitForTimeout(2_500); // its reads from head office answer and are drawn
-        const { elements, height } = await measure(page);
-        const rows = await page.evaluate(() => (globalThis as unknown as { document: Doc }).document.querySelectorAll('tbody tr, li, .row').length);
-        const pages = await page.evaluate(() => (globalThis as unknown as { document: Doc }).document.querySelectorAll('.sre-pager').length);
-        note(`${path}  loaded in ${loaded} ms · ${elements} elements · ${height} px tall · ${rows} rows/list items · ${pages} paged lists${errors.length > 0 ? ` · errors: ${errors.join(' / ')}` : ''}`);
-        if (elements >= MAX_ELEMENTS) heavy.push(`${path} (${elements} elements)`);
-      } finally { await close(); }
+      } catch { /* not drawn within the bounded wait — measured as it stands */ }
+      const { elements, height, suggestions } = await Promise.race([
+        measure(page),
+        new Promise<{ elements: number; height: number; suggestions: number }>((r) => { setTimeout(() => r({ elements: Number.POSITIVE_INFINITY, height: -1, suggestions: 0 }), SURVEY_WAIT); }),
+      ]);
+      const pagers = await page.evaluate(() => (globalThis as unknown as { document: Doc }).document.querySelectorAll('.sre-pager').length).catch(() => -1);
+      note(`${path}  ${loaded < 0 ? 'NOT loaded within 30 s' : `loaded in ${loaded} ms`} · ${elements} elements · ${height} px tall · ${pagers} paged lists${suggestions > 0 ? ` · ${suggestions} typing suggestions (not drawn)` : ''}${errors.length > 0 ? ` · errors: ${errors.join(' / ')}` : ''}`);
+      expect(loaded, `${path} opens within ${SURVEY_WAIT / 1000} s`).toBeGreaterThanOrEqual(0);
+      expect(elements, `${path} draws a bounded page, not a row for every item`).toBeLessThan(MAX_ELEMENTS);
+    } finally { await close().catch(() => undefined); }
+  }, 120_000);
+
+  it.skipIf(SHOTS === undefined)('pictures of the paged screens: desk 1280 English and Tamil, phone 360', async () => {
+    const screens: ReadonlyArray<readonly [string, string, string]> = [
+      ['products', '/products', '#item-list strong'], ['products-shelf', '/products#tab-shelf', '#unmapped-list strong'],
+      ['stock-health', '/stock-health', '#negative-lines .where'], ['online-store', '/online-store', '#listings .row'],
+    ];
+    for (const [name, path, ready] of screens) {
+      for (const [view, width, height] of [['desk', 1280, 900], ['phone', 360, 780]] as const) {
+        const { context, page } = await shop.asPerson(PEOPLE.owner, { viewport: { width, height } });
+        try {
+          const [where, tab] = path.split('#');
+          await page.goto(`${shop.base}${where}`, { timeout: WAIT });
+          if (tab !== undefined) { await page.locator('#item-list strong').first().waitFor({ timeout: WAIT }); await page.click(`#${tab}`); }
+          await page.locator(ready).first().waitFor({ state: 'visible', timeout: WAIT });
+          await page.waitForTimeout(1_000);
+          await page.screenshot({ path: `${SHOTS}/d197-${name}-${view}-en.png`, fullPage: view === 'desk' });
+          if (view === 'desk') {
+            await page.click('#lang');
+            await page.waitForTimeout(800);
+            await page.screenshot({ path: `${SHOTS}/d197-${name}-${view}-ta.png`, fullPage: true });
+          }
+        } finally { await context.close(); }
+      }
     }
-    expect(heavy, 'screens that draw a row for every item').toEqual([]);
-  }, 1_800_000);
+  }, 900_000);
 });
