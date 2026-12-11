@@ -86,6 +86,26 @@ describe.each(backings)('OB-966 · D-188 — a bill for a delivery with no purch
     expect(validateTallyImport(file.xml!, file.controlTotals as never).ok).toBe(true);
   }, 120_000);
 
+  it('OB-970 (owner, "freight A") — the same bill with ₹50 FREIGHT: journal Dr goods received ₹550 / Cr the supplier ₹550; the freight is in the goods\' cost, so the clearing still nets to ZERO after the month end', async () => {
+    const h = harness(); const T = randomUUID(); const call = await shop(h, T);
+    await deliveryNoOrder(call, 'g-f', 'P-F', 10);
+    await ok(call('POST', '/v1/purchase/invoices/INV-F/capture', P3.BUYER, {
+      supplierId: 'sup-1', poId: null, declaredTotalMinor: 55_000, charges: { freightMinor: 5_000 },
+      lines: [{ productId: 'P-F', quantity: 10, unitPriceMinor: 5_000, lineTotalMinor: 50_000 }],
+    }), 'bill with freight');
+    await matchToDelivery(call, 'g-f', 'INV-F');
+    expect(await theCheck(call, 'INV-F')).toMatchObject({ blocked: false, payableMinor: 55_000 });
+    const journals = await postPayables(h, T);
+    expect(journals[0]!.lines.filter((l) => l.debitMinor + l.creditMinor > 0)).toEqual([
+      { accountCode: 'purchases_grni', debitMinor: 55_000, creditMinor: 0 },
+      { accountCode: 'supplier_payable', debitMinor: 0, creditMinor: 55_000 },
+    ]);
+    const adj = await h.request({ method: 'POST', path: `/v1/finance/periods/${period()}/stock-adjustment`, userId: P3.OWNER, tenantId: T, idempotencyKey: randomUUID(), body: {} });
+    expect(adj.status, JSON.stringify(adj.body)).toBe(201);
+    expect(await balance(h, T, 'purchases_grni')).toBe(0);
+    expect(await balance(h, T, 'inventory')).toBe(55_000);
+  }, 120_000);
+
   it('a bill for MORE than the delivery brought in (12 billed, 10 in): held with words — only the ₹500 received is payable and posts; ₹100 held back', async () => {
     const h = harness(); const T = randomUUID(); const call = await shop(h, T);
     await deliveryNoOrder(call, 'g-2', 'P-2', 10);
