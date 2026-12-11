@@ -35,6 +35,9 @@ interface Item { key: string; value: unknown; version: number; isDefault: boolea
  *  2026 — the time zone, the till's spend cap and the bulk-publish threshold) — one person's save is refused. */
 const HIGH_IMPACT: readonly string[] = ['trading_day.cutoff', 'locale.currency', 'locale.time_zone', 'loyalty.till_spend_cap_paise', 'catalogue.bulk_publish_threshold'];
 
+/** D-200: the setup is in four steps — the step that holds a field is opened (the chrome presses its tab, as a person would). */
+const reveal = (f: ReturnType<Page['locator']>) => f.evaluate((n) => (globalThis as unknown as { sreChrome: { reveal(e: unknown): void } }).sreChrome.reveal(n));
+
 describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('store setup on the production API, in a real browser (M01-FR-02/03)', () => {
   let browser: Browser;
   let shop: InboxShop;
@@ -96,7 +99,8 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('store setu
     const { page, errors, close } = await open(OWNER);
     const said = (re: RegExp) => page.waitForFunction(([k, src]) => new RegExp(src!).test((globalThis as unknown as { document: { getElementById(i: string): { textContent: string | null } | null } }).document.getElementById(`m-${k}`)?.textContent ?? ''), [WARN, re.source], { timeout: 15_000 });
     try {
-      await page.locator(`[id="f-${WARN}"]`).waitFor({ timeout: 15_000 });
+      await page.locator(`[id="f-${WARN}"]`).waitFor({ state: 'attached', timeout: 15_000 });
+      await reveal(page.locator(`[id="f-${WARN}"]`)); // D-200: the setup is in steps; the field's step opens
       await page.locator(`[id="f-${WARN}"]`).fill('0');
       // Refused on the field in the engine's own words, and Save stays off — nothing is sent.
       await said(/Give a whole number of trading hours, from 1 to 720/);
@@ -254,12 +258,13 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('store setu
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${shop.base}/setup`, { waitUntil: 'load' });
-    await page.locator('[id="f-tax.default_bps"]').waitFor({ timeout: 15_000 });
+    await page.locator('[id="f-tax.default_bps"]').waitFor({ state: 'attached', timeout: 15_000 });
     return { page, errors, close: () => context.close() };
   };
   const text = (page: Page, id: string) => page.evaluate((i) => (globalThis as unknown as { document: { getElementById(x: string): { textContent: string | null } | null } }).document.getElementById(i)?.textContent ?? '', id);
   const enter = async (page: Page, key: string, value: string | true) => {
     const f = page.locator(`[id="f-${key}"]`);
+    await reveal(f); // D-200: the setup is in steps; the field's step opens
     if (value === true) await f.check();
     else if (expectedControl(key).tag === 'select') await f.selectOption(value);
     else await f.fill(value);

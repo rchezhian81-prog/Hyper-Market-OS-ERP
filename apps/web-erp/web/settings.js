@@ -36,6 +36,13 @@ const SETTING_WORDS = {
 };
 const wordKey = (id) => id.replace(/[-._](\w)/g, (_, c) => c.toUpperCase()); // 'tax.default_bps' → taxDefaultBps (the table's bare keys)
 const settingName = (s) => SETTING_WORDS[lang]?.[wordKey(s.key)] ?? s.label;
+// D-200 · OB-975 (decided under OB-801): settings a shop rarely changes. While one is still on its safe default it waits
+// under "More settings" until asked for; once changed it stands in the main list. Simple shop has its own box above.
+const RARELY_CHANGED = new Set(['localeTimeZone', 'localeCurrency', 'localeLanguages', 'catalogueBulkPublishThreshold', 'loyaltyTillSpendCapPaise',
+  'loyaltyGiftCardOfflineCapPaise', 'productionDepartments', 'pickingZoneOrder', 'merchandisingShelfCountStaleAfterMinutes', 'merchandisingShelfRefillAtBp',
+  'platformBoxDiskWarnHours', 'platformBoxUnsentWarnHours', 'platformBoxClaimSlackNumbers', 'platformBoxClaimSlackPercent', 'menuSimpleShop',
+  'invoiceB2cDynamicQrOn', 'invoiceB2cDynamicQrUpiId', 'invoiceB2cDynamicQrBankAccount', 'invoiceB2cDynamicQrIfsc', 'deliveryTillFeeProduct']);
+const rarelyUsed = (s) => s.isDefault && RARELY_CHANGED.has(wordKey(s.key));
 
 function text(tag, words, cls) { const n = document.createElement(tag); n.textContent = words; if (cls) n.className = cls; return n; }
 function button(words, cls, onClick) { const b = document.createElement('button'); b.classList.add('sre-btn'); b.type = 'button'; b.className = cls; b.textContent = words; b.addEventListener('click', onClick); return b; }
@@ -119,8 +126,11 @@ function paint() {
   document.title = `SRE ${t('title')}`;
   $('lang').textContent = lang === 'en' ? 'தமிழ்' : 'English';
   $('list-h').textContent = t('listH');
+  $('tab-list').textContent = t('tabList'); $('tab-working').textContent = t('tabWorking'); $('tab-rules').textContent = t('tabRules');
   paintSimpleShop();
   const ul = $('rows'); ul.replaceChildren();
+  const more = $('more-rows'); more.replaceChildren();
+  $('more-settings').hidden = true;
   if (settings === null) return;
   for (const s of settings) {
     const li = document.createElement('li'); li.dataset.key = s.key; if (!s.isDefault) li.className = 'answered';
@@ -140,8 +150,10 @@ function paint() {
       if (versions.length === 0) li.append(text('p', t('noHistory'), 'meta'));
       else { const vs = document.createElement('ul'); vs.className = 'versions'; vs.replaceChildren(...versions.map((v) => versionNode(s, v))); li.append(vs); }
     }
-    ul.append(li);
+    (rarelyUsed(s) ? more : ul).append(li);
   }
+  $('more-settings').hidden = more.childElementCount === 0;
+  $('more-settings-h').textContent = t('moreSettings').replace('{n}', String(more.childElementCount));
 }
 
 async function load() {
@@ -159,3 +171,11 @@ paint();
 if (!may.named) $('page-status').textContent = t('nobody');
 else if (!may.read) $('page-status').textContent = t('cannotRead');
 else { $('list').hidden = false; if (!may.write) $('page-status').textContent = t('cannotWrite'); void load(); }
+// D-200: a tab whose part this person may not see is left out (W5 and working time decide their own sections)
+document.addEventListener('DOMContentLoaded', () => {
+  const pairs = [['tab-list', 'view-list'], ['tab-working', 'view-working'], ['tab-rules', 'view-rules']];
+  const empty = pairs.map(([, view]) => [...$(view).children].every((c) => c.hidden));
+  // if every part is out of sight (nobody named, or the page may not be read) the tabs all stay: never an empty strip
+  const all = empty.every(Boolean);
+  pairs.forEach(([tab], i) => { $(tab).hidden = !all && empty[i]; });
+});

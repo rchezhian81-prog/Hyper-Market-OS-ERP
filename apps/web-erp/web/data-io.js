@@ -190,7 +190,7 @@ function paintImport() {
   el('ask').textContent = t('askBtn');
   el('commit').textContent = t('commitBtn');
   const chosen = el('import-template').value;
-  el('import-template').replaceChildren(...view.templates.map((tpl) => { const o = document.createElement('option'); o.value = tpl.id; o.textContent = templateName(tpl); return o; }));
+  el('import-template').replaceChildren(...view.templates.map((tpl) => { const o = document.createElement('option'); o.value = tpl.id; o.textContent = templateName(tpl); if (tpl.financial) o.dataset.financial = '1'; return o; }));
   if (chosen && view.templates.some((tpl) => tpl.id === chosen)) el('import-template').value = chosen;
   paintRequests();
 }
@@ -225,14 +225,26 @@ function paintRequests() {
   }));
 }
 
+// D-200 · OB-975: the page's three tabs and its "More options", in the reader's language.
+const D200_WORDS = {
+  en: { out: 'Take data out', in: 'Bring data in', check: 'Check a file (a dry run)', more: 'More options — declared total (financial loads only)' },
+  ta: { out: 'தரவை வெளியே எடு', in: 'தரவை உள்ளே கொண்டு வா', check: 'ஒரு கோப்பைச் சோதி (ஒத்திகை)', more: 'மேலும் விருப்பங்கள் — அறிவிக்கப்பட்ட மொத்தம் (நிதி ஏற்றங்களுக்கு மட்டும்)' },
+};
+/** A financial load needs its declared total: its "More options" opens by itself, so the field is never out of sight for it. */
+const totalNeeded = () => el('import-template').selectedOptions[0]?.dataset.financial === '1' || el('import-total').value.trim() !== '';
+function openTotalWhenFinancial() { if (totalNeeded()) el('import-more').open = true; }
 function paint() {
+  const w = D200_WORDS[lang] ?? D200_WORDS.en;
+  el('tab-out').textContent = w.out; el('tab-in').textContent = w.in; el('tab-check').textContent = w.check; el('import-more-h').textContent = w.more;
   el('title').textContent = t('title');
   el('lead').textContent = t('lead');
   el('whoami').textContent = window.dataIoData?.userId ?? '';
   el('lang').textContent = t('langName');
   paintExport();
   paintImport();
+  openTotalWhenFinancial();
 }
+el('import-template').addEventListener('change', () => { el('import-more').open = totalNeeded(); }); // another load: shown only when it needs it
 
 function paintResult(id, presentation) {
   const box = el(id);

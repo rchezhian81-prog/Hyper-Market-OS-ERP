@@ -85,6 +85,7 @@ describe.skipIf(!CONNECTED)('W5 · store operations on the store computer over P
     await says(p.page, '#w5-policy-read-rows li[data-key="no-receipt-cap"]', /Not set by the owner — returns without a bill are switched off until it is set\./);
     await says(p.page, '#w5-policy-read-rows li[data-key="write-off-threshold"]', /₹500\.00 — built-in, not yet set by the owner\./); // OB-686
     await says(p.page, '#w5-policy-read-rows li[data-key="match-policy"]', /built-in, not yet set by the owner/);
+    await p.page.click('#tab-rules'); // D-200: the shop rules are their own tab on Settings
     expect(await p.page.inputValue('#w5-policy-set-refund-threshold-amount')).toBe('');
     await fill(p.page, 'w5-policy-set-refund-threshold', { amount: 'lots' });
     await says(p.page, '#w5-policy-set-refund-threshold-said', /^Type an amount in rupees/);

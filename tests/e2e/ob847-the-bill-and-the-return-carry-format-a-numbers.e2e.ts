@@ -233,7 +233,7 @@ describe.skipIf(!HAVE_BROWSER)('OB-847 — the till\'s bill and return carry for
     await shot(page, 'buying-order-raised.png');
 
     // ── Store setup: the document-number ranges, each till's code, and the warning from 90,000.
-    await page.goto(`${srv.base}/setup.html`, { waitUntil: 'load' });
+    await page.goto(`${srv.base}/setup.html#docnumbers`, { waitUntil: 'load' }); // D-200: the link opens the numbers' step
     await page.waitForSelector('#docnumbers:not([hidden])', { timeout: 10_000 });
     const panel = (await page.textContent('#docnumbers')) ?? '';
     expect(panel).toContain('Document numbers');

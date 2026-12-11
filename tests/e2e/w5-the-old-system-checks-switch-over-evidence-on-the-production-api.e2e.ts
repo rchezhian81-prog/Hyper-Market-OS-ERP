@@ -95,6 +95,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('W5 on the 
     const o = await open(OWNER);
     try {
       // ── MG-11: who ran the extraction.
+      await o.page.click('#tab-cutover'); // D-200: the step that holds it
       await o.page.fill('#run-id', 'run-1'); await o.page.fill('#run-operator', OPERATOR); await o.page.fill('#run-sources', 'old-erp');
       await o.page.click('#run-record');
       await expect.poll(() => status(o.page, 'run-status')).toMatch(/^✓ Recorded — this person can now neither plan the count nor sign the page: u-operator \(run-1\)/);
@@ -136,6 +137,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('W5 on the 
       await expect.poll(() => status(o.page, 'vsign-status')).toMatch(/^Head office refused: /);
 
       // ── OD-05: the owner accepts sales on the old system's word, in his own name.
+      await o.page.click('#tab-left'); // D-200: the step that holds it
       await o.page.selectOption('#acc-domain', 'sales');
       await o.page.click('#acc-accept');
       await expect.poll(() => status(o.page, 'acc-status')).toBe('Write your reason — in two years it is the only record that you decided this.');
@@ -145,6 +147,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('W5 on the 
       expect(await status(o.page, 'acc-status')).toMatch(/^✓ Accepted in your name: Sales — u-owner · 20\d\d-/);
 
       // ── MG-11: the page is shown (and kept), and the owner signs it.
+      await o.page.click('#tab-cutover'); // D-200: the step that holds it
       await o.page.click('#vpage-show');
       await expect.poll(() => o.page.locator('#vpage-status').getAttribute('data-signatures')).toBe('0');
       expect(await o.page.locator('#vpage-text').innerText()).toContain('prepared by u-owner');
@@ -164,6 +167,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('W5 on the 
       expect(await status(o.page, 'lim-status')).toBe('⚠ 2 limit(s) not set — the switch-over cannot be said GO');
 
       // ── MG-10: the books side of a parallel day — the old closing-stock report; its difference owned on the page.
+      await o.page.click('#tab-books'); // D-200: the step that holds it
       await o.page.fill('#books-date', DAY);
       await o.page.click('#books-show');
       await o.page.locator('#books-report option[value="stock_balance"]').waitFor({ state: 'attached', timeout: 15_000 });
@@ -197,6 +201,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('W5 on the 
       expect(await o.page.locator('#sheet-save').getAttribute('download')).toBe('parallel-run-sheet.md');
 
       // ── GT-02: going back confirmed with the old system's first bill (the old till took a sale), then reconciled.
+      await o.page.click('#tab-night'); // D-200: the step that holds it
       await o.page.fill('#rb-cutover', 'C-W5'); await o.page.fill('#rb-bill', 'OLD-W5-1');
       await o.page.click('#rb-confirm');
       await expect.poll(() => status(o.page, 'rb-confirm-status')).toBe('Choose the date and time on the shop\'s clock.');
@@ -218,11 +223,13 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('W5 on the 
     try {
       // The named daily reconciler (a store manager) is no signatory, and holds no right to set the
       // owner's limits or to confirm going back: the page says so before asking head office.
+      await rec.page.click('#tab-cutover'); // D-200: the step that holds it
       await rec.page.fill('#vpage-statement', 'I read it');
       await rec.page.click('#vpage-sign');
       await expect.poll(() => status(rec.page, 'vsign-status')).toBe('Your role cannot do this step.');
       await rec.page.click('#lim-set');
       await expect.poll(() => status(rec.page, 'lim-status')).toBe('Your role cannot do this step.');
+      await rec.page.click('#tab-night'); // D-200: the step that holds it
       await rec.page.click('#rb-confirm');
       await expect.poll(() => status(rec.page, 'rb-confirm-status')).toBe('Your role cannot do this step.');
       expect(rec.errors).toEqual([]);
@@ -232,6 +239,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('W5 on the 
     try {
       // ── GT-02: a reconciliation that does not balance is KEPT and demonstrates nothing; the balancing one demonstrates it.
       const from = shopClock(-60 * 60_000);
+      await o2.page.click('#tab-night'); // D-200: the step that holds it
       await o2.page.fill('#rb-cutover', 'C-W5'); await o2.page.fill('#rb-newfrom', from);
       await o2.page.fill('#rb-count', '1'); await o2.page.fill('#rb-total', '120.00');
       await o2.page.click('#rb-reconcile');

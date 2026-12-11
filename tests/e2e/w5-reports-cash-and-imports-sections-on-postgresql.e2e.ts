@@ -90,6 +90,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('W5 reports
   it('OB-315 · M30-FR-04: on Data in and out a product file\'s check is kept as a dry run; quality and every job are read', async () => {
     const s = await openAs(shop, browser, OWNER, '/data-io');
     try {
+      await s.page.click('#tab-check'); // D-200: Check a file is its own tab
       await s.page.click('#w5-dry-load');
       await expect.poll(async () => s.page.locator('#w5-dry-template option').count(), { timeout: 15_000 }).toBeGreaterThan(0);
       await s.page.selectOption('#w5-dry-template', 'product-v1');

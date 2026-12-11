@@ -295,7 +295,7 @@
   // ONE thing: a box-served page (the box injects `window.storeCopy`) says head office has not sent this page's part of
   // the setup; the "as head office last sent it … just now" freshness line is hidden, because the figures shown are not
   // head office's at all. When live figures arrive and the page hides the strip, the buttons come back.
-  const SAMPLE_KEEP = '.filter, .sre-sort, [role="tab"], #back, #back-to-items, [data-sample-ok]';
+  const SAMPLE_KEEP = '.filter, .sre-sort, [role="tab"], #tabs > button, #back, #back-to-items, [data-sample-ok]';
   const sampleShowing = () => { const s = byId('sample'); return !!s && !s.hidden; };
   function paintSample() {
     const on = sampleShowing();
@@ -1322,6 +1322,51 @@
     if (tab && tab.getAttribute('aria-current') !== 'page') tab.click();
   }
 
+  // ── D-200 · OB-975: a page may hand its tab strip to the chrome — <nav id="tabs" data-sre-auto> ──────────────────────
+  // The same tiles as every other tabbed page; a press shows that tab's section (`view-<name>`, or the one the button's
+  // aria-controls names) and hides the others. A #hash, a field marked aria-invalid, or a page's own call to
+  // `sreChrome.reveal(el)` opens the tab — and any closed "More options" (<details>) — that holds it, so a deep link or an
+  // error is never left out of sight (P-08).
+  const tabView = (button) => byId(button.getAttribute('aria-controls') || `view-${button.id.slice(4)}`);
+  function wireAutoTabs() {
+    const tabs = byId('tabs');
+    if (!tabs || !tabs.hasAttribute('data-sre-auto') || tabs.dataset.sreWired === '1') return;
+    tabs.dataset.sreWired = '1';
+    const buttons = () => [...tabs.querySelectorAll('button[id^="tab-"]')].filter((b) => !b.hidden);
+    // A page leaves out a tab whose parts this person may not see. If that leaves none (nobody named, or the page may
+    // not be read), the strip is not left empty: every tab stays, as on every other tabbed page, and the page's own
+    // status line says why there is nothing in it.
+    if (buttons().length === 0) for (const b of tabs.querySelectorAll('button[id^="tab-"]')) b.hidden = false;
+    const show = (pick) => {
+      for (const b of tabs.querySelectorAll('button[id^="tab-"]')) {
+        const on = b === pick;
+        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        const view = tabView(b);
+        if (view) view.hidden = !on;
+      }
+    };
+    tabs.addEventListener('click', (e) => { const b = e.target instanceof Element ? e.target.closest('button[id^="tab-"]') : null; if (b && tabs.contains(b)) show(b); });
+    show(buttons().find((b) => b.getAttribute('aria-current') === 'page') ?? buttons()[0] ?? null);
+  }
+  function reveal(el) {
+    if (!(el instanceof Element)) return;
+    const tabs = byId('tabs');
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.tagName === 'DETAILS' && !n.open && !(el.tagName === 'SUMMARY' && el.parentElement === n)) n.open = true;
+      if (n.hidden && tabs) {
+        const b = [...tabs.querySelectorAll('button[id^="tab-"]')].find((x) => tabView(x) === n);
+        if (b) b.click();
+      }
+    }
+  }
+  function revealHash() {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const el = id ? byId(id) : null;
+    if (!el) return;
+    reveal(el);
+    el.scrollIntoView({ block: 'start' });
+  }
+
   // ── A deploy reached this browser (RL-1, P-08): say so and offer the reload — never a silent swap, never a silent stale ──
   // The worker activates the new shell on the next visit; the page already open keeps the files it loaded. So when
   // the controller changes under an open page, a strip says a newer version has arrived and a button reloads it.
@@ -1407,7 +1452,7 @@
     if (!tabs) return;
     tabs.classList.add('sre-tabs');
     for (const button of tabs.querySelectorAll('button')) {
-      const section = button.id.startsWith('tab-') ? byId(`view-${button.id.slice(4)}`) : null;
+      const section = button.id.startsWith('tab-') ? tabView(button) : null;
       let title = button.querySelector(':scope > .t');
       if (!title) {
         // a bare label: the page's first paint, or its own repaint (a language switch) — wrap it
@@ -1426,7 +1471,7 @@
       const d = button.querySelector(':scope > .d');
       setText(d, lead ? firstSentence(lead.textContent) : '');
       d.hidden = d.textContent === '';
-      const n = countIn(section);
+      const n = tabs.hasAttribute('data-sre-nocount') ? 0 : countIn(section); // D-200: a tab of forms counts nothing
       const c = button.querySelector(':scope > .c');
       setText(c, n > 0 ? t('inList').replace('{n}', String(n)) : '');
       c.hidden = n === 0;
@@ -3166,12 +3211,17 @@
   }
   const tabsEl = byId('tabs');
   if (tabsEl) new MutationObserver(scheduleAnatomy).observe(tabsEl, { childList: true, subtree: true });
+  wireAutoTabs();
   openAskedTab();
+  revealHash();
+  window.addEventListener('hashchange', revealHash);
+  if (mainEl) new MutationObserver((changes) => { for (const c of changes) if (c.target instanceof Element && c.target.getAttribute('aria-invalid') === 'true') reveal(c.target); })
+    .observe(mainEl, { subtree: true, attributes: true, attributeFilter: ['aria-invalid'] });
   applyChosenLanguage(document.readyState !== 'complete');
   void refreshBadge();
   setInterval(() => { void refreshBadge(); }, 10_000);
 
-  window.sreChrome = { repaint, icon, icons: { group: GROUP_ICONS, item: ITEM_ICONS, figure: FIGURE_ICONS, chrome: CHROME_ICONS }, badge: { refresh: refreshBadge, state: () => box }, menu: { toggle: toggleMenu, open: () => !byId('sre-menu')?.hidden } };
+  window.sreChrome = { repaint, reveal, icon, icons: { group: GROUP_ICONS, item: ITEM_ICONS, figure: FIGURE_ICONS, chrome: CHROME_ICONS }, badge: { refresh: refreshBadge, state: () => box }, menu: { toggle: toggleMenu, open: () => !byId('sre-menu')?.hidden } };
   // A page that paints before the chrome loaded (its own script runs first) may now take the icons: it listens for this.
   document.dispatchEvent(new Event('sre:chrome'));
 })();

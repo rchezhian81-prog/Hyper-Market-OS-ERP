@@ -178,6 +178,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('owner aler
 
   it('the import console checks a customer file: the one with no recorded yes to loyalty is named, and nothing loads', async () => {
     const { page, errors, close } = await open(dataIoShell, OWNER, '/data-io');
+    await page.click('#tab-in'); // D-200: Bring data in is its own tab
     await page.locator('#import-template option[value="customer-v1"]').waitFor({ state: 'attached', timeout: 15_000 });
     await page.selectOption('#import-template', 'customer-v1');
     await page.fill('#import-file', ['mobile,loyaltyConsent,consentGivenOn,consentEvidence,name', '9876543210,yes,2025-04-01,paper form,Lakshmi R', '9876543211,no,2025-04-01,paper form,'].join('\n'));

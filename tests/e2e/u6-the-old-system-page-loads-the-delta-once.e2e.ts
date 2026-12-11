@@ -61,6 +61,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
     await page.goto(`${shop.base}/old-system`, { waitUntil: 'load' });
     try {
       // the twelve controls as their own steps, MG-09 as two (find, then load); each a 44px link to its section
+      await page.click('#steps-more > summary'); // D-200: the list of the twelve opens when asked; the steps are the tiles
       await countSoon(page.locator('#steps-list a'), 13);
       // the link's words are its control code and its step on one line (innerText joins the two with a space or a newline)
       const steps = (await page.locator('#steps-list a').allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));
@@ -70,9 +71,11 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
       const box = await page.locator('#steps-list a[data-step="delta"]').boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);
       expect(writes, 'nothing is written on open').toEqual([]);
+      await page.click('#steps-list a[data-step="delta"]'); // D-200: a step in the list opens the step that holds it
       await expect.poll(() => page.locator('#delta').isVisible()).toBe(true);
 
       // read the file: the changes are shown as a register, nothing sent
+      await page.click('#tab-changes'); // D-200: the step that holds it
       await page.locator('#delta-file').setInputFiles({ name: 'changes.csv', mimeType: 'text/csv', buffer: Buffer.from(CHANGES) });
       await page.click('#delta-read');
       await saysSoon(page.locator('#delta-status'), /3 changes read from the file — nothing sent yet/);

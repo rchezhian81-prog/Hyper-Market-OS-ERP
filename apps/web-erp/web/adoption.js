@@ -102,13 +102,19 @@ function paintGate() {
   } else document.addEventListener('sre:chrome', paintGate, { once: true });
 }
 let gateTable = null;
+const openRoles = new Set(); // D-200: the roles a person opened stay open across a repaint
 function paintCurriculum() {
   const box = $('cur-roles'); box.replaceChildren();
   if (cur === null) return;
   for (const r of cur.roles) {
-    const block = document.createElement('div'); block.className = 'role-block'; block.dataset.role = r.roleId;
-    block.append(text('strong', `${t('role')}: ${roleName(r.roleId)}`));
-    block.append(text('span', r.approved === null ? `${t('proposed')} — ${t('notApproved')}` : `${t('approvedV')} ${r.approved.version} · ${t('approvedBy')} ${r.approved.approvedBy}`, 'meta'));
+    // D-200 · OB-975: each role's list opens when asked; its name and where it stands are always on the summary line (P-08)
+    const block = document.createElement('details'); block.className = 'role-block'; block.dataset.role = r.roleId;
+    block.open = openRoles.has(r.roleId);
+    block.addEventListener('toggle', () => { if (block.open) openRoles.add(r.roleId); else openRoles.delete(r.roleId); });
+    const head = document.createElement('summary');
+    head.append(text('strong', `${t('role')}: ${roleName(r.roleId)}`));
+    head.append(text('span', r.approved === null ? `${t('proposed')} — ${t('notApproved')}` : `${t('approvedV')} ${r.approved.version} · ${t('approvedBy')} ${r.approved.approvedBy}`, 'meta'));
+    block.append(head);
     const chosen = new Set((r.approved?.items ?? r.proposed).map((i) => i.itemId));
     const all = [...r.proposed, ...(r.approved?.items ?? []).filter((i) => !r.proposed.some((p) => p.itemId === i.itemId))];
     const boxes = [];
@@ -195,10 +201,17 @@ function paintHomeDepartments() {
   sel.replaceChildren(none, ...opts); sel.value = was;
 }
 
+// D-200 · OB-975: the page's three tabs, in the reader's language.
+const D200_WORDS = {
+  en: { gate: 'Adoption gate', cur: 'Role curriculum', train: 'Training and people' },
+  ta: { gate: 'பயன்பாட்டு வாயில்', cur: 'பங்கு வாரியான பாடத்திட்டம்', train: 'பயிற்சியும் பணியாளர்களும்' },
+};
 function paint() {
   repaintShopDates();
   $('title-text').textContent = t('title'); $('page-h').textContent = t('title'); $('lead').textContent = t('lead');
   $('lang').textContent = lang === 'en' ? 'தமிழ்' : 'English';
+  const d200 = D200_WORDS[lang] ?? D200_WORDS.en;
+  $('tab-gate').textContent = d200.gate; $('tab-cur').textContent = d200.cur; $('tab-train').textContent = d200.train;
   for (const [id, key] of [['gate-h', 'gateH'], ['gate-read-text', 'readGate'], ['cur-h', 'curriculumH'], ['train-h', 'trainingH'], ['t-emp-l', 'employee'], ['t-item-l', 'item'], ['t-due-l', 'due'], ['t-assign-text', 'assign'], ['champ-h', 'championsH'], ['access-h', 'accessH'], ['x-read-text', 'checkAccess'], ['prod-h', 'productivityH'], ['pr-from-l', 'from'], ['pr-to-l', 'to'], ['pr-read-text', 'readProductivity'], ['hd-h', 'homeH'], ['hd-emp-l', 'homeEmployee'], ['hd-dept-l', 'homeDept'], ['hd-set-text', 'homeSet']]) { const n = $(id); if (n) n.textContent = t(key); }
   paintGate(); paintCurriculum(); paintTraining(); paintChampions(); paintAccess(); paintProductivity(); paintHomeDepartments();
 }
@@ -230,6 +243,8 @@ else {
     $('hd-set').addEventListener('click', async () => { const out = await session.setHomeDepartment($('hd-emp').value, $('hd-dept').value); say('hd-status', out); });
   }
 }
+// D-200: a tab whose parts this person may not see is left out
+for (const [tab, view] of [['tab-gate', 'view-gate'], ['tab-cur', 'view-cur'], ['tab-train', 'view-train']]) $(tab).hidden = [...$(view).children].every((c) => c.hidden);
 // the chrome loads after this script: its shared date fields replace the plain ones once it is there
 document.addEventListener('sre:chrome', () => { shopDate('t-due', { en: wordsIn('en', 'due'), ta: wordsIn('ta', 'due') }); shopDate('pr-from', { en: wordsIn('en', 'from'), ta: wordsIn('ta', 'from') }); shopDate('pr-to', { en: wordsIn('en', 'to'), ta: wordsIn('ta', 'to') }); paint(); }, { once: true });
 

@@ -60,6 +60,8 @@
       .empty { color: var(--muted); padding: 20px 4px; }
       .note { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
       .row[hidden], #prefixes[hidden], #docnumbers[hidden] { display: none; }
+      section.view { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; } /* D-200: a tab's part is a plain column, never a panel of its own */
+      #groups, .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; } .view[hidden], #tabs[hidden] { display: none; } /* D-200: the steps */
       /* OB-847: document numbers — a plain table; a range from 90,000 is marked. */
       table.docnumbers { border-collapse: collapse; margin: 8px 0 16px; width: 100%; max-width: 720px; }
       table.docnumbers th, table.docnumbers td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -119,7 +121,19 @@
         <ul id="blocking-list"></ul>
       </div>
 
-      <div id="groups"></div>
+      <!-- D-200 · OB-975: the setup in four steps on the shared tab tiles (wired by the chrome); a #link opens its step. -->
+      <nav id="tabs" aria-label="Steps" data-sre-auto data-sre-nocount>
+        <button id="tab-now" type="button" aria-current="page">1 · Set these for your store</button>
+        <button id="tab-defaults" type="button">2 · Safe defaults</button>
+        <button id="tab-decided" type="button">3 · Already decided</button>
+        <button id="tab-numbers" type="button">4 · Bill numbers and till prefixes</button>
+      </nav>
+      <div id="groups">
+        <section id="view-now" class="view"></section>
+        <section id="view-defaults" class="view" hidden></section>
+        <section id="view-decided" class="view" hidden></section>
+      </div>
+      <section id="view-numbers" class="view" hidden>
       <!-- OB-847: document numbers (format A) — every range, its last number and the 90,000 warning; each till's code. -->
       <section id="docnumbers" hidden aria-labelledby="docnumbers-title">
         <h3 id="docnumbers-title">Document numbers</h3>
@@ -148,6 +162,7 @@
             </div>
           </div>
         </div>
+      </section>
       </section>
       <p class="note" id="change-note"></p>
     </main>

@@ -60,6 +60,7 @@ describe.skipIf(!existsSync(CHROMIUM))('W5 working time, leave, registers and th
     const s = await openAs(shop, browser, OWNER, '/settings');
     try {
       // Head office answered (an error would be said here, in its words).
+      await s.page.click('#tab-working'); // D-200: working time is its own tab on Settings
       await s.page.waitForSelector('#wt-limits', { timeout: 30_000 }).catch(async (e: unknown) => { throw new Error(`no limits drawn; #wt-status says ${JSON.stringify(await s.page.textContent('#wt-status').catch(() => null))}; errors ${JSON.stringify(s.errors)} (${String(e)})`); });
       await says(s.page, '#wt-limits [data-limit="maxDailyWorkMinutes"]', /not set — needs the value/);
       await says(s.page, '#wt-leave [data-leave="sick"]', /not set/);
