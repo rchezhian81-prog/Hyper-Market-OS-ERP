@@ -48,6 +48,34 @@ Owner, in writing (11 Dec 2026): the outside audit's Tamil item. Branch `claude/
   2. In Tamil, open **Training and adoption**, **Import & export**, **Payroll legal figures**, **Accounts and Tally names**: no
      English sentences left (only words like GST, PF, Tally).
   3. Ask a Tamil-reading staff member to read these five screens and tell you any word that reads wrongly.
+## Freight on a no-order bill goes into the goods' cost (OB-970, OB-971, D-192, 11 Dec 2026)
+Owner, in writing (11 Dec 2026): **"freight A, quarantine A"**. Branch `claude/no-order-freight-into-cost` (no pull request yet).
+- **Fault (D-192):** freight on a bill with no purchase order stayed on goods received, not in the goods' cost. Since OB-966
+  such a bill is owed with its freight, but the freight was never spread into the stock's cost (that only worked through an
+  order), so the average cost and the closing stock left it out and the goods-received account kept it for ever.
+- **Done (OB-970 "A"):** the freight / other charges on such a bill are spread over what its delivery (or deliveries) brought in
+  by EXACTLY the order bill's rule — by the value paid for, then by the units at each place, to the paisa; only the
+  difference is ever posted; nothing while the bill says **Do not pay this yet** (its charges are held back with it). It happens
+  when the bill is matched to the delivery, and every **Post the payables to the books** brings older bills up to date once.
+  Example: 10 units, ₹500 + ₹50 freight → **₹55 each**; 4 sold → purchases **₹550**, closing stock **₹330**, cost of goods sold
+  **₹220**; the bill's journal ₹550; the goods-received account nets to **zero**. GST on the bill is exactly as before.
+  The accountant's guide (SOP-15, English and Tamil) says it.
+- **Recorded (OB-971 "A"):** quarantined units on a no-order delivery are paid only after a second person releases them — kept
+  as built. Their freight follows: spread over them once released.
+- **Decided under OB-801:** see OB-970 — the catch-up runs inside **Post the payables to the books**, dated when it runs (never
+  back-dated); a later correction under the same match is its own compensating entry; no new screen words (order bills show
+  **Freight and other charges** and no "spread" line; no-order bills already show the same).
+- **Tests:** unit 3; integration 4 cases on memory and real PostgreSQL (₹55 / ₹550 / ₹220 / zero / replay once; two deliveries
+  one bill; quarantine; an order-bill control) and the OB-966 test with a freight line (zero). The three no-order cases and the
+  freight case failed first on main (saved); related payables, bill matching, landed cost, OB-509/556/964/966, month-end and
+  period-books tests pass; OB-966 and G3 browser tests pass.
+- **Owner, in the store (after the next update):**
+  1. Ask the accountant to press **Post the payables to the books** once — any no-order bill with freight already matched
+     gets its freight into the goods' cost then.
+  2. On **Reports → Stock on hand**, an item from such a bill shows a cost that includes the freight (₹55, not ₹50, in the
+     example).
+  3. Nothing to correct by hand: freight on a bill matched in an earlier month goes into cost on the day it is brought up to
+     date, and the month it lands in counts it once (a posted month is never re-opened).
 - **Owner decision needed:** none.
 - **Not done:** nothing.
 
@@ -79,10 +107,10 @@ Owner, in writing (9 Dec 2026): **"bills A"**. Branch `claude/bill-without-order
      were matched to their delivery now appear as journals — one per bill.
   2. On **Supplier bills**, open such a bill: it says **Checked against the delivery (no purchase order)**.
   3. If a bill says **Do not pay this yet**, the supplier billed more than came in — ask the supplier for a corrected bill.
-- **Owner decision needed (money):** (1) freight / other charges printed on a bill with NO order: they are owed to the
-  supplier with the bill, but are not spread into the stock's cost (that spread is the order's), so they stay on the
+- **Owner decision needed (money):** ~~(1) freight / other charges printed on a bill with NO order … stay on the
   goods-received account; (2) goods on a no-order delivery held in quarantine are paid only once a second person releases
-  them into stock. Options are in today's report.
+  them into stock~~ — **answered 11 Dec 2026 ("freight A, quarantine A")**: (1) built in OB-970 / D-192, (2) kept as built
+  (OB-971) — section above.
 - **Not done:** nothing else.
 
 ## Month-end purchases count a matched bill once (OB-964, OB-965, D-187, 9 Dec 2026)

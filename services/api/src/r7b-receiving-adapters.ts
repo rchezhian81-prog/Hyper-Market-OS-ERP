@@ -23,6 +23,7 @@ import { STORE_MANAGER_ROLE_ID } from './roles';
 import { unitsPerLevel, validatePack } from '../../../packages/product/src/pack';
 import { normaliseUom } from '../../../packages/contracts/src/quantity';
 import { receiptCostHooks } from './receipt-cost-adapters';
+import { postNoOrderLandedCostFor } from './p3-procure-adapters';
 import type { GoodsReceiptDeps, GrnRecord, OrderLineCost, ProductReceiptFacts, SupplierBillForReceipt } from '../../inventory/src/goods-receipt';
 import type { ProductReceiptRules } from '../../../packages/receiving/src/index';
 import type { StockCostAdjustment } from '../../inventory/src/landed-cost';
@@ -154,6 +155,10 @@ export function r7bReceiptHooks(input: Base): Pick<GoodsReceiptDeps, 'orderRaise
           }) };
         }),
       ]);
+      // OB-970 · D-192 (owner, 11 Dec 2026, "freight A"): with no order this match is also the bill's check (OB-966) — its
+      // freight / charges go into the goods' cost now, exactly as an order bill's at its match (only the difference posts).
+      const invoiceId = record.billCosts?.at(-1)?.invoiceId;
+      if (record.poId === null && invoiceId !== undefined) await postNoOrderLandedCostFor(input, tenantId, invoiceId, by);
     },
   };
 }

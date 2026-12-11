@@ -65,6 +65,9 @@ list** and **Download to Excel**.
     against the delivery (no purchase order)** and is paid for what the delivery brought in — a bill for more than came
     in says **Do not pay this yet** for the extra. **Post the payables to the books** then puts it in the books like any
     checked bill.
+    Freight and other charges on such a bill go into the goods' cost exactly as on an order bill (OB-970): 10 units,
+    ₹500 + ₹50 freight → ₹55 each, and the goods-received account nets to zero at the month end. Units still in
+    quarantine are paid, and carry the freight, only after a second person releases them (OB-971).
 14. **Paying a supplier** (the bill is matched and may be paid): under **Record a payment to a supplier** choose the
     **Supplier**, type **Amount to pay (₹)**, choose **How it was paid**, tick the bills it settles, and press **Ask for
     approval**. This records a payment — it does not send any money. A different person approves it on their
