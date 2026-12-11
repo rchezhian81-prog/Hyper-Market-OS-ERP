@@ -119,6 +119,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('WF-19 on t
       expect(await o.page.locator('#seal-result li').innerText()).toMatch(/✓ The same export that was sealed[\s\S]*verified against the seal taken at 20\d\d-/);
 
       // ── MG-05 before MG-04: the trial is refused by head office while the blocking problem has no decision.
+      await o.page.click('#tab-trial'); // D-200: the step that holds it
       await o.page.fill('#trial-id', 'trial-1'); await o.page.fill('#trial-rows', '15000'); await o.page.fill('#trial-minutes', '12.5');
       await o.page.fill('#trial-full', '30000'); await o.page.check('#trial-empty');
       await o.page.click('#trial-run');
@@ -127,6 +128,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('WF-19 on t
       expect(await o.page.locator('#trial-result li').count()).toBe(0);
 
       // ── WF-19: the gate read now names the problem and the unsigned figure.
+      await o.page.click('#tab-cutover'); // D-200: the step that holds it
       await o.page.fill('#gate-cutover', 'C-1');
       await o.page.click('#gate-read');
       await o.page.locator('#gate-result li[data-go]').waitFor({ timeout: 15_000 });
@@ -135,6 +137,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('WF-19 on t
       expect(await stateOf('control_totals_signed')).toBe('failed');
 
       // ── MG-04: the owner decides the blocking problem, in writing, on the page.
+      await o.page.click('#tab-codes'); // D-200: the step that holds it
       await o.page.click('#prob-show');
       await o.page.locator('#prob-list li[data-problem="EX-NEG-1"]').waitFor({ timeout: 15_000 });
       expect(await o.page.locator('#prob-list li[data-problem="EX-NEG-1"]').innerText()).toMatch(/⚠ EX-NEG-1 · negative stock · STOPS THE SWITCH-OVER[\s\S]*stock on hand is -4 for Synthetic oil[\s\S]*nobody has decided/);
@@ -150,6 +153,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('WF-19 on t
       await expect.poll(() => status(o.page, 'prob-status')).toBe('✓ Nothing blocking is left');
 
       // ── MG-05: now the trial load is recorded, and its record is on the page: volume, time, projection.
+      await o.page.click('#tab-trial'); // D-200: the step that holds it
       await o.page.click('#trial-run');
       await o.page.locator('#trial-result li[data-trial="trial-1"]').waitFor({ timeout: 15_000 });
       await expect.poll(() => status(o.page, 'trial-status')).toBe('✓ Trial load recorded');
@@ -170,6 +174,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('WF-19 on t
     const second = await open(OWNER2);
     try {
       // ── MG-06: a second owner, who did not run the load, signs it; every figure now agrees and is signed (QG-07).
+      await second.page.click('#tab-trial'); // D-200: the step that holds it
       await second.page.click('#tot-show');
       await second.page.locator('#tot-list li[data-total="CT-STOCK-BR1"]').waitFor({ timeout: 15_000 });
       await second.page.selectOption('#tot-which', 'CT-STOCK-BR1');
@@ -184,6 +189,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('WF-19 on t
 
       // ── WF-19: the gate's own reading — what the page did now passes; the going-back was rehearsed; the store
       // computer's part is NOT KNOWN from the office, so the answer is NOT YET (the GO is said at the store computer).
+      await second.page.click('#tab-cutover'); // D-200: the step that holds it
       await second.page.fill('#gate-cutover', 'C-1');
       await second.page.click('#gate-read');
       await second.page.locator('#gate-result li[data-go]').waitFor({ timeout: 15_000 });

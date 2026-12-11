@@ -103,6 +103,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
       expect(s.writes, 'nothing is written on open').toEqual([]);
       // ── MG-01: two synthetic sources; the paper file's gaps are named by head office.
       await s.page.fill('#src-id', 'old-erp'); await s.page.fill('#src-name', 'Synthetic old shop program');
+      await s.page.click('#src-more > summary'); // D-200: under More …
       await s.page.selectOption('#src-kind', 'erp_database'); await s.page.fill('#src-owner', 'u-it-custodian');
       await s.page.fill('#src-rows', '15000'); await s.page.selectOption('#src-basis', 'counted'); await s.page.fill('#src-retention', '8');
       await s.page.click('#src-add');
@@ -118,6 +119,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
       expect(gaps).toEqual(['paper-ledgers no_named_owner', 'paper-ledgers volume_unknown', 'paper-ledgers no_retention_period', 'paper-ledgers not_extractable']);
 
       // ── MG-03: approve a tax-code mapping in the owner's name; then measure it against the old data.
+      await s.page.click('#tab-codes'); // D-200: the step that holds it
       await s.page.fill('#map-id', 'tax-codes');
       await s.page.selectOption('#map-domain', 'tax_code'); await s.page.fill('#map-old', 'T5'); await s.page.fill('#map-new', '0500'); await s.page.fill('#map-why', 'the old T5 was 5% GST');
       await s.page.click('#map-add');
@@ -136,6 +138,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
       expect(await s.page.locator('#map-result li[data-uncovered="tax_code"]').innerText()).toMatch(/Tax code: T12/);
 
       // ── MG-09: two synthetic item exports.
+      await s.page.click('#tab-changes'); // D-200: the step that holds it
       await s.page.click('#diff-show');
       await s.page.locator('#diff-runs li').first().waitFor({ timeout: 15_000 });
       expect(await s.page.locator('#diff-runs').innerText()).toMatch(/No comparison yet\./);
@@ -150,6 +153,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
       expect(await s.page.locator('#diff-runs li[data-diff="items-1"]').innerText()).toMatch(/⏸ items-1 · Items[\s\S]*1 new · 1 changed · 1 gone · 0 same · 3 still to decide[\s\S]*items-loaded\.csv → items-latest\.csv · u-owner/);
 
       // ── MG-12: blocked three ways, by name; the old data is never deleted.
+      await s.page.click('#tab-retire'); // D-200: the step that holds it
       await s.page.fill('#ar-id', 'arch-1'); await s.page.fill('#ar-source', 'old-erp'); await s.page.fill('#ar-digest', 'synthetic-digest-1');
       await s.page.fill('#ar-rows', '15000'); await s.page.fill('#ar-on', '2026-11-01'); await s.page.fill('#ar-years', '8');
       await s.page.fill('#ar-earliest', '2019-04-01'); await s.page.fill('#ar-latest', '2026-10-31');
@@ -169,6 +173,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
   it('MG-07 the manager proposes leaving records behind and the owner rejects in writing; MG-11 the night; MG-08 a second owner approves undoing the opening load', async () => {
     const m = await open(MGR);
     try {
+      await m.page.click('#tab-left'); // D-200: the step that holds it
       await m.page.click('#excl-show');
       await m.page.locator('#excl-list li').first().waitFor({ timeout: 15_000 });
       expect(await m.page.locator('#excl-decide').isHidden()).toBe(true); // only the owner decides (OD-05)
@@ -185,6 +190,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
 
     const o = await open(OWNER);
     try {
+      await o.page.click('#tab-left'); // D-200: the step that holds it
       await o.page.click('#excl-show');
       await o.page.locator('#excl-list li[data-exclusion="scans-2019"]').waitFor({ timeout: 15_000 });
       await o.page.selectOption('#excl-which', 'scans-2019');
@@ -197,6 +203,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
       expect(await o.page.locator('#excl-list li[data-exclusion="scans-2019"]').innerText()).toMatch(/✗ scans-2019 · rejected by the owner[\s\S]*decided by: u-owner — “Keep them — the supplier may still ask about 2019\.”/);
 
       // ── MG-11: the window the GO opened, and the night check against the owner's agreed limits.
+      await o.page.click('#tab-night'); // D-200: the step that holds it
       await o.page.fill('#cutover-id', 'C-1');
       await o.page.click('#window-show');
       await o.page.locator('#night-result li[data-window]').waitFor({ timeout: 15_000 });
@@ -222,6 +229,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
 
     const second = await open(OWNER2);
     try {
+      await second.page.click('#tab-night'); // D-200: the step that holds it
       await second.page.fill('#load-id', LOAD);
       await second.page.click('#reverse-approve');
       await second.page.locator('#reverse-result li[data-approved="true"]').waitFor({ timeout: 15_000 });

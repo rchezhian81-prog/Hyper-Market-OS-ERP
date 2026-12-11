@@ -109,6 +109,7 @@ function paint() {
     const li = document.createElement('li');
     const a = document.createElement('a');
     a.href = step.anchor; a.dataset.control = step.control; a.dataset.step = step.anchor.slice(1);
+    a.addEventListener('click', () => window.sreChrome?.reveal($(step.anchor.slice(1)))); // D-200: opens the step that holds it
     a.append(text('b', step.control), text('span', t(step.word)));
     li.append(a);
     return li;
@@ -133,7 +134,33 @@ function paint() {
   paintDomains();
   paintProblems();
   paintTotals();
+  paintSteps();
 }
+
+// D-200 · OB-975: the controls in nine steps on the shared tab tiles, the rarely used fields under "More …", in the
+// reader's language. A step whose every part this person may not see is left out.
+const D200_WORDS = {
+  en: {
+    source: '1 · What it keeps and its seal', codes: '2 · Codes and problems', trial: '3 · Trial load and figures', left: '4 · Records left behind',
+    night: '5 · Switch-over night and going back', changes: '6 · Changes after the extract', books: '7 · Running both', cutover: '8 · Can we switch over',
+    retire: '9 · Switching the old system off', srcMore: 'More details — who owns it, how big, how long it is kept', mapMore: 'More options — the mapping\'s version',
+  },
+  ta: {
+    source: '1 · என்ன வைத்திருக்கிறது, அதன் முத்திரை', codes: '2 · குறியீடுகளும் சிக்கல்களும்', trial: '3 · சோதனை ஏற்றமும் எண்களும்', left: '4 · விட்டுச்செல்லும் பதிவுகள்',
+    night: '5 · மாற்ற இரவும் திரும்பச் செல்லுதலும்', changes: '6 · இறுதி ஏற்றுமதிக்குப் பின் மாற்றங்கள்', books: '7 · இரண்டையும் இயக்குதல்', cutover: '8 · மாறலாமா',
+    retire: '9 · பழைய அமைப்பை நிறுத்துதல்', srcMore: 'மேலும் விவரங்கள் — உரிமையாளர், அளவு, வைத்திருக்கும் காலம்', mapMore: 'மேலும் விருப்பங்கள் — வரைபடத்தின் பதிப்பு',
+  },
+};
+const STEP_VIEWS = ['source', 'codes', 'trial', 'left', 'night', 'changes', 'books', 'cutover', 'retire'];
+function paintSteps() {
+  const w = D200_WORDS[lang] ?? D200_WORDS.en;
+  for (const step of STEP_VIEWS) {
+    $(`tab-${step}`).textContent = w[step];
+    $(`tab-${step}`).hidden = [...$(`view-${step}`).children].every((c) => c.hidden);
+  }
+  $('src-more-h').textContent = w.srcMore; $('map-more-h').textContent = w.mapMore;
+}
+document.addEventListener('DOMContentLoaded', paintSteps); // after the evidence part has decided its own sections
 
 // ── MG-01 ─────────────────────────────────────────────────────────────────────────────────────────────────
 function addSource() {
