@@ -28,7 +28,8 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
   - **OB-980:** the shop runs café / fresh food, online orders, loyalty, gift cards, business (credit) customers, rented
     counters, self-checkout and payroll today; the Simple shop menu must keep every screen these need.
   - **OB-981:** all staff work in English; Tamil stays, but full Tamil cover is no longer a go-live condition.
-  - **OB-982:** the repository is to be private; the owner changes it himself (consistent with OA-14).
+  - **OB-982:** the repository is to be private — then, told the cost (≈43,000 check minutes a month against 2,000 free;
+    branch protection off on a free private project; the store PC's download key), the owner chose **A: stay public for now**.
 - **Built (D-203):** #1026 hid **Concessions** (rented counters). It is back on the Simple shop menu (15 screens hidden,
   the owner's menu 161, the manager's 142). Every other needed screen was already kept; a test holds the whole list.
   Settings words (English and Tamil), SOP-16 and SOP-15 updated; SOP-15 no longer says concessions are "not in use".
