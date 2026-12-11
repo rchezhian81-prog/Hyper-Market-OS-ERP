@@ -46,6 +46,7 @@
       .wide { overflow-x: auto; max-width: 100%; }
       ul.simple-list { margin: 8px 0 0; padding-left: 20px; columns: 2 220px; font-size: 14px; }
       details > summary { cursor: pointer; min-height: var(--tap); padding: 12px 0; box-sizing: border-box; font-weight: 600; }
+      .view { display: grid; gap: 16px; min-width: 0; }
       [hidden] { display: none !important; }
     </style>
   </head>
@@ -71,13 +72,27 @@
         <p class="status" id="simple-shop-status" role="status" aria-live="polite"></p>
         <details id="simple-shop-which"><summary id="simple-shop-which-h"></summary><ul class="simple-list" id="simple-shop-screens"></ul></details>
       </section>
-      <section id="list" hidden aria-labelledby="list-h">
-        <h3 id="list-h"></h3>
-        <p class="status" id="list-status" role="status" aria-live="polite"></p>
-        <ul class="rows" id="rows"></ul>
-      </section>
+      <!-- D-200 · OB-975: the three parts of this page are tabs (the shared tiles, wired by the chrome); a #hash opens its tab. -->
+      <nav id="tabs" aria-label="Sections" data-sre-auto>
+        <button id="tab-list" type="button" aria-current="page">Settings in force</button>
+        <button id="tab-working" type="button">Working time and leave</button>
+        <button id="tab-rules" type="button">Shop rules — the numbers</button>
+      </nav>
+      <div id="view-list" class="view">
+        <section id="list" hidden aria-labelledby="list-h">
+          <h3 id="list-h"></h3>
+          <p class="status" id="list-status" role="status" aria-live="polite"></p>
+          <ul class="rows" id="rows"></ul>
+          <!-- D-200 · OB-975: settings rarely changed, while still on their safe default, wait here until asked for. -->
+          <details id="more-settings" hidden><summary id="more-settings-h">More settings</summary><ul class="rows" id="more-rows"></ul></details>
+        </section>
+      </div>
       <!-- W5 (C18 · OB-152 · OB-155 · OB-156): working-time limits, leave types and holidays — settings-working-time.js. -->
-      <section id="working-time" hidden aria-labelledby="wt-h"></section>
+      <div id="view-working" class="view" hidden>
+        <section id="working-time" hidden aria-labelledby="wt-h"></section>
+      </div>
+      <!-- W5: the owner's shop rules (numbers) — w5-sections.js draws its section into this slot. -->
+      <div id="view-rules" class="view" hidden data-w5-slot="w5-policy"></div>
     </main>
     <script src="./web-erp.bundle.js" type="module"></script>
     <script src="./settings.js" type="module"></script>

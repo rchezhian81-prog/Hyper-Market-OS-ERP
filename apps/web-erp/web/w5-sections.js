@@ -123,7 +123,7 @@ for (const sec of sections) {
   s.append(h, lead);
   painters.push(() => { h.textContent = sec.heading(lang()); lead.textContent = sec.lead(lang()); });
   for (const a of sec.actions) { const r = drawAction(sec, a, s); if (r !== null) opening.push(r); }
-  main.append(s);
+  (document.querySelector(`[data-w5-slot="${sec.id}"]`) ?? main).append(s); // D-200: a page may give a section its tab
 }
 const repaint = () => { for (const p of painters) p(); };
 repaint();

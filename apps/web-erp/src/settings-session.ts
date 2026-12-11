@@ -39,6 +39,9 @@ export const SETTINGS_COPY = {
     turnOn: 'Turn on Simple shop', turnOff: 'Turn off Simple shop (show all screens)', simpleWhich: 'The 16 screens',
     simpleSaved: 'Saved (version {v}). The menus change when the store computer next takes its update from head office — within 5 minutes.',
     simpleCannot: 'Only a person with the setup permission (the owner) can switch it.',
+    // D-200 · OB-975: the page's three tabs, and the settings rarely changed kept until asked for.
+    tabList: 'Settings in force', tabWorking: 'Working time and leave', tabRules: 'Shop rules — the numbers',
+    moreSettings: 'More settings — rarely changed, still on their safe default ({n})',
   },
   ta: {
     title: 'அமைப்புகள்',
@@ -60,6 +63,8 @@ export const SETTINGS_COPY = {
     turnOn: 'எளிய கடையை இயக்கு', turnOff: 'எளிய கடையை அணை (எல்லா திரைகளையும் காட்டு)', simpleWhich: 'அந்த 16 திரைகள்',
     simpleSaved: 'சேமிக்கப்பட்டது (பதிப்பு {v}). கடைக் கணினி அடுத்து தலைமை அலுவலகத்திலிருந்து புதுப்பிப்பைப் பெறும்போது பட்டியல்கள் மாறும் — 5 நிமிடங்களுக்குள்.',
     simpleCannot: 'அமைப்பு அனுமதி உள்ளவர் (உரிமையாளர்) மட்டுமே இதை மாற்ற முடியும்.',
+    tabList: 'நடைமுறையில் உள்ள அமைப்புகள்', tabWorking: 'வேலை நேரமும் விடுப்பும்', tabRules: 'கடை விதிகள் — எண்கள்',
+    moreSettings: 'மேலும் அமைப்புகள் — அரிதாக மாற்றப்படுபவை, இன்னும் பாதுகாப்பான இயல்பு மதிப்பில் ({n})',
   },
 } as const;
 
