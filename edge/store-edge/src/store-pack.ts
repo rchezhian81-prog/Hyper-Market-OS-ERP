@@ -1045,6 +1045,11 @@ export interface PackPolicies {
    */
   readonly guestSalesOnly?: boolean;
   /**
+   * OB-972 (owner, 11 Dec 2026, "menu A"): `true` → the "Simple shop" switch is on — every menu this box draws leaves out the
+   * fixed list of screens a single shop does not use (apps/web-erp/src/navigation.ts `SIMPLE_SHOP_HIDDEN`). Absent is off.
+   */
+  readonly simpleShop?: boolean;
+  /**
    * OB-256 · OB-258 (owner, 20 Oct 2026): `true` → this store's tills are in the MIRROR PILOT — every sale and refund is
    * recorded as "Paid on old system", and nothing else. Optional: absent is off (the box's own `EDGE_MIRROR_PILOT=1` can
    * also turn it on). Needs guest sales only on too.

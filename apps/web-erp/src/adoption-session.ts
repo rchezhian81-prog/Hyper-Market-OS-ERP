@@ -62,6 +62,37 @@ export function adoptionOutcomeWords(lang: Lang, out: Outcome<unknown>): string 
   return w('saved');
 }
 
+/**
+ * D-189 (outside audit, 11 Dec 2026): why the gate is not GO, in the reader's language. On the English screen these are head
+ * office's own lines (`why`), unchanged. On the Tamil screen the page says the same lines in Tamil from the gate's own
+ * readings (each role's verdict, its people's gaps, the floor champions) — never a machine translation of head office's
+ * sentence, and one line for each line head office wrote (packages/workforce/src/adoption-gate.ts).
+ */
+export function gateReasons(lang: Lang, gate: GateRead, roleName: (roleId: string) => string): readonly string[] {
+  if (lang === 'en') return gate.why;
+  const out: string[] = [];
+  if (gate.roles.length === 0) out.push('இன்னும் எந்தப் பணியும் மதிப்பிடப்படவில்லை: பாடத்திட்டமும் இல்லை, பணியாளர் பட்டியலில் யாரும் இல்லை.');
+  for (const r of gate.roles) {
+    const role = roleName(r.roleId);
+    if (!r.curriculum.approved) { out.push(`${role}: இந்தப் பணியின் பாடத்திட்டத்துக்கு உரிமையாளர் இன்னும் ஒப்புதல் தரவில்லை, எனவே இது நிரூபிக்கப்படவில்லை.`); continue; }
+    if (r.gaps.length > 0) {
+      for (const g of r.gaps) {
+        const parts = [g.notCompetent.length > 0 ? `${adoptionWords('ta', 'notCompetent')} ${g.notCompetent.join(', ')}` : '', g.notAcknowledged.length > 0 ? `${adoptionWords('ta', 'notAcknowledged')} ${g.notAcknowledged.join(', ')}` : ''].filter((x) => x !== '');
+        out.push(`${role}: ${g.name} (${g.employeeId}) — ${parts.join('; ')}.`);
+      }
+      continue;
+    }
+    if (r.people === 0) out.push(`${role}: பணியாளர் பட்டியலில் இந்தப் பணியில் யாரும் இல்லை.`);
+  }
+  const departments = gate.floorSupport.departments;
+  if (departments.length === 0) out.push('தள உதவி: எந்தத் துறையும் பதிவு செய்யப்படவில்லை, எனவே எந்தத் தளச் சாம்பியனையும் பெயரிட முடியாது (அமைக்கப்படவில்லை).');
+  for (const d of departments) {
+    if (d.state === 'not_set') out.push(`தள உதவி: ${d.name} துறைக்குத் தளச் சாம்பியன் இல்லை (அமைக்கப்படவில்லை).`);
+    if (d.state === 'champion_left') out.push(`தள உதவி: ${d.name} துறையின் தளச் சாம்பியன் ${d.champion ?? ''} பணியாளர் பட்டியலில் இல்லை.`);
+  }
+  return out;
+}
+
 export const rupees = (minor: number): string => `₹${(minor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const hoursOf = (minutes: number): string => `${Number((minutes / 60).toFixed(2))}`;
 

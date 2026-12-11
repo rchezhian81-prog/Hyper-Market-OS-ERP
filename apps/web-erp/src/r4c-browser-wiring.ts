@@ -4,7 +4,7 @@
 
 import { createAuditLogSession, auditLogWords, auditLogOutcomeWords, stateWords } from './audit-log-session';
 import { createStaffSession, staffWords, staffOutcomeWords } from './staff-session';
-import { createSettingsSession, settingsWords, settingsOutcomeWords, valueWords } from './settings-session';
+import { createSettingsSession, settingsWords, settingsOutcomeWords, valueWords, simpleShopScreens, SIMPLE_SHOP_KEY } from './settings-session';
 import { createPoshCommitteeSession, poshCommitteeWords, poshCommitteeOutcomeWords } from './posh-committee-session';
 import { createBranchesSession, branchesWords, branchesOutcomeWords, NEXT } from './branches-session';
 import { createDncSession, dncWords, dncOutcomeWords, DNC_CHANNELS, DNC_SOURCES } from './do-not-contact-session';
@@ -24,7 +24,7 @@ export function wireRound4c(win: Record<string, unknown>, viewerIdentity: (raw: 
     win['auditLog'] = { session: createAuditLogSession({ viewer: viewerIdentity(win['auditLogData']) }), words: auditLogWords, outcomeWords: auditLogOutcomeWords, stateWords, moment: shopMomentOf };
   }
   if (win['settingsData'] !== undefined) {
-    win['settings'] = { session: createSettingsSession({ viewer: viewerIdentity(win['settingsData']) }), words: settingsWords, outcomeWords: settingsOutcomeWords, valueWords };
+    win['settings'] = { session: createSettingsSession({ viewer: viewerIdentity(win['settingsData']) }), words: settingsWords, outcomeWords: settingsOutcomeWords, valueWords, simpleShopScreens, simpleShopKey: SIMPLE_SHOP_KEY };
   }
   if (win['poshCommitteeData'] !== undefined) {
     win['poshCommittee'] = { session: createPoshCommitteeSession({ viewer: viewerIdentity(win['poshCommitteeData']) }), words: poshCommitteeWords, outcomeWords: poshCommitteeOutcomeWords, moment: shopMomentOf };

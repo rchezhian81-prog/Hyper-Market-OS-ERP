@@ -195,7 +195,7 @@ export function defaultExportPeriod(nowIso: string): ExportPeriodInput {
 export type CopyKey =
   | 'title' | 'lead' | 'langName' | 'nobodyNamed' | 'staleShell' | 'sampleData'
   | 'exportHeading' | 'exportLead' | 'exportBtn' | 'sensitiveTag' | 'noExport'
-  | 'recentHeading' | 'recentEmpty' | 'rowsLabel' | 'redactedLabel'
+  | 'recentHeading' | 'recentEmpty' | 'rowsLabel' | 'redactedLabel' | 'columnsLabel'
   | 'importHeading' | 'importLead' | 'templateLabel' | 'fileLabel' | 'filePlaceholder'
   | 'totalLabel' | 'validateBtn' | 'jobLabel' | 'whyLabel' | 'whyPlaceholder' | 'askBtn' | 'commitBtn'
   | 'previewValid' | 'previewErrors' | 'previewDupes' | 'previewReconciles' | 'previewNotReconcile' | 'previewReady' | 'previewNotReady'
@@ -221,7 +221,7 @@ export const DATA_IO_COPY: BilingualCopy<CopyKey> = {
     staleShell: 'No connection to the store computer. This page is what it was last told, at', sampleData: 'Sample data — this is not your shop.',
     exportHeading: 'Take data out', exportLead: 'Every export is written to an open CSV and logged — who took what, when. Columns marked sensitive are hidden unless you are allowed to see them.',
     exportBtn: 'Export', sensitiveTag: 'sensitive', noExport: 'You do not have permission to export data.',
-    recentHeading: 'Recent exports', recentEmpty: 'No exports yet.', rowsLabel: 'rows', redactedLabel: 'hidden columns',
+    recentHeading: 'Recent exports', recentEmpty: 'No exports yet.', rowsLabel: 'rows', redactedLabel: 'hidden columns', columnsLabel: 'Columns in the file',
     importHeading: 'Bring data in', importLead: 'Pick what you are loading, paste the file and check it. Give the load a name, say why, and ask for approval. Nothing is applied until a second person (not you) approves it on their Approvals page — then you load it.',
     templateLabel: 'What are you loading', fileLabel: 'The file (first row is the column names)', filePlaceholder: 'sku,name,price\nRICE5,Rice 5kg,45000',
     totalLabel: 'Declared total (whole paise, financial loads only)', validateBtn: 'Check the file',
@@ -280,7 +280,7 @@ export const DATA_IO_COPY: BilingualCopy<CopyKey> = {
     staleShell: 'கடை கணினியுடன் இணைப்பு இல்லை. இந்தப் பக்கம் கடைசியாகச் சொல்லப்பட்டது:', sampleData: 'மாதிரித் தகவல் — இது உங்கள் கடை அல்ல.',
     exportHeading: 'தரவை வெளியே எடு', exportLead: 'ஒவ்வொரு ஏற்றுமதியும் திறந்த CSV-ஆக எழுதப்பட்டு பதிவு செய்யப்படும் — யார் எதை எப்போது எடுத்தார் என்பது. உணர்திறன் கொண்ட நெடுவரிசைகள் உங்களுக்கு அனுமதி இருந்தால் மட்டுமே காட்டப்படும்.',
     exportBtn: 'ஏற்றுமதி', sensitiveTag: 'உணர்திறன்', noExport: 'தரவை ஏற்றுமதி செய்ய உங்களுக்கு அனுமதி இல்லை.',
-    recentHeading: 'சமீபத்திய ஏற்றுமதிகள்', recentEmpty: 'இதுவரை ஏற்றுமதிகள் இல்லை.', rowsLabel: 'வரிசைகள்', redactedLabel: 'மறைக்கப்பட்ட நெடுவரிசைகள்',
+    recentHeading: 'சமீபத்திய ஏற்றுமதிகள்', recentEmpty: 'இதுவரை ஏற்றுமதிகள் இல்லை.', rowsLabel: 'வரிசைகள்', redactedLabel: 'மறைக்கப்பட்ட நெடுவரிசைகள்', columnsLabel: 'கோப்பில் உள்ள நெடுவரிசைகள்',
     importHeading: 'தரவை உள்ளே கொண்டு வா', importLead: 'எதை ஏற்றுகிறீர்கள் என்பதைத் தேர்ந்தெடுத்து, கோப்பை ஒட்டி, சரிபார்க்கவும். ஏற்றத்திற்கு ஒரு பெயர் கொடுத்து, ஏன் என்று சொல்லி, அனுமதி கேளுங்கள். இரண்டாம் நபர் (நீங்கள் அல்ல) தனது அனுமதிகள் பக்கத்தில் அனுமதிக்கும் வரை எதுவும் பயன்படுத்தப்படாது — பிறகு நீங்கள் ஏற்றலாம்.',
     templateLabel: 'எதை ஏற்றுகிறீர்கள்', fileLabel: 'கோப்பு (முதல் வரிசை நெடுவரிசைப் பெயர்கள்)', filePlaceholder: 'sku,name,price\nRICE5,அரிசி 5கிலோ,45000',
     totalLabel: 'அறிவிக்கப்பட்ட மொத்தம் (முழு பைசா, நிதி ஏற்றங்களுக்கு மட்டும்)', validateBtn: 'கோப்பைச் சரிபார்',

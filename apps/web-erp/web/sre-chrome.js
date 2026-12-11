@@ -46,6 +46,7 @@
       findScreenHint: 'Find a screen — type a word like cash, GST or expiry', matchesOne: '1 screen matches', matchesMany: '{n} screens match',
       pinned: 'Pinned', recent: 'Recently opened', pinPage: 'Pin this page', unpinPage: 'Unpin this page',
       more: 'More',
+      simpleShopOn: 'Simple shop is on — {n} screens hidden.', simpleShopShowAll: 'Show all', simpleShopAsk: 'Ask the owner to switch it off on Settings.', // OB-972
       signOut: 'Sign out', productLine: 'Tamil Nadu hypermarket ERP', account: 'Your account', signedInAs: 'Signed in as',
       storeAlarm: 'The store computer needs you',
       storeCopy: 'These figures are the store computer\'s copy of head office\'s records, as head office last sent it at {at} ({age}). Anything changed at head office since then is not shown yet.',
@@ -73,6 +74,7 @@
       findScreenHint: 'திரையைத் தேடு — பணம், ஜிஎஸ்டி, காலாவதி போன்ற சொல்லைத் தட்டச்சு செய்க', matchesOne: '1 திரை பொருந்துகிறது', matchesMany: '{n} திரைகள் பொருந்துகின்றன',
       pinned: 'மேலே வைத்தவை', recent: 'சமீபத்தில் திறந்தவை', pinPage: 'இந்தப் பக்கத்தை மேலே வை', unpinPage: 'மேலிருந்து எடு',
       more: 'மேலும்',
+      simpleShopOn: 'எளிய கடை இயக்கத்தில் உள்ளது — {n} திரைகள் மறைக்கப்பட்டுள்ளன.', simpleShopShowAll: 'அனைத்தையும் காட்டு', simpleShopAsk: 'அமைப்புகளில் அதை அணைக்க உரிமையாளரைக் கேளுங்கள்.', // OB-972
       signOut: 'வெளியேறு', productLine: 'தமிழ்நாடு ஹைப்பர் மார்க்கெட் ERP', account: 'உங்கள் கணக்கு', signedInAs: 'உள்நுழைந்தவர்',
       storeAlarm: 'கடை கணினிக்கு உங்கள் கவனம் தேவை',
       storeCopy: 'இந்த எண்கள் தலைமை அலுவலகப் பதிவுகளின் கடைக் கணினி நகல் — தலைமை அலுவலகம் கடைசியாக {at} அன்று அனுப்பியது ({age}). அதன் பிறகு தலைமை அலுவலகத்தில் மாறியவை இன்னும் காட்டப்படவில்லை.',
@@ -627,6 +629,23 @@
       (more && key !== 'Daily' ? more.body : scroller).append(section);
     }
     if (more) scroller.append(more.section); // after the daily list, which the box always sends first
+    // OB-972 (P-08 — nothing hidden silently): while "Simple shop" hides screens from this person's menu, its last line says
+    // how many, and links to Settings where it is switched off (or, for someone who cannot open Settings, says whom to ask).
+    const simple = nav.simpleShop && Number.isInteger(nav.simpleShop.hidden) && nav.simpleShop.hidden > 0 ? nav.simpleShop : null;
+    if (simple) {
+      const line = document.createElement('p');
+      line.className = 'who-can sre-simple-shop';
+      line.style.marginTop = '8px';
+      line.append(document.createTextNode(`${t('simpleShopOn').replace('{n}', String(simple.hidden))} `));
+      if (typeof simple.settingsPath === 'string' && simple.settingsPath.startsWith('/')) {
+        const a = document.createElement('a');
+        a.href = `${simple.settingsPath}#simple-shop`;
+        a.textContent = t('simpleShopShowAll');
+        a.style.cssText = 'color:var(--on-rail);text-decoration:underline;font-weight:600'; // inline: the shared CSS is another change's
+        line.append(a);
+      } else line.append(document.createTextNode(t('simpleShopAsk')));
+      scroller.append(line);
+    }
     if (branch) panel.append(branch);
     panel.append(personCard(nav));
     // Batch 18a: the box's Sign out bar moves into the menu, under the person — part of the menu, never floating over the
@@ -1047,6 +1066,8 @@
     card.append(mark, words, dot);
     return card;
   }
+  // D-189: the person's role in the language shown — the role catalogue's Tamil name when the box carries it.
+  const personRole = (person) => (lang() === 'ta' && typeof person.roleTa === 'string' && person.roleTa !== '' ? person.roleTa : person.role);
   function personCard(nav) {
     const person = nav.person && typeof nav.person.name === 'string' && nav.person.name !== '' ? nav.person : null;
     if (!person) {
@@ -1068,7 +1089,7 @@
     const b = document.createElement('b');
     b.textContent = person.name;
     const small = document.createElement('small');
-    small.textContent = person.role ?? String(nav.userId ?? '');
+    small.textContent = personRole(person) ?? String(nav.userId ?? '');
     words.append(b, small);
     card.append(avatar, words);
     return card;
@@ -1254,7 +1275,7 @@
     const b = document.createElement('b');
     b.textContent = person.name;
     const small = document.createElement('small');
-    small.textContent = person.role ?? String(nav.userId ?? '');
+    small.textContent = personRole(person) ?? String(nav.userId ?? '');
     who.append(document.createTextNode(`${t('signedInAs')} `), b, small);
     const parts = [who];
     const press = byId('sre-office-sign-out') ?? document.querySelector('#sre-sign-out button');

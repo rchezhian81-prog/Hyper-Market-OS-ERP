@@ -94,7 +94,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('attendance
       const said = await exportDays(page, '2026-09-01', '2026-09-03');
       expect(said).toMatch(/^Exported 5 rows\. Saved to this computer as \S+/); // Round B: the file is handed to the browser
       expect(await page.getAttribute('#export-result', 'class')).toContain('tone-ok');
-      await page.locator('#recent-exports .row', { hasText: 'attendance — 5' }).waitFor({ timeout: 15_000 });
+      await page.locator('#recent-exports .row', { hasText: 'Attendance — 5' }).waitFor({ timeout: 15_000 });
       const log = await attendanceLog();
       expect(log.map((e) => [e.userId, e.rowCount, e.period])).toEqual([[OWNER, 5, { from: '2026-09-01', to: '2026-09-03' }]]);
     } finally {
