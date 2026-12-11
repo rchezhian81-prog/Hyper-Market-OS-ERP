@@ -37,7 +37,7 @@ export interface NavigationPayload {
   readonly userId: string | null;
   readonly branchId: string | null;
   /** The person's name and role as the pack's `people` section and role catalogue say them — null when the pack carries none (the rail then shows the id). */
-  readonly person: { readonly name: string; readonly role: string | null } | null;
+  readonly person: { readonly name: string; readonly role: string | null; readonly roleTa?: string } | null;
   /** The branch's name from the pack's policies — null when the pack carries none. */
   /** The branch's name and — batch 15, when store setup holds one — its town or city, shown under the name. */
   readonly branch: { readonly name: string; readonly town?: string } | null;
@@ -82,7 +82,10 @@ export function personOf(userId: string | null, pack: StorePack): NavigationPayl
   const assigned = pack.roleAssignments.known ? assignmentsFrom(pack.roleAssignments.value).find((a) => a.userId === userId)?.roleId ?? null : null;
   const roleId = me.roleId ?? assigned;
   const role = roleId === null ? null : roles.find((r) => r.id === roleId)?.name ?? null;
-  return { name: me.displayName, role };
+  // D-189: the role's own Tamil name (the role catalogue's `nameTa`), so the menu says it in Tamil after the switch.
+  const row = roleId === null || !pack.roles.known ? undefined : pack.roles.value.find((r) => isRecord(r) && r['id'] === roleId);
+  const roleTa = isRecord(row) && typeof row['nameTa'] === 'string' && row['nameTa'].trim() !== '' ? row['nameTa'].trim() : undefined;
+  return { name: me.displayName, role, ...(role !== null && roleTa !== undefined ? { roleTa } : {}) };
 }
 
 /** The branch's name from the pack's policies, when the pack carries one. */

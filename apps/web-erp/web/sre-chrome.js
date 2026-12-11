@@ -1047,6 +1047,8 @@
     card.append(mark, words, dot);
     return card;
   }
+  // D-189: the person's role in the language shown — the role catalogue's Tamil name when the box carries it.
+  const personRole = (person) => (lang() === 'ta' && typeof person.roleTa === 'string' && person.roleTa !== '' ? person.roleTa : person.role);
   function personCard(nav) {
     const person = nav.person && typeof nav.person.name === 'string' && nav.person.name !== '' ? nav.person : null;
     if (!person) {
@@ -1068,7 +1070,7 @@
     const b = document.createElement('b');
     b.textContent = person.name;
     const small = document.createElement('small');
-    small.textContent = person.role ?? String(nav.userId ?? '');
+    small.textContent = personRole(person) ?? String(nav.userId ?? '');
     words.append(b, small);
     card.append(avatar, words);
     return card;
@@ -1247,7 +1249,7 @@
     const b = document.createElement('b');
     b.textContent = person.name;
     const small = document.createElement('small');
-    small.textContent = person.role ?? String(nav.userId ?? '');
+    small.textContent = personRole(person) ?? String(nav.userId ?? '');
     who.append(document.createTextNode(`${t('signedInAs')} `), b, small);
     const parts = [who];
     const press = byId('sre-office-sign-out') ?? document.querySelector('#sre-sign-out button');

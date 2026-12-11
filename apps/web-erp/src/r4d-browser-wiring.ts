@@ -2,7 +2,7 @@
 // the shared bundle entry (browser-entry.ts) carries one import and one call. Each page's tested session is attached to its
 // own window global from the viewer the front door injected (identity only). Nothing is read or written here.
 
-import { createPostingMapSession, postingMapWords, postingMapOutcomeWords, kindWords, componentWords } from './posting-map-session';
+import { createPostingMapSession, postingMapWords, postingMapOutcomeWords, kindWords, componentWords, accountWords } from './posting-map-session';
 import {
   createFacilitiesSetupSession, facilitiesSetupWords, facilitiesSetupOutcomeWords, celsius,
   ASSET_KINDS, CRITICALITIES, SERVICE_KINDS, SCHEDULE_CATEGORIES, FREQUENCIES, CHECK_KINDS,
@@ -30,7 +30,7 @@ export function wireRound4d(win: Record<string, unknown>, viewerIdentity: (raw: 
   if (win['postingMapData'] !== undefined) {
     win['postingMap'] = {
       session: createPostingMapSession({ viewer: viewerIdentity(win['postingMapData']) }), words: postingMapWords, outcomeWords: postingMapOutcomeWords,
-      kindWords, componentWords, moment: shopMomentOf,
+      kindWords, componentWords, accountWords, moment: shopMomentOf,
     };
   }
   if (win['facilitiesSetupData'] !== undefined) {

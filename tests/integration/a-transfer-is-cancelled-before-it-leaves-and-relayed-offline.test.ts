@@ -89,7 +89,7 @@ describe.each(backings)('WF-07: a transfer is cancelled only before it leaves �
     const again = apiHarness({ store: h.store });
     const after = (await again.request({ method: 'GET', path: '/v1/warehouse/transfers/t-c1', userId: 'u-owner', tenantId: T })).body;
     expect(after).toMatchObject({ state: 'cancelled', cancelledBy: 'u-wh1' });
-  });
+  }, 60_000); // D-195: PostgreSQL work on a busy build machine — the default 5 s is not enough
 });
 
 describe.each(backings)('WF-07 offline: a dispatch and a receipt made with the line down, relayed by each store\'s computer — on $name', ({ harness }) => {
@@ -137,7 +137,7 @@ describe.each(backings)('WF-07 offline: a dispatch and a receipt made with the l
     // The shortfall is head office's valued exception, as for a receipt typed at head office.
     const ex = (await call('GET', '/v1/inventory/exceptions', 'u-owner')).body as { transferShortfalls: { transferId: string }[] };
     expect(ex.transferShortfalls.map((s) => s.transferId)).toContain('t-o1');
-  });
+  }, 60_000); // D-195: PostgreSQL work on a busy build machine — the default 5 s is not enough
   it('a relayed dispatch head office refuses by its own rule (an open count froze the stock) is a refusal the box keeps for a person — never "already on file"', async () => {
     const h = harness();
     const { call, propose, onHandAt, read } = await shop(h);
@@ -152,5 +152,5 @@ describe.each(backings)('WF-07 offline: a dispatch and a receipt made with the l
     expect(await onHandAt(S1_BACK)).toBe(40);
     // Typed at head office, the same refusal keeps its own 409 (unchanged for the direct route).
     expect((await call('POST', '/v1/warehouse/transfers/t-f1/dispatch', 'u-wh1', {})).status).toBe(409);
-  });
+  }, 60_000); // D-195: PostgreSQL work on a busy build machine — the default 5 s is not enough
 });

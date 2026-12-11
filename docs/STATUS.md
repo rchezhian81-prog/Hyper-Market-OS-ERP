@@ -19,6 +19,35 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## Tamil on five more screens, and findings in plain words (D-189, 11 Dec 2026)
+Owner, in writing (11 Dec 2026): the outside audit's Tamil item. Branch `claude/audit11-tamil-words` (no pull request yet).
+- **Fault (D-189):** in Tamil, **Training and adoption**, **Bill findings and attendance flags**, **Import & export**,
+  **Payroll legal figures** and **Accounts and Tally names** kept many English lines; on **Bill findings** each group was
+  headed by head office's raw code (`cashier_not_verified_at_store`, `product_not_in_catalogue`) in both languages.
+- **Done (OB-967):** every fixed line on the five screens is in Tamil after the switch, using the Tamil words already used
+  elsewhere. **Bill findings:** all 44 kinds of finding the system raises have a plain name and a "what to do" in English
+  and Tamil (e.g. **Not confirmed as signed in at a till** / **கல்லாவில் உள்நுழைந்தவர் என உறுதிசெய்யப்படவில்லை**); on the
+  Tamil screen head office's English sentence is one press away. **Training and adoption:** the gate's reasons and the
+  owner's guide titles in Tamil. **Import & export:** each record by name; the file's column codes under **Columns in the
+  file**. **Payroll legal figures:** the figures, units, what is missing and the payslip items in Tamil. **Accounts and
+  Tally names:** accounts by plain Tamil names (the codes stay in the account's details). The menu shows the person's
+  role in Tamil.
+- **A Tamil reader should check the new words** (the finding names and actions, the account names, the payroll legal
+  figures, the owner's guide titles, the gate's reasons) — they were written here and not yet read by a Tamil speaker.
+- **Decided under OB-801:** see OB-967 (head office's own sentences are not machine-translated — one press away; column
+  codes one press away; account codes stay the key; which Latin words stay on a Tamil screen: SRE, Retail OS, ERP, GST and
+  the other statutory abbreviations, CSV, Excel, Tally, AI, codes with digits).
+- **Shared files touched (small):** `sre-chrome.js` (the role under the person's name), `edge/store-edge/src/screen-navigation.ts`
+  (carries the role's Tamil name).
+- **Tests:** browser test (the five screens in Tamil, no English line; /findings with no raw code in English or Tamil;
+  screenshots desk English, desk Tamil, phone 360 Tamil); unit tests (every finding kind has both names and actions, held to
+  the code's list; owner-guide titles; gate reasons, payroll legal words, account names). Each failed first on main.
+- **Owner, in the store (after the next update):**
+  1. Open **Bill findings and attendance flags**, switch to Tamil: each group has a Tamil name, no code like
+     `cashier_not_verified_at_store`; press **தலைமை அலுவலகத்தின் சொந்த வாக்கியம் (ஆங்கிலத்தில்)** on a row to see head office's sentence.
+  2. In Tamil, open **Training and adoption**, **Import & export**, **Payroll legal figures**, **Accounts and Tally names**: no
+     English sentences left (only words like GST, PF, Tally).
+  3. Ask a Tamil-reading staff member to read these five screens and tell you any word that reads wrongly.
 ## Freight on a no-order bill goes into the goods' cost (OB-970, OB-971, D-192, 11 Dec 2026)
 Owner, in writing (11 Dec 2026): **"freight A, quarantine A"**. Branch `claude/no-order-freight-into-cost` (no pull request yet).
 - **Fault (D-192):** freight on a bill with no purchase order stayed on goods received, not in the goods' cost. Since OB-966
