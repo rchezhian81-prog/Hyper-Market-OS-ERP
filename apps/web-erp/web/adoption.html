@@ -37,6 +37,9 @@
       table { border-collapse: collapse; width: 100%; font-size: 15px; }
       th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
       .role-block { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; margin-bottom: 8px; }
+      .role-block > summary { cursor: pointer; min-height: var(--tap); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; } /* D-200: each role opens when asked */
+      .role-block[open] > summary { margin-bottom: 4px; }
+      .view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
       .role-block label { display: flex; gap: 8px; align-items: center; font-weight: 400; min-height: var(--tap); }
       .role-block input[type=checkbox] { min-height: 24px; width: 24px; }
       [hidden] { display: none !important; }
@@ -60,6 +63,13 @@
         <p class="lead" id="lead"></p>
         <p class="status" id="page-status" role="status" aria-live="polite"></p>
       </section>
+      <!-- D-200 · OB-975: three tabs (the shared tiles, wired by the chrome); a #link opens its tab. -->
+      <nav id="tabs" aria-label="Sections" data-sre-auto>
+        <button id="tab-gate" type="button" aria-current="page">Adoption gate</button>
+        <button id="tab-cur" type="button">Role curriculum</button>
+        <button id="tab-train" type="button">Training and people</button>
+      </nav>
+      <div id="view-gate" class="view">
       <section id="gate" hidden aria-labelledby="gate-h">
         <h3 id="gate-h"></h3>
         <p class="verdict" id="gate-verdict" role="status" aria-live="polite"></p>
@@ -67,11 +77,15 @@
         <div id="gate-roles-host" class="register-host"></div>
         <button id="gate-read" type="button" class="quiet sre-btn sre-btn-quiet"><span id="gate-read-text"></span></button>
       </section>
+      </div>
+      <div id="view-cur" class="view" hidden>
       <section id="cur" hidden aria-labelledby="cur-h">
         <h3 id="cur-h"></h3>
         <div id="cur-roles"></div>
         <p class="status" id="cur-status" role="status" aria-live="polite"></p>
       </section>
+      </div>
+      <div id="view-train" class="view" hidden>
       <section id="train" hidden aria-labelledby="train-h">
         <h3 id="train-h"></h3>
         <div class="row-form" id="train-form">
@@ -113,6 +127,7 @@
         <button id="hd-set" type="button" class="sre-btn"><span id="hd-set-text"></span></button>
         <p class="status" id="hd-status" role="status" aria-live="polite"></p>
       </section>
+      </div>
     </main>
     <script src="./web-erp.bundle.js" type="module"></script>
     <script src="./adoption.js" type="module"></script>

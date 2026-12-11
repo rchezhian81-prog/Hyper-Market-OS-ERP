@@ -121,12 +121,15 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the people
     await waitText(page, '#gate-verdict', 'Not proven');
     expect(await page.getAttribute('#gate-verdict', 'data-verdict')).toBe('NOT_PROVEN');
     const cashier = page.locator('#cur-roles .role-block[data-role="cashier"]');
+    await page.click('#tab-cur'); // D-200: the curriculum is its own tab; each role's list opens when asked
     await cashier.waitFor({ timeout: 15_000 });
+    await cashier.locator('summary').click();
     expect((await cashier.textContent()) ?? '').toContain('not approved');
     await cashier.locator('button[data-approve="cashier"]').click();
     await waitText(page, '#cur-status', 'Saved.');
     await waitText(page, '#cur-roles .role-block[data-role="cashier"]', 'approved, version 1');
     // OB-357: sales per labour hour — Asha has no home department yet: her 8 hours are "not attributed", by name.
+    await page.click('#tab-train'); // D-200: training and people is its own tab
     await page.fill('#pr-from', ddmm(TODAY)); await page.fill('#pr-to', ddmm(TODAY));
     await page.click('#pr-read');
     await waitText(page, '#pr-rows li[data-row="not-attributed"]', 'Asha (u-cash, 8)');
