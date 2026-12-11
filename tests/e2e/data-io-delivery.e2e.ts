@@ -271,7 +271,7 @@ describe.skipIf(!HAVE_BROWSER)('the operator exports data and loads a file under
       expect(posts(rec, '/v1/export/products'), 'the export was not POSTed to the domain URL').toHaveLength(1);
       // The log RE-READ (a GET after the export), not a client-side shuffle — the new row shows the domain.
       expect(rec.requests.filter((r) => r.method === 'GET' && r.path === '/v1/exports').length).toBeGreaterThanOrEqual(2);
-      expect(await page.locator('#recent-exports').textContent()).toContain('products');
+      expect(await page.locator('#recent-exports').textContent()).toContain('Products'); // D-189: the record's name, not its code
       expect(await page.locator('#export-result').getAttribute('hidden')).toBeNull();
       expect(errors).toEqual([]);
     } finally {

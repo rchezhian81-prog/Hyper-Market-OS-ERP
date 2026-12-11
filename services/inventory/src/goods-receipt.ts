@@ -1913,6 +1913,30 @@ export function receivedOnDeliveriesForBill(receipts: readonly GrnRecord[], invo
   return { grnIds: grnIds.sort(), receivedBy: [...receivedBy].sort(), receivedByProduct: received, minorPerUnitByProduct: scale, matchedBy: latest.matchedBy, matchedAt: latest.matchedAt };
 }
 
+/**
+ * OB-970 · D-192 (owner, 11 Dec 2026, in writing: "freight A"): WHERE the deliveries with no order that a bill was matched to
+ * put their units — per product and receiving place, the same units `receivedOnDeliveriesForBill` counts as received (the
+ * sellable units plus held or quarantined units a second person released; OB-971 "A"). An order bill's charges are spread
+ * over the places its receipts put the goods (OB-288 P3); a no-order bill's are spread over these. Sorted; pure.
+ */
+export function receivedAtPlacesForBill(receipts: readonly GrnRecord[], invoiceId: string): readonly { readonly productId: string; readonly locationId: string; readonly quantityMinor: number }[] {
+  const at = new Map<string, { productId: string; locationId: string; quantityMinor: number }>();
+  for (const g of receipts) {
+    if (g.poId !== null) continue;
+    for (const b of g.billCosts ?? []) {
+      if (b.invoiceId !== invoiceId || b.costWasKnown === true || b.because === 'typed_and_approved') continue;
+      const line = g.captured.lines.find((l) => l.lineId === b.lineId);
+      if (line === undefined) continue;
+      const qty = line.sellableMinor + releasedUnitsOf(g, line);
+      if (qty <= 0) continue;
+      const k = `${line.productId}\u001f${g.warehouseId}`;
+      const cur = at.get(k);
+      at.set(k, { productId: line.productId, locationId: g.warehouseId, quantityMinor: (cur?.quantityMinor ?? 0) + qty });
+    }
+  }
+  return [...at.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);
+}
+
 /** OB-509 (G3): a bill on head office's register a person may match to a receipt still waiting for its cost. */
 export interface CandidateBill {
   readonly invoiceId: string;

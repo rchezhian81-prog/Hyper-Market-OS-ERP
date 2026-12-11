@@ -2,7 +2,7 @@
 // (browser-entry.ts) carries one import and one call. The page's tested session is attached to `window.findings` from the
 // viewer the front door injected (`window.findingsData`, identity only). Nothing is read or written here.
 
-import { createFindingsSession, findingsWords, findingsOutcomeWords, flagWords, shopMomentOf, kindWords, knowsKind, groupFindings } from './findings-session';
+import { createFindingsSession, findingsWords, findingsOutcomeWords, flagWords, shopMomentOf, kindWords, kindTodo, knowsKind, groupFindings } from './findings-session';
 
 type Viewer = { readonly userId?: string; readonly permissions: readonly string[] };
 
@@ -20,6 +20,8 @@ export function wireFindings(win: Record<string, unknown>, viewerIdentity: (raw:
     words: findingsWords, outcomeWords: findingsOutcomeWords, flagWords, moment: shopMomentOf,
     // U5: the findings grouped and counted by kind, the kind's words in both languages.
     kindWords, knowsKind, groupFindings,
+    // D-189: what to do about each kind, in the reader's language (the product's words; head office's sentence stays English).
+    kindTodo,
     rupees: (minor: number): string => `₹${(minor / 100).toFixed(2)}`,
   };
 }

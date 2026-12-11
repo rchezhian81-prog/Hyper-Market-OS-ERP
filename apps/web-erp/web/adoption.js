@@ -76,9 +76,13 @@ function paintGate() {
   $('gate-verdict').replaceChildren(o && typeof o.chip === 'function' ? o.chip(tone, t(gate.verdict)) : document.createTextNode(t(gate.verdict)));
   $('gate-verdict').dataset.verdict = gate.verdict;
   const why = $('gate-why'); why.replaceChildren();
+  // D-189: on the Tamil screen the page says each of head office's lines in Tamil from the gate's own readings; on the
+  // English screen head office's lines are shown as it wrote them.
+  const reasons = lang === 'ta' && typeof api?.gateReasons === 'function' ? api.gateReasons('ta', gate, roleName) : null;
   if (gate.why.length === 0) why.append(text('li', t('allClear')));
-  else why.append(text('li', FINDINGS_NOTE[lang] ?? FINDINGS_NOTE.en, 'meta'));
-  for (const w of gate.why) why.append(finding('li', w));
+  else if (reasons === null) why.append(text('li', FINDINGS_NOTE[lang] ?? FINDINGS_NOTE.en, 'meta'));
+  if (reasons !== null) for (const w of reasons) why.append(text('li', w));
+  else for (const w of gate.why) why.append(finding('li', w));
   // U5 · G17: the roles as the chrome's register (sort in words, paging, rows that stack on a phone); the curriculum's state as the chip
   const missingOf = (r) => r.gaps.map((g) => `${g.name}: ${[g.notCompetent.length > 0 ? `${t('notCompetent')} ${g.notCompetent.join(', ')}` : '', g.notAcknowledged.length > 0 ? `${t('notAcknowledged')} ${g.notAcknowledged.join(', ')}` : ''].filter((x) => x !== '').join('; ')}`).join(' | ');
   const W = (k) => ({ en: api === null ? k : api.words('en', k), ta: api === null ? k : api.words('ta', k) });
