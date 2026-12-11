@@ -22,6 +22,8 @@ const WORDS = {
     give_now: 'Set these for your store',
     check_default: 'These have safe defaults — change only if you want',
     already_set: 'Already decided',
+    // D-200 · OB-975: the setup in four steps
+    stepNow: '1 · Set these for your store', stepDefaults: '2 · Safe defaults', stepDecided: '3 · Already decided', stepNumbers: '4 · Bill numbers and till prefixes',
     yourChoice: 'your choice',
     usingDefault: 'default',
     needed: 'needed to open',
@@ -54,6 +56,7 @@ const WORDS = {
     give_now: 'உங்கள் கடைக்கு இவற்றை அமைக்கவும்',
     check_default: 'இவற்றுக்குப் பாதுகாப்பான இயல்புநிலை உள்ளது — விரும்பினால் மட்டும் மாற்றவும்',
     already_set: 'ஏற்கனவே முடிவு செய்யப்பட்டது',
+    stepNow: '1 · உங்கள் கடைக்கு இவற்றை அமையுங்கள்', stepDefaults: '2 · பாதுகாப்பான இயல்பு மதிப்புகள்', stepDecided: '3 · ஏற்கனவே முடிவு செய்யப்பட்டவை', stepNumbers: '4 · பில் எண்களும் கல்லா முன்னொட்டுகளும்',
     yourChoice: 'உங்கள் தேர்வு',
     usingDefault: 'இயல்புநிலை',
     needed: 'திறக்கத் தேவை',
@@ -140,7 +143,7 @@ function paintLiveState() {
   el('live-state').textContent = liveLoad.ok ? '' : liveLoad.why === 'refused' ? `${w.refused} ${liveLoad.detail ?? ''}`.trim() : w[liveLoad.why];
   // Nothing of the setup is drawn when head office did not answer: no sample, no defaults read as the shop's own.
   // (style, not the hidden attribute: the headline's own display rule would otherwise win over [hidden].)
-  for (const id of ['headline', 'blocking', 'groups', 'prefixes', 'change-note']) if (headOfficeDown) { el(id).hidden = true; el(id).style.display = 'none'; }
+  for (const id of ['headline', 'blocking', 'tabs', 'groups', 'view-numbers', 'change-note']) if (headOfficeDown) { el(id).hidden = true; el(id).style.display = 'none'; }
 }
 
 const editing = window.setupEditing || null;
@@ -386,16 +389,24 @@ function itemRow(item) {
 function render() {
   renderHeadline(session.headline());
   const groups = session.groups();
-  el('groups').replaceChildren(...(groups.length === 0
-    ? [emptyLine(t('noSetup'))]
-    : groups.map((group) => {
-      const wrap = document.createElement('section');
-      const heading = document.createElement('h3');
-      heading.textContent = t(group.group);
-      wrap.append(heading);
-      for (const item of group.items) wrap.append(itemRow(item));
-      return wrap;
-    })));
+  // D-200 · OB-975: each group is a step of its own (the shared tab tiles); a step with nothing in it is left out.
+  const STEP = { give_now: ['now', 'stepNow'], check_default: ['defaults', 'stepDefaults'], already_set: ['decided', 'stepDecided'] };
+  for (const [step, words] of Object.values(STEP)) { el(`view-${step}`).replaceChildren(); el(`tab-${step}`).textContent = t(words); el(`tab-${step}`).hidden = true; }
+  el('tab-numbers').textContent = t('stepNumbers');
+  if (groups.length === 0) { el('view-now').append(emptyLine(t('noSetup'))); el('tab-now').hidden = false; }
+  for (const group of groups) {
+    const [step] = STEP[group.group] ?? ['now'];
+    const wrap = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.textContent = t(group.group);
+    wrap.append(heading);
+    for (const item of group.items) wrap.append(itemRow(item));
+    el(`view-${step}`).append(wrap);
+    el(`tab-${step}`).hidden = false;
+  }
+  // the step on show is never one left out: the first step that has something takes its place
+  const current = document.querySelector('#tabs button[aria-current="page"]');
+  if (current !== null && current.hidden) document.querySelector('#tabs button:not([hidden])')?.click();
   // Repaint any field state (e.g. after a language switch re-render).
   if (canEdit) for (const group of groups) for (const item of group.items) paintField(item.key);
 }
@@ -594,6 +605,7 @@ function paintChrome() {
   render();
   renderPrefixes();
   renderDocumentNumbers();
+  el('tab-numbers').hidden = el('docnumbers').hidden && el('prefixes').hidden; // D-200: the fourth step only when it has something
 }
 
 // The language switch is wired at the top (D-174); the stale strip is repainted in the reader's new language on a switch.
@@ -612,6 +624,8 @@ el('sample').hidden = window.setupSession !== undefined || headOfficeDown;
 paintChrome();
 paintLiveState();
 drawn = true;
+// D-200: the page draws after head office answered — a #link (/setup#prefixes) opens its step now that the step is drawn
+{ const asked = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (asked !== null) { window.sreChrome?.reveal(asked); asked.scrollIntoView({ block: 'start' }); } }
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {

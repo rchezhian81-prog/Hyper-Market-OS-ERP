@@ -61,7 +61,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('till prefi
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`${shop.base}/setup`, { waitUntil: 'load' });
+    await page.goto(`${shop.base}/setup#prefixes`, { waitUntil: 'load' }); // D-200: the link opens the prefixes' step
     await page.locator('#prefixes:not([hidden])').waitFor({ timeout: 15_000 });
     return { page, errors, close: () => context.close() };
   };

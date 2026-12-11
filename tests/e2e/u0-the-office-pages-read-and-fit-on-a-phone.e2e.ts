@@ -92,7 +92,14 @@ describe.skipIf(!existsSync(CHROMIUM))('U0: the office pages the audit flagged r
   it('Store setup: every switch is a 44px target and the prefix form names its three fields', async () => {
     const s = await open(PEOPLE.owner, '/setup', DESK);
     try {
-      const boxes = await s.page.$$eval('input.toggle', (els) => els.map((e) => { const r = (e as unknown as { getBoundingClientRect(): { width: number; height: number } }).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+      // D-200: the setup is in steps — every step is opened and its switches measured
+      const boxes: number[][] = [];
+      for (const tab of ['#tab-now', '#tab-defaults', '#tab-decided']) {
+        if (!(await s.page.isVisible(tab))) continue;
+        await s.page.click(tab);
+        boxes.push(...await s.page.$$eval('input.toggle', (els) => els.map((e) => (e as unknown as { getBoundingClientRect(): { width: number; height: number } }).getBoundingClientRect()).filter((r) => r.width > 0).map((r) => [Math.round(r.width), Math.round(r.height)])));
+      }
+      await s.page.click('#tab-numbers');
       expect(boxes.length).toBeGreaterThan(0);
       for (const [w, h] of boxes) { expect(w).toBeGreaterThanOrEqual(44); expect(h).toBeGreaterThanOrEqual(44); }
       for (const id of ['pn-store', 'pn-till', 'pn-prefix']) {

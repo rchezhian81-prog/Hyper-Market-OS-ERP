@@ -295,7 +295,7 @@
   // ONE thing: a box-served page (the box injects `window.storeCopy`) says head office has not sent this page's part of
   // the setup; the "as head office last sent it … just now" freshness line is hidden, because the figures shown are not
   // head office's at all. When live figures arrive and the page hides the strip, the buttons come back.
-  const SAMPLE_KEEP = '.filter, .sre-sort, [role="tab"], #back, #back-to-items, [data-sample-ok]';
+  const SAMPLE_KEEP = '.filter, .sre-sort, [role="tab"], #tabs > button, #back, #back-to-items, [data-sample-ok]';
   const sampleShowing = () => { const s = byId('sample'); return !!s && !s.hidden; };
   function paintSample() {
     const on = sampleShowing();
