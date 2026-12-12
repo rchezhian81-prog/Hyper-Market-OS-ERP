@@ -1029,7 +1029,7 @@ body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main lab
   body.sre-shell header > h1.who > :is(small, span:not(#title-text)) { display: inline-block; margin: 0 0 0 10px; font-size: 14px; line-height: 1.2; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
   body.sre-shell header > h1.who { overflow-wrap: anywhere; }
   @media (max-width: 1599px) {
-    body.sre-shell header { grid-template-columns: minmax(0, 1fr) auto minmax(150px, 170px) auto auto auto auto; }
+    body.sre-shell header { grid-template-columns: minmax(0, 1fr) auto minmax(180px, 200px) auto auto auto auto; }
     body.sre-shell header .lang.sre-lang .sre-icon { display: none; }
   }
   /* A button is as wide as its words (a page's full-width button on a phone stays full width there). */
@@ -1079,14 +1079,14 @@ body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main lab
   body.sre-shell .sre-tab[aria-current="page"] .c { background: var(--bg); color: var(--ink); }
 
   /* Rule 9: the notices above the work are one slim line; pressing it opens them all (drawn by the chrome). */
-  body.sre-shell .sre-notices { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+  body.sre-shell .sre-notices { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
   body.sre-shell .sre-notices > .sre-notice-list { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
   body.sre-shell .sre-notices > .sre-notice-list > * { margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; }
   body.sre-shell .sre-notices > .sre-notice-list > :not([data-sre-first]) { display: none; }
   body.sre-shell .sre-notices > .sre-notice-list > [data-sre-first] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.sre-shell .sre-notices.open { padding-block: 8px; }
   body.sre-shell .sre-notices.open > .sre-notice-list > :not([hidden]) { display: block; white-space: normal; }
-  body.sre-shell .sre-notices > .sre-notice-toggle { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  body.sre-shell .sre-notices > .sre-notice-toggle { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   body.sre-shell .sre-notices[data-tone="warn"] { background: var(--warn-surface); }
   body.sre-shell .sre-notices[hidden] { display: none; }
 

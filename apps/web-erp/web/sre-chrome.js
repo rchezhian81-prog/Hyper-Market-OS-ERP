@@ -1547,7 +1547,7 @@
     const main = document.querySelector('main');
     if (!main) return;
     const words = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-    for (const box of main.querySelectorAll('.sre-empty.sre-state')) {
+    for (const box of main.querySelectorAll('.sre-empty.sre-state[data-state="empty"], .sre-empty.sre-state[data-state="noMatch"]')) {
       const title = words(box.querySelector(':scope > strong') ?? box);
       const shownElsewhere = title.length >= 12 && [...main.querySelectorAll('p, span, div, strong, output')].some((el) => el !== box && !box.contains(el) && !el.contains(box) && el.children.length === 0 && !el.closest('[hidden]') && words(el) === title);
       if (shownElsewhere !== box.hasAttribute('data-sre-said')) box.toggleAttribute('data-sre-said', shownElsewhere);
@@ -1562,7 +1562,7 @@
   const REAL_CODE = /\b(hsn|sac|coupon|gstin|barcode|ean|batch|lot|invoice|bill|voucher|pin|otp|pan|ifsc)\b/i;
   function paintIdPickers() {
     const main = document.querySelector('main');
-    if (!main || typeof officePickable !== 'function') return;
+    if (!main || typeof officePickable !== 'function' || sampleShowing()) return; // sample figures offer no action (D-11)
     for (const f of main.querySelectorAll('input:not([type]), input[type="text"], input[type="search"]')) {
       if (f.dataset.pickable === 'on' || f.dataset.sreNoPick !== undefined || f.list || f.getAttribute('role') === 'combobox' || f.closest('.sre-sheet, .sheet, .sre-datatable, .sre-pick-row')) continue;
       const host = f.closest('label') ?? f;
@@ -1574,7 +1574,8 @@
       if (!asksId || REAL_CODE.test(label) || /\b(till|lane)\b/i.test(label)) continue;
       const kind = (ID_PICK_KINDS.find(([re]) => re.test(label)) ?? ID_PICK_KINDS.find(([re]) => re.test(own)))?.[1];
       if (kind === undefined) continue;
-      officePickable(f, kind);
+      // a product's "code" is the code the tills charge from (its SKU), never the head-office record id
+      officePickable(f, kind, undefined, kind === 'product' && /\bcode\b/i.test(label) ? { idOf: (p) => String(p.code ?? p.id ?? '') } : {});
     }
   }
   function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); }
