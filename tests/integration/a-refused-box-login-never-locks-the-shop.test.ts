@@ -91,7 +91,7 @@ describe('OB-429 — a refused store-computer login never locks the shop', () =>
     expect(edge.agent!.health()).toMatchObject({ unsentCount: 1, deadLetterCount: 0 }); // the sale waits, its budget not spent
     const status = edge.syncStatus();
     expect(status.cloud).toBe('login_refused');
-    expect(status.staffMessage).toMatch(/refused this store computer's own login.*Selling continues\. 1 item\(s\) are saved.*Renew the store computer's head-office login, then restart/);
+    expect(status.staffMessage).toMatch(/refused this store computer's own login.*Selling continues\. 1 item\(s\) are saved.*renews its own login by itself at the first check with every till shift closed/);
     expect(said.filter((l) => l.includes('refused this store computer\'s own login'))).toHaveLength(1); // said once, not every pass
     expect(said.join('\n')).not.toContain('x'.repeat(40));      // the login itself is never written down (hard rule #4)
 

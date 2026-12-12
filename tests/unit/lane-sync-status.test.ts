@@ -94,7 +94,7 @@ describe('OB-429 — head office refused the store computer\'s own login', () =>
     });
     expect(s.cloud).toBe('login_refused');
     expect(s.unsent).toBe(3);
-    expect(s.staffMessage).toMatch(/refused this store computer's own login at 2026-09-29T10:00:00.000Z.*stopped contacting head office.*Selling continues\. 3 item\(s\) are saved on this box and will go once the login is renewed\. Renew the store computer's head-office login, then restart the store computer\./);
+    expect(s.staffMessage).toMatch(/refused this store computer's own login at 2026-09-29T10:00:00.000Z.*stopped contacting head office.*Selling continues\. 3 item\(s\) are saved on this box and will go once the login is renewed\. The store computer renews its own login by itself at the first check with every till shift closed \(D-206\); the owner can also press Renew now on the Software update page\./);
   });
 
   it('a login not refused changes nothing', () => {

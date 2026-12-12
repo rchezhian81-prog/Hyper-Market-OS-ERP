@@ -81,6 +81,7 @@ import { PUBLIC_KEY_FILE, UPDATE_REPO, keptKey } from './store-pc-update-check.m
 import { UPDATE_ASSET, UPDATE_KIND, UPDATE_RECORD, checkUpdate, compareVersions, isReleaseVersion, releaseTag } from './store-pc-update.mjs';
 import { licenceNow, sellerKeys } from './store-licence.mjs';
 import { shopIdentity } from './store-computer-licence.mjs';
+import { renewStoreLogin } from './store-pc-login-renewal.mjs';
 
 // ── Names ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -459,6 +460,12 @@ export async function applyUpdate(deps, opts = {}) {
   if (L.mode !== 'data-folder') { say('REFUSED — the updater needs the shop\'s data folder.'); return 2; }
   const P = updaterPaths(deps, L);
   const till = tillFolders(deps, L);
+  // D-206 · OB-989: every pass also looks after the till's own login to the books (renewed before it ends, with no till
+  // shift open). Never while an update runs (its lock), and whatever it finds, the update request is looked at next.
+  if (!fs.existsSync(P.lock)) {
+    const login = await renewStoreLogin(deps, L);
+    if (login === 'renewed') say('The store computer\'s login was renewed (status\\store-login.json says until when).');
+  }
   const requestFile = p.join(till.edgeData, REQUEST_FILE);
   if (!fs.existsSync(requestFile)) { say('Nothing to do — no update was asked for.'); return 0; }
   fs.mkdirSync(L.runDir, { recursive: true });

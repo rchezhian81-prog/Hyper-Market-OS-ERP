@@ -19,7 +19,14 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
-## The screens use their space and are tidy — the owner's twelve layout rules (D-205, 12 Dec 2026) — OWNER SAID "ok" (TAKEN AS YES); MERGED (#1035); FOLLOW-UP FIX BEFORE THE STORE PC UPDATE
+## The store computer renews its own login (D-206 option A, OB-989, 12 Dec 2026) — BUILT; PULL REQUEST #1037, MERGING ON GREEN
+- **Owner, in writing (12 Dec 2026):** "Have the store computer renew its login automatically" (option A).
+- **Built:** every 5 minutes the updater task (as Windows itself) checks the till service's own login to the books. With 7 days or fewer left — or when the owner presses **Renew now** on the Software update page with his own PIN — it makes a new 30-day login with this PC's key, writes it into till.env (never shown) and restarts the till service, **only when every till shift is closed** (otherwise it waits and says why). Every renewal, wait and refusal is in `updates\login-renewals.log` (append-only). The Software update page says **Valid until …** and the days left. The header's "login needs renewing" words now say it renews itself.
+- **Tests:** 11 for the renewal on a pretend Windows (due/not due/ended, shift open, till silent, wrong store, the owner's request taken and kept, too old), 11 for the page and Renew now (owner, PIN, shift open, no login, written first).
+- **Owner checks once installed:** Software update page shows "Valid until …"; nothing to do by hand.
+- **The check run on main after #1036 failed two tests by time only** (staff rota publish; picker handheld): each took over 5 s on a busy runner (the whole suite 20 min) and under 1 s here, so no store PC update was built. Their limit is now 30 s (nothing skipped); the update follows this pull request's merge.
+
+## The screens use their space and are tidy — the owner's twelve layout rules (D-205, 12 Dec 2026) — OWNER SAID "ok" (TAKEN AS YES); MERGED (#1035, follow-up fix #1036 merged); STORE PC UPDATE BUILDING
 
 **Evening 12 Dec:** #1035 merged, but the check run on main failed one test (the Old system page's export comparison), so no store PC update was built. Cause: the frame's new "Choose…" was put beside the "their column for Item code" box and, when it arrived mid-typing, the typed column name was lost. Fixed (OB-988): no "Choose…" beside a box that names a file's column; a box being typed in keeps its cursor and letters when the button arrives. New pull request; the update number follows its merge.
 

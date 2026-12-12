@@ -155,7 +155,7 @@ import { releaseFrom, type AboutFacts } from './about-page'; // CR-01 step 2d (O
 import * as licenceFs from 'node:fs'; // CR-01 step 5 (OI-10): the licence folder, read and appended synchronously (small files)
 import * as licencePath from 'node:path';
 import { appendHistory, licenceNow, loadLicence, readHistory, requestFor, sellerKeys, LICENCE_DIR } from '../../../scripts/lib/store-licence.mjs';
-import { GO_BACK_FILE, GO_BACK_REQUEST_KIND, UPDATE_LOG, UPDATE_PROGRESS_FILE, UPDATE_REQUEST_FILE, UPDATER_MARK_FILE, readGoBack, readUpdateCheck, readUpdateProgress } from './update-page'; // CR-01 step 3c/3d (OI-05) · D-172
+import { GO_BACK_FILE, GO_BACK_REQUEST_KIND, LOGIN_RENEW_REQUEST_FILE, LOGIN_STATUS_FILE, UPDATE_LOG, UPDATE_PROGRESS_FILE, UPDATE_REQUEST_FILE, UPDATER_MARK_FILE, loginEndsAt, readGoBack, readStoreLogin, readUpdateCheck, readUpdateProgress } from './update-page'; // CR-01 step 3c/3d (OI-05) · D-172
 import { PRIVILEGE_LOG, privilegeSealKey, type PrivilegeDeps, type RelayAnswer } from './office-privilege'; // CR-01 step 4a (OI-06 · ADR-0033)
 import { randomUUID as newPrivilegeRequestId } from 'node:crypto';
 import { appendTillCredential } from './till-pin-command'; // CR-01 step 4b-2 (OB-734)
@@ -2442,6 +2442,21 @@ export async function startEdge(
     running: () => aboutFacts.release ?? null,
     busy: () => existsSync(join(settings['EDGE_DATA_DIR']!, UPDATE_REQUEST_FILE))
       || readUpdateProgress((() => { try { return updateCheckFile === undefined ? undefined : readFileSync(join(dirname(updateCheckFile), UPDATE_PROGRESS_FILE), 'utf8'); } catch { return undefined; } })())?.state === 'working',
+    // D-206 · OB-989: until when this service's own login is valid (its end date only — the login is never shown), the
+    // updater's word on renewing it (status\store-login.json), and the owner's "Renew now" left for the updater.
+    login: () => ({
+      endsAt: loginEndsAt(settings['CLOUD_API_TOKEN']),
+      status: readStoreLogin((() => { try { return updateCheckFile === undefined ? undefined : readFileSync(join(dirname(updateCheckFile), LOGIN_STATUS_FILE), 'utf8'); } catch { return undefined; } })()),
+      waitingSince: (() => {
+        try { const r = JSON.parse(readFileSync(join(settings['EDGE_DATA_DIR']!, LOGIN_RENEW_REQUEST_FILE), 'utf8')) as { requestedAt?: unknown }; return typeof r.requestedAt === 'string' ? r.requestedAt : undefined; } catch { return undefined; }
+      })(),
+      now: new Date().toISOString(),
+    }),
+    leaveLoginRequest: async (request: Record<string, unknown>) => {
+      const file = join(settings['EDGE_DATA_DIR']!, LOGIN_RENEW_REQUEST_FILE);
+      await writeFile(`${file}.tmp`, `${JSON.stringify(request, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
+      await rename(`${file}.tmp`, file);
+    },
   };
   // CR-01 step 4a (OI-06 · ADR-0033 · OB-731 "A" · OB-732 "B"): on this PC, with the office PIN on and NO head-office link, a
   // person signed in to the office screens may ask for a role or approve one — their PIN typed again, checked by the till's
@@ -3039,7 +3054,7 @@ export async function startEdge(
   // leaves the box, so head office counts one failed sign-in from the shop's address, never the five that would lock every
   // person signing in to head office on the store PC. Restarting the box (with a renewed login) opens it again.
   const boxLogin = boxLoginGate(globalThis.fetch, {
-    onRefused: (at) => { say(`head office refused this store computer's own login at ${at}. It has stopped contacting head office so the shop's sign-ins are not locked. Selling continues and everything stays queued. Renew the store computer's head-office login (CLOUD_API_TOKEN) and restart it.`); },
+    onRefused: (at) => { say(`head office refused this store computer's own login at ${at}. It has stopped contacting head office so the shop's sign-ins are not locked. Selling continues and everything stays queued. The store computer renews its own login by itself at the first check with every till shift closed (D-206), or the owner presses Renew now on the Software update page.`); },
   });
   const cloudFetch = clockObservingFetch(boxLogin.fetch, clockGuard);
   const agent = new SyncAgent(outbox, httpTransport({

@@ -55,7 +55,7 @@ import { bodyAsTheApiReadsIt, officeCallKey, sealOfficeCall } from '../../../pac
 import { peopleFrom } from './screen-navigation';
 import { HANDHELD_SEAL_PATHS, handheldSealPage, handheldSealPanel, type HandheldSealSource } from './handheld-seal'; // OB-424
 import { ABOUT_PATH, aboutPage, type AboutFacts } from './about-page'; // CR-01 step 2d (OI-03)
-import { OWNER_ROLE, UPDATE_PATHS, openShiftsAnswer, requestGoBack, requestUpdate, updatePage, type UpdateDeps, type UpdateProgressView } from './update-page'; // CR-01 step 3c/3d (OI-05) · D-172 going back
+import { OWNER_ROLE, UPDATE_PATHS, openShiftsAnswer, requestGoBack, requestLoginRenewal, requestUpdate, updatePage, type UpdateDeps, type UpdateProgressView } from './update-page'; // CR-01 step 3c/3d (OI-05) · D-172 going back
 import { LICENCE_PATHS, LICENCE_POST_MAX_BYTES, licenceNotice, licencePage, requestLicenceLoad, withLicenceNotice, type LicenceDeps } from './licence-page'; // CR-01 step 5 (OI-10)
 import { PRIVILEGE_BODY_MAX_BYTES, PRIVILEGE_PATHS, officeUsersView, privilegeAct, privilegeDoorOf, type PrivilegeDeps } from './office-privilege'; // CR-01 step 4a/4b-1 (OI-06 · ADR-0033)
 import {
@@ -729,7 +729,7 @@ export async function startScreenServer(input: {
     }
     const snap = input.snapshot();
     const session = await office.check(officeTokenOf(req.headers['cookie']));
-    if (path !== UPDATE_PATHS.request && path !== UPDATE_PATHS.goBack) {
+    if (path !== UPDATE_PATHS.request && path !== UPDATE_PATHS.goBack && path !== UPDATE_PATHS.renewLogin) {
       req.resume();
       if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, 'text/plain; charset=utf-8', 'this page is only read; the request is sent from it'); return; }
       if (!session.ok) { page(res, 401, signInPage({ storeName: storeNameNow(), next: UPDATE_PATHS.page, problem: session.refusedBecause }), session.refusedBecause === 'not_signed_in' ? undefined : officeCookie(undefined)); return; }
@@ -740,6 +740,8 @@ export async function startScreenServer(input: {
         ...(update.deps.goBack === undefined ? {} : { goBack: update.deps.goBack(), running: update.deps.running?.() ?? null, waitingFor: update.waitingFor?.() }),
         // OB-959: in licence reduced mode Update is shown as refused; Go back stays offered by the same rules.
         ...(update.deps.licenceAllowsUpdates !== undefined && !update.deps.licenceAllowsUpdates() ? { licenceReduced: true } : {}),
+        // D-206 · OB-989: until when the store computer's own login is valid, and "Renew now" for the owner.
+        ...(update.deps.login === undefined ? {} : { login: update.deps.login() }),
       }));
       return;
     }
@@ -752,7 +754,9 @@ export async function startScreenServer(input: {
     const deps = { ...update.deps, rolesOf: (userId: string) => rolesAtThisStore(userId, snap.pack) };
     const who = session.ok ? { userId: session.userId } : null;
     // D-172 · OB-948: going back is the same door, the same rules, its own decision.
-    const answer = path === UPDATE_PATHS.goBack ? await requestGoBack(deps, who, body?.pin, body?.version) : await requestUpdate(deps, who, body?.pin);
+    const answer = path === UPDATE_PATHS.goBack ? await requestGoBack(deps, who, body?.pin, body?.version)
+      : path === UPDATE_PATHS.renewLogin ? await requestLoginRenewal(deps, who, body?.pin) // D-206 · OB-989
+        : await requestUpdate(deps, who, body?.pin);
     const status = answer.ok ? 200
       : answer.refusedBecause === 'not_signed_in' ? 401
         : answer.refusedBecause === 'not_the_owner' || answer.refusedBecause === 'pin_not_confirmed' ? 403
@@ -1118,7 +1122,7 @@ export async function startScreenServer(input: {
         return;
       }
       // CR-01 step 3c (OI-05): the Software update page and the owner's request — routed before the read-only rule.
-      if (input.update !== undefined && (doorPath === UPDATE_PATHS.page || doorPath === UPDATE_PATHS.page.slice(0, -1) || doorPath === UPDATE_PATHS.request || doorPath === UPDATE_PATHS.goBack || doorPath === UPDATE_PATHS.openShifts)) {
+      if (input.update !== undefined && (doorPath === UPDATE_PATHS.page || doorPath === UPDATE_PATHS.page.slice(0, -1) || doorPath === UPDATE_PATHS.request || doorPath === UPDATE_PATHS.goBack || doorPath === UPDATE_PATHS.renewLogin || doorPath === UPDATE_PATHS.openShifts)) {
         await updateDoor(req, res, doorPath, input.update);
         return;
       }
