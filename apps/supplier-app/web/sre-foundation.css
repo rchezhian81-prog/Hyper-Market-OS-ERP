@@ -1029,8 +1029,9 @@ body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main lab
   body.sre-shell header > h1.who > :is(small, span:not(#title-text)) { display: inline-block; margin: 0 0 0 10px; font-size: 14px; line-height: 1.2; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
   body.sre-shell header > h1.who { overflow-wrap: anywhere; }
   @media (max-width: 1599px) {
-    body.sre-shell header { grid-template-columns: minmax(0, 1fr) auto minmax(180px, 200px) auto auto auto auto; }
+    body.sre-shell header { grid-template-columns: minmax(0, 1fr) auto minmax(190px, 210px) auto auto auto auto; }
     body.sre-shell header .lang.sre-lang .sre-icon { display: none; }
+    body.sre-shell header .sre-badge { max-width: 210px; line-height: 1.2; }
   }
   /* A button is as wide as its words (a page's full-width button on a phone stays full width there). */
   body.sre-shell .sre-page main :is(button, .sre-btn):not(.sre-tab) { max-width: 480px; }
@@ -1129,3 +1130,5 @@ body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main lab
   /* With its title said once in the header, the page's purpose line is plain words under it — not a card of its own. */
   body.sre-shell .sre-page main [data-sre-head]:has(> h2[data-sre-same]) { background: transparent; border: 0; box-shadow: none; padding: 0 2px; min-height: 0; }
 }
+/* D-205: the notices line's button is a 44 px target at every size (the touch rule of D-190). */
+.sre-notice-toggle { min-height: 44px; }

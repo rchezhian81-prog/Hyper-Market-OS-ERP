@@ -1575,7 +1575,8 @@
       const kind = (ID_PICK_KINDS.find(([re]) => re.test(label)) ?? ID_PICK_KINDS.find(([re]) => re.test(own)))?.[1];
       if (kind === undefined) continue;
       // a product's "code" is the code the tills charge from (its SKU), never the head-office record id
-      officePickable(f, kind, undefined, kind === 'product' && /\bcode\b/i.test(label) ? { idOf: (p) => String(p.code ?? p.id ?? '') } : {});
+      f.dataset.sreAutoPick = '1';
+      officePickable(f, kind, undefined, { auto: true, ...(kind === 'product' && /\bcode\b/i.test(label) ? { idOf: (p) => String(p.code ?? p.id ?? '') } : {}) });
     }
   }
   function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); }
@@ -2626,6 +2627,12 @@
    */
   function officePickable(target, kind, title, extra = {}) {
     const input = typeof target === 'string' ? byId(target) : target;
+    // D-205: the chrome's own "Choose…" (put on a typed-id box by itself) gives way to the page's own, with its rules
+    if (input && input.dataset.sreAutoPick === '1' && extra.auto !== true) {
+      const was = input.closest('.sre-pick-row');
+      if (was) { adapterRepaints.delete(was.sreRepaint); was.replaceWith(input); }
+      delete input.dataset.sreAutoPick; delete input.dataset.pickable;
+    }
     if (!input || input.dataset.pickable === 'on') return null;
     input.dataset.pickable = 'on';
     const row = document.createElement('div');
