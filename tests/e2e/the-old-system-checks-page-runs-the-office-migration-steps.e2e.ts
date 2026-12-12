@@ -148,7 +148,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
       // D-205 rule 12, held to its word: a box that names a file's COLUMN ("their column for Item code") wants a column
       // title, so no "Choose…" list of products is put beside it — and what was typed stays typed (it once went missing
       // when the button arrived mid-typing, failing this very step on the merge of pull request 1035)
-      await s.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await s.page.evaluate('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))');
       expect(await s.page.locator('#diff-columns .sre-pick-row, #diff-columns .sre-pick-button').count()).toBe(0);
       expect(await s.page.inputValue('#diff-col-item_code')).toBe('Code');
       await s.page.setInputFiles('#diff-baseline', { name: 'items-loaded.csv', mimeType: 'text/csv', buffer: Buffer.from('Code,Name\nA1,Synthetic rice\nA2,Synthetic dal\n') });
@@ -255,19 +255,19 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Old sy
     try {
       // a product-code box put on the page the way a page adds one late; the person starts typing before the chrome's
       // "Choose…" has been put beside it, and goes on typing after
-      await s.page.evaluate(() => {
+      await s.page.evaluate(`(() => {
         const label = document.createElement('label');
         const input = document.createElement('input');
         input.type = 'text'; input.id = 'late-code';
         label.append(document.createTextNode('Product code '), input);
-        document.querySelector('main')!.append(label);
+        document.querySelector('main').append(label);
         input.focus();
-      });
+      })()`);
       await s.page.keyboard.type('SY', { delay: 0 });
-      await s.page.locator('#late-code').evaluate((el) => new Promise<void>((r) => { const t = () => (el.closest('.sre-pick-row') ? r() : requestAnimationFrame(t)); t(); }));
+      await s.page.locator('#late-code .sre-pick-row, .sre-pick-row:has(> #late-code)').waitFor({ timeout: 10_000 });
       await s.page.keyboard.type('N-1');
       expect(await s.page.inputValue('#late-code')).toBe('SYN-1');
-      expect(await s.page.evaluate(() => document.activeElement?.id)).toBe('late-code');
+      expect(await s.page.evaluate('document.activeElement && document.activeElement.id')).toBe('late-code');
       expect(s.errors).toEqual([]);
     } finally { await s.close(); }
   }, 60_000);
