@@ -163,7 +163,10 @@ describe('the stylesheet stays a foundation, not a framework', () => {
   it('reaches no bare tag beyond the fixtures every screen carries and the base — its components are namespaced', () => {
     const noComments = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
     const selectors = [...noComments.matchAll(/(^|\n)([^@{}\n][^{}]*)\{/g)].map((m) => m[2]!.trim());
-    const bareTags = selectors.flatMap((s) => s.split(',').map((x) => x.trim())).filter((s) => /^[a-z]+$/.test(s));
+    // Split on top-level commas only: a comma inside :is()/:has()/:where() lists parts of ONE selector, not a bare tag.
+    const topLevel = (s: string) => { const out: string[] = []; let depth = 0, cur = ''; for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
+    const bareTags = selectors.flatMap((s) => topLevel(s).map((x) => x.trim())).filter((s) => /^[a-z]+$/.test(s));
+    expect(topLevel('p, .x :is(a, b)').map((x) => x.trim())).toEqual(['p', '.x :is(a, b)']);
     expect(new Set(bareTags)).toEqual(new Set(['html', 'body', 'button', 'input', 'select', 'textarea', 'header']));
     expect(selectors.filter((s) => s.startsWith('.sre-')).length).toBeGreaterThan(20);
   });
