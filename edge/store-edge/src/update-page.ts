@@ -25,9 +25,15 @@
 //     Update button is replaced by the reduced-mode words (an update stays refused), while Go back is offered by the same
 //     rules — provided status\go-back.json says the earlier version keeps the licence (the same seller key and the licence
 //     check), so going back never lifts reduced mode. Every record and the request say it was made in reduced mode.
+//   • D-206 option A (owner, 12 Dec 2026: "Have the store computer renew its login automatically") · OB-989: the page says
+//     until when the store computer's own login to the books is valid (read from the login's own end date, never shown),
+//     that it renews itself 7 days before (by the updater, with no till shift open — scripts/lib/store-pc-login-renewal.mjs),
+//     the updater's latest word on it (status\store-login.json), and offers the owner "Renew now" by the same rules as an
+//     update (owner only, his own PIN again, no till shift open, written down first). The request is left for the updater
+//     (login-renew-request.json), which makes the new login with the shop's key and restarts the till service.
 
 import { withOneLanguage } from './system-page-language';
-export const UPDATE_PATHS = Object.freeze({ page: '/update/', request: '/update/request', openShifts: '/update/open-shifts', goBack: '/update/go-back' });
+export const UPDATE_PATHS = Object.freeze({ page: '/update/', request: '/update/request', openShifts: '/update/open-shifts', goBack: '/update/go-back', renewLogin: '/update/renew-login' });
 export const UPDATE_AUTHORITY = 'platform.setup.write';
 export const OWNER_ROLE = 'owner';
 export const UPDATE_LOG = 'update-requests.log';
@@ -38,6 +44,45 @@ export const UPDATER_MARK_FILE = 'updater.json';
 /** D-172 · OB-948: what the store-computer tool found can be gone back to (status\go-back.json), and the request's kind. */
 export const GO_BACK_FILE = 'go-back.json';
 export const GO_BACK_REQUEST_KIND = 'sre-store-pc-go-back-request-v1';
+
+/** D-206 · OB-989: the updater's word on the store computer's login (status\store-login.json) and the owner's request. */
+export const LOGIN_STATUS_FILE = 'store-login.json';
+export const LOGIN_RENEW_REQUEST_FILE = 'login-renew-request.json';
+export const LOGIN_RENEW_REQUEST_KIND = 'sre-store-pc-login-renew-request-v1';
+export const LOGIN_RENEW_BEFORE_DAYS = 7;
+export interface StoreLoginStatus {
+  readonly checkedAt: string;
+  readonly state: 'not-connected' | 'valid' | 'waiting' | 'renewed' | 'refused' | 'problem';
+  readonly said: string;
+}
+/** Read status\store-login.json; anything unreadable is "nothing said" (undefined), never a made-up state. */
+export function readStoreLogin(text: string | undefined): StoreLoginStatus | undefined {
+  if (text === undefined) return undefined;
+  try {
+    const r = JSON.parse(text) as Record<string, unknown>;
+    const states = ['not-connected', 'valid', 'waiting', 'renewed', 'refused', 'problem'];
+    if (r['kind'] !== 'sre-store-pc-login-v1' || typeof r['checkedAt'] !== 'string' || typeof r['said'] !== 'string' || !states.includes(String(r['state']))) return undefined;
+    return { checkedAt: r['checkedAt'] as string, state: r['state'] as StoreLoginStatus['state'], said: r['said'] as string };
+  } catch { return undefined; }
+}
+/** When a login ends (its own `exp`), read — never verified here, never shown. null: no login, or not one. */
+export function loginEndsAt(token: string | undefined): string | null {
+  const parts = String(token ?? '').trim().split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const exp = (JSON.parse(Buffer.from(parts[1]!, 'base64url').toString('utf8')) as { exp?: unknown }).exp;
+    return typeof exp === 'number' && Number.isFinite(exp) ? new Date(exp * 1000).toISOString() : null;
+  } catch { return null; }
+}
+/** What the page shows about the login. */
+export interface StoreLoginView {
+  /** When the login the till service runs with ends; null when it has none (not connected to its books). */
+  readonly endsAt: string | null;
+  readonly status: StoreLoginStatus | undefined;
+  /** When the owner's "Renew now" waits for the updater: the time it was made. */
+  readonly waitingSince: string | undefined;
+  readonly now: string;
+}
 
 /** What status\go-back.json says: an earlier version kept whole and safe on this data, one kept but not safe, or none. */
 export interface GoBackView {
@@ -130,7 +175,7 @@ export function readUpdateCheck(text: string | undefined): UpdateCheckView | und
 export interface OpenShift { readonly tillId: string; readonly custodian: string; readonly openedAt: string }
 
 export type UpdateRefusal = 'not_signed_in' | 'not_the_owner' | 'pin_not_confirmed' | 'licence_reduced' | 'shift_open' | 'nothing_to_install' | 'not_checked' | 'not_recorded'
-  | 'busy' | 'go_back_not_known' | 'no_previous' | 'data_moved_on' | 'go_back_changed' | 'licence_not_kept';
+  | 'busy' | 'go_back_not_known' | 'no_previous' | 'data_moved_on' | 'go_back_changed' | 'licence_not_kept' | 'no_login';
 
 export const REFUSAL_WORDS: Readonly<Record<UpdateRefusal, { readonly en: string; readonly ta: string }>> = Object.freeze({
   not_signed_in: { en: 'Your office sign-in has ended. Sign in again with your own PIN.', ta: 'உங்கள் அலுவலக உள்நுழைவு முடிந்தது. உங்கள் PIN-உடன் மீண்டும் உள்நுழையவும்.' },
@@ -147,6 +192,8 @@ export const REFUSAL_WORDS: Readonly<Record<UpdateRefusal, { readonly en: string
   no_previous: { en: 'There is no earlier version kept on this PC to go back to. Nothing was changed.', ta: 'திரும்பச் செல்ல முந்தைய பதிப்பு எதுவும் இந்தக் கணினியில் வைக்கப்படவில்லை. எதுவும் மாற்றப்படவில்லை.' },
   data_moved_on: { en: 'Going back is refused: the shop\'s data has moved on in a way the earlier version cannot read. Nothing was changed. If this version misbehaves, use Sheet 1 (old till only) and call for help.', ta: 'திரும்பச் செல்வது மறுக்கப்பட்டது: முந்தைய பதிப்பால் படிக்க முடியாத வகையில் கடையின் தரவு மாறிவிட்டது. எதுவும் மாற்றப்படவில்லை. இந்தப் பதிப்பு சரியாக வேலை செய்யவில்லை என்றால் தாள் 1-ஐப் பயன்படுத்தி உதவி அழைக்கவும்.' },
   licence_not_kept: { en: 'The licence is in reduced mode, and the earlier version kept on this PC would not keep it (it does not carry the same licence check), so going back could lift reduced mode. Going back is refused; nothing was changed. Load a licence (or a renewal) on the Licence screen first.', ta: 'உரிமம் குறைந்த பயன்முறையில் உள்ளது; இந்தக் கணினியில் உள்ள முந்தைய பதிப்பு அதே உரிமச் சரிபார்ப்பைக் கொண்டிருக்கவில்லை, அதனால் திரும்பச் சென்றால் குறைந்த பயன்முறை நீங்கிவிடலாம். திரும்பச் செல்வது மறுக்கப்பட்டது; எதுவும் மாற்றப்படவில்லை. முதலில் உரிமத் திரையில் உரிமம் (அல்லது புதுப்பித்தல்) ஏற்றவும்.' },
+  // D-206 · OB-989: "Renew now" on a store computer not yet connected to its books.
+  no_login: { en: 'This store computer is not connected to its books yet, so it has no login to renew. Nothing was requested.', ta: 'இந்தக் கடைக் கணினி இன்னும் கணக்குகளுடன் இணைக்கப்படவில்லை; புதுப்பிக்க உள்நுழைவு இல்லை. எதுவும் கோரப்படவில்லை.' },
   go_back_changed: { en: 'What can be gone back to has changed since this page was opened. Open the page again. Nothing was changed.', ta: 'இந்தப் பக்கம் திறந்த பிறகு திரும்பச் செல்லும் பதிப்பு மாறிவிட்டது. பக்கத்தை மீண்டும் திறக்கவும். எதுவும் மாற்றப்படவில்லை.' },
 });
 
@@ -175,6 +222,10 @@ export interface UpdateDeps {
   readonly running?: () => string | null;
   /** D-172: true while a request waits for the updater or an update runs — a second request is never left over it. */
   readonly busy?: () => boolean;
+  /** D-206 · OB-989: the store computer's own login — until when, and the updater's word (absent: not shown). */
+  readonly login?: () => StoreLoginView;
+  /** D-206: leave the owner's "Renew now" for the updater (login-renew-request.json). Throws when it cannot. */
+  readonly leaveLoginRequest?: (request: Record<string, unknown>) => Promise<void>;
 }
 
 export type UpdateAnswer =
@@ -274,6 +325,42 @@ export async function requestGoBack(deps: UpdateDeps, who: { readonly userId: st
   };
 }
 
+/**
+ * D-206 · OB-989: the owner's "Renew now" — decided in order: the owner → his own PIN again → a login to renew → no till
+ * shift open (the till service restarts) → written down BEFORE the answer (every refusal too) → left for the updater.
+ */
+export async function requestLoginRenewal(deps: UpdateDeps, who: { readonly userId: string } | null, pin: unknown): Promise<UpdateAnswer> {
+  const at = deps.now();
+  const write = async (outcome: string, extra: Record<string, unknown>): Promise<boolean> => {
+    try { await deps.record({ kind: 'login_renew_request', at, userId: who?.userId ?? null, outcome, ...extra }); return true; } catch { return false; }
+  };
+  const refuse = async (why: UpdateRefusal, extra: Record<string, unknown> = {}, detail?: string): Promise<UpdateAnswer> => {
+    const kept = await write(`refused:${why}`, extra);
+    return kept ? refused(why, detail) : refused('not_recorded');
+  };
+  if (who === null) return refuse('not_signed_in');
+  if (!(deps.rolesOf(who.userId) ?? []).includes(OWNER_ROLE)) return refuse('not_the_owner');
+  const confirmed = await deps.verifyPin(who.userId, typeof pin === 'string' ? pin : '', UPDATE_AUTHORITY);
+  if (!confirmed.ok) return refuse('pin_not_confirmed', {}, confirmed.laneMessage);
+  if (deps.leaveLoginRequest === undefined || deps.login === undefined || deps.login().endsAt === null) return refuse('no_login');
+  const open = await deps.openShifts();
+  if (open.length > 0) {
+    const tills = open.map((s) => `${s.tillId} (${s.custodian}, since ${s.openedAt})`).join(', ');
+    return refuse('shift_open', { openShifts: open }, `Open: ${tills}.`);
+  }
+  const request = { kind: LOGIN_RENEW_REQUEST_KIND, requestedAt: at, requestedBy: who.userId };
+  if (!(await write('requested', {}))) return refused('not_recorded');
+  try { await deps.leaveLoginRequest(request); } catch {
+    await write('refused:not_recorded', { step: 'leave_request' });
+    return refused('not_recorded');
+  }
+  return {
+    ok: true, version: '',
+    en: 'Renewing the store computer\'s login is requested, in your name. It is done within 5 minutes; the till service restarts, so the tills pause for a few seconds.',
+    ta: 'கடைக் கணினியின் உள்நுழைவைப் புதுப்பிக்க உங்கள் பெயரில் கோரப்பட்டது. 5 நிமிடங்களுக்குள் நடக்கும்; பணப்பெட்டிகள் சில விநாடிகள் நிற்கும்.',
+  };
+}
+
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 export interface UpdatePageView {
@@ -294,6 +381,41 @@ export interface UpdatePageView {
   readonly waitingFor?: 'update' | 'go-back' | undefined;
   /** OB-959: the licence is in reduced mode — Update is shown as refused; Go back stays offered (when it keeps the licence). */
   readonly licenceReduced?: boolean | undefined;
+  /** D-206 · OB-989: the store computer's own login (absent: the part is not shown). */
+  readonly login?: StoreLoginView | undefined;
+}
+
+/** D-206 · OB-989: the "login" part — until when, that it renews itself, the updater's word, and "Renew now". */
+function loginPart(v: UpdatePageView): string {
+  const l = v.login;
+  if (l === undefined) return '';
+  const head = '<h2 id="login-title"><span lang="en">The store computer\'s login to its books</span><span lang="ta">கடைக் கணினியின் கணக்கு உள்நுழைவு</span></h2>';
+  if (l.endsAt === null) return `${head}<p class="note" id="login-none"><span lang="en">${esc(REFUSAL_WORDS.no_login.en.replace(' Nothing was requested.', ''))}</span><span lang="ta">${esc(REFUSAL_WORDS.no_login.ta.replace(' எதுவும் கோரப்படவில்லை.', ''))}</span></p>`;
+  const left = Math.floor((Date.parse(l.endsAt) - Date.parse(l.now)) / 86_400_000);
+  const day = esc(l.endsAt.slice(0, 10));
+  const valid = left < 0
+    ? `<p class="warn" id="login-ends"><span lang="en">It ended on ${day}. Till sales are kept and wait; it is renewed at the first check with every till shift closed.</span><span lang="ta">இது ${day} அன்று முடிந்தது. விற்பனைகள் காத்திருக்கும்; எல்லா ஷிஃப்டுகளும் மூடியதும் புதுப்பிக்கப்படும்.</span></p>`
+    : `<p class="${left <= LOGIN_RENEW_BEFORE_DAYS ? 'warn' : 'ok'}" id="login-ends"><span lang="en">Valid until ${day} (${left} day${left === 1 ? '' : 's'} left). It renews itself ${LOGIN_RENEW_BEFORE_DAYS} days before that, at a time no till shift is open.</span><span lang="ta">${day} வரை செல்லும் (${left} நாள்). ${LOGIN_RENEW_BEFORE_DAYS} நாள் முன்பே, எந்த ஷிஃப்டும் திறந்திருக்காத போது தானாகப் புதுப்பிக்கப்படும்.</span></p>`;
+  const word = l.status === undefined || l.status.state === 'valid' || l.status.state === 'not-connected' ? ''
+    : `<p class="${l.status.state === 'renewed' ? 'ok' : l.status.state === 'waiting' ? 'note' : 'warn'}" id="login-said">${esc(l.status.said)} <span class="note">(${esc(l.status.checkedAt)})</span></p>`;
+  if (l.waitingSince !== undefined) return `${head}${valid}${word}<p class="note" id="login-waiting"><span lang="en">Renew now was asked for at ${esc(l.waitingSince)}; the store computer does it within 5 minutes, once every till shift is closed.</span><span lang="ta">கோரிக்கை பெறப்பட்டது; 5 நிமிடங்களுக்குள் நடக்கும்.</span></p>`;
+  if (!v.isOwner) return `${head}${valid}${word}<p class="note" id="login-owner-only"><span lang="en">Only the owner may renew it by hand.</span><span lang="ta">உரிமையாளர் மட்டுமே கையால் புதுப்பிக்கலாம்.</span></p>`;
+  return [
+    head, valid, word,
+    '<form id="login-form" autocomplete="off">',
+    `<label for="login-pin"><span lang="en">${esc(v.displayName)}, to renew it now, type your own till PIN</span><span lang="ta">இப்போது புதுப்பிக்க உங்கள் PIN-ஐ உள்ளிடவும்</span></label>`,
+    '<input id="login-pin" name="pin" type="password" inputmode="numeric" maxlength="12" required>',
+    `<button type="submit" class="second" id="login-renew"${v.openShifts.length > 0 ? ' disabled' : ''}><span lang="en">Renew now</span><span lang="ta">இப்போது புதுப்பிக்கவும்</span></button>`,
+    '<p id="login-answer" role="status" aria-live="polite"></p>',
+    '</form>',
+    '<script>',
+    "document.getElementById('login-form').addEventListener('submit',async function(e){e.preventDefault();",
+    "var a=document.getElementById('login-answer'),b=document.getElementById('login-renew'),p=document.getElementById('login-pin');b.disabled=true;a.textContent='…';",
+    `try{var r=await fetch('${UPDATE_PATHS.renewLogin}',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:p.value})});`,
+    "var o=await r.json();var ta=document.documentElement.lang==='ta';a.textContent=ta?o.ta:o.en+(o.detail?' '+o.detail:'');a.className=o.ok?'ok':'warn';}catch(x){a.textContent=document.documentElement.lang==='ta'?'கடைக் கணினி பதிலளிக்கவில்லை. எதுவும் கோரப்படவில்லை.':'The store computer did not answer. Nothing was requested.';a.className='warn';}",
+    "p.value='';b.disabled=false;});",
+    '</script>',
+  ].join('');
 }
 
 const PROGRESS_WORDS: Readonly<Record<UpdateProgressView['state'], { readonly en: string; readonly ta: string; readonly tone: string }>> = Object.freeze({
@@ -428,7 +550,7 @@ export function updatePage(v: UpdatePageView): string {
     '</head><body><main>',
     '<h1><span lang="en">Software update</span><span lang="ta">மென்பொருள் புதுப்பிப்பு</span></h1>',
     `<h2 class="${headline.tone}" id="headline"><span lang="en">${esc(headline.en)}</span><span lang="ta">${esc(headline.ta)}</span></h2>`,
-    progress, facts, shifts, action, v.goBack === undefined && v.running === undefined ? '' : goBackPart(v, busy),
+    progress, facts, shifts, action, v.goBack === undefined && v.running === undefined ? '' : goBackPart(v, busy), loginPart(v),
     '<p class="note"><span lang="en">Only the owner may update or go back, with his own PIN, and never while a till shift is open. Every request is written down on this PC.</span><span lang="ta">உரிமையாளர் மட்டுமே, தன் PIN-உடன், எந்த ஷிஃப்டும் திறந்திருக்காத போது புதுப்பிக்கலாம் அல்லது திரும்பச் செல்லலாம்.</span></p>',
     '</main></body></html>',
   ].join(''));

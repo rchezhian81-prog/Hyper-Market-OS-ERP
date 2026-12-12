@@ -125,7 +125,7 @@ export function laneSyncStatus(input: {
     cloud === 'starting' ? 'The store box is still starting up.'
       : cloud === 'not_configured' ? `No head office link is set up on this box. ${held(unsent, ' and will go only when a link is set up')}`
         : cloud === 'unknown' ? `Head office has not been checked yet. ${held(unsent, ' and will go on the first pass')}`
-          : cloud === 'login_refused' ? `Head office refused this store computer's own login${input.boxLogin?.refusedAt == null ? '' : ` at ${input.boxLogin.refusedAt}`}, so it has stopped contacting head office (so the shop's sign-ins are not locked). Selling continues. ${held(unsent, ' and will go once the login is renewed')} Renew the store computer's head-office login, then restart the store computer.`
+          : cloud === 'login_refused' ? `Head office refused this store computer's own login${input.boxLogin?.refusedAt == null ? '' : ` at ${input.boxLogin.refusedAt}`}, so it has stopped contacting head office (so the shop's sign-ins are not locked). Selling continues. ${held(unsent, ' and will go once the login is renewed')} The store computer renews its own login by itself at the first check with every till shift closed (D-206); the owner can also press Renew now on the Software update page.`
           : cloud === 'online' ? (unsent === 0 ? 'Everything has reached head office.' : `${unsent} item(s) still to send; head office answered at ${lastContactAt}.`)
             : `Head office could not be reached. ${held(unsent, ' and will go when the line is back')}${lastContactAt === null ? ' It has never been reached from this box.' : ` Last contact ${lastContactAt}.`}`
   );

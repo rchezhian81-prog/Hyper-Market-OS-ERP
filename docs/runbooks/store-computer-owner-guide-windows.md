@@ -714,8 +714,13 @@ sales to this copy's books (for the evening check). Two steps.
    - **When it worked:** a line `connected to this copy's books for store …: a NEW store token … was written into
      till.env — it is never shown`, a line saying which settings it set in `till.env` (names only), and at the end
      `Connected: this till sends its sales to this copy's books for store …`.
-   - The store token lasts **30 days**. **Write today's date in the workbook**, and run this same command again before
-     30 days are up (it makes a new token).
+   - The store token lasts **30 days**. **You do not renew it by hand** (D-206, owner, 12 Dec 2026): the store computer
+     renews it by itself when 7 days or fewer are left, at the first check (every 5 minutes) with every till shift
+     closed — usually the night after it falls due. It makes a new 30-day token with this copy's own key, writes it into
+     `till.env` (never shown) and restarts the till service (a few seconds). The **Software update** page
+     (`http://127.0.0.1:8091/update/`) says **Valid until …** and the days left, and what the last renewal did; you may
+     press **Renew now** there with your own PIN (no till shift open). Each renewal is written down in
+     `F:\SRE-data\updates\login-renewals.log`.
 3. Restart the computer and sign in (the till starts again by itself, with its new settings). Then type
    `.\runtime\node\node.exe .\scripts\store-computer.mjs status` — every line `OK` except, until Part 28, the backup.
 
