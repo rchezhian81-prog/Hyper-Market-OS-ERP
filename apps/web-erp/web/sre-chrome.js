@@ -1588,6 +1588,8 @@
       const own = `${f.id} ${f.name}`.replace(/[-_]/g, ' ');
       const asksId = /\b(id|code)\b/i.test(label) || /\b(id|code)\s*$/i.test(own);
       if (!asksId || REAL_CODE.test(label) || /\b(till|lane)\b/i.test(label)) continue;
+      // a box that names a COLUMN of a file ("their column for Item code") asks for a column title, never a record
+      if (/\bcolumns?\b|நெடுவரிசை/i.test(label)) continue;
       // the page names its own "-pick" / "-name" companions (a typed name beside the id): those are the page's, not ours
       if (f.id && (byId(`${f.id}-pick`) || byId(`${f.id}-name`))) continue;
       const kind = (ID_PICK_KINDS.find(([re]) => re.test(label)) ?? ID_PICK_KINDS.find(([re]) => re.test(own)))?.[1];
@@ -2658,8 +2660,12 @@
     const row = document.createElement('div');
     row.className = 'sre-pick-row';
     if (auto) row.dataset.sreAuto = '';
+    // moving a box someone is typing in must not lose their typing: its focus and caret come back with it
+    const typing = document.activeElement === input;
+    const caret = typing ? [input.selectionStart, input.selectionEnd] : null;
     input.replaceWith(row);
     row.append(input);
+    if (typing) { input.focus({ preventScroll: true }); try { if (caret[0] !== null) input.setSelectionRange(caret[0], caret[1]); } catch { /* a box without a caret */ } }
     const btn = document.createElement('button');
     btn.type = 'button';
     if (input.id && !auto) btn.id = `${input.id}-pick`;
