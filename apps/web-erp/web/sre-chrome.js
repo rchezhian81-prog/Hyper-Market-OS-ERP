@@ -47,6 +47,7 @@
       pinned: 'Pinned', recent: 'Recently opened', pinPage: 'Pin this page', unpinPage: 'Unpin this page',
       more: 'More',
       simpleShopOn: 'Simple shop is on — {n} screens hidden.', simpleShopShowAll: 'Show all', simpleShopAsk: 'Ask the owner to switch it off on Settings.', // OB-972
+      notices: 'Notices', noticesAll: 'Show all ({n})', noticesOne: 'Show', noticesHide: 'Hide', // D-205
       signOut: 'Sign out', productLine: 'Tamil Nadu hypermarket ERP', account: 'Your account', signedInAs: 'Signed in as',
       storeAlarm: 'The store computer needs you',
       storeCopy: 'These figures are the store computer\'s copy of head office\'s records, as head office last sent it at {at} ({age}). Anything changed at head office since then is not shown yet.',
@@ -75,6 +76,7 @@
       pinned: 'மேலே வைத்தவை', recent: 'சமீபத்தில் திறந்தவை', pinPage: 'இந்தப் பக்கத்தை மேலே வை', unpinPage: 'மேலிருந்து எடு',
       more: 'மேலும்',
       simpleShopOn: 'எளிய கடை இயக்கத்தில் உள்ளது — {n} திரைகள் மறைக்கப்பட்டுள்ளன.', simpleShopShowAll: 'அனைத்தையும் காட்டு', simpleShopAsk: 'அமைப்புகளில் அதை அணைக்க உரிமையாளரைக் கேளுங்கள்.', // OB-972
+      notices: 'அறிவிப்புகள்', noticesAll: 'அனைத்தையும் காட்டு ({n})', noticesOne: 'காட்டு', noticesHide: 'மறை', // D-205
       signOut: 'வெளியேறு', productLine: 'தமிழ்நாடு ஹைப்பர் மார்க்கெட் ERP', account: 'உங்கள் கணக்கு', signedInAs: 'உள்நுழைந்தவர்',
       storeAlarm: 'கடை கணினிக்கு உங்கள் கவனம் தேவை',
       storeCopy: 'இந்த எண்கள் தலைமை அலுவலகப் பதிவுகளின் கடைக் கணினி நகல் — தலைமை அலுவலகம் கடைசியாக {at} அன்று அனுப்பியது ({age}). அதன் பிறகு தலைமை அலுவலகத்தில் மாறியவை இன்னும் காட்டப்படவில்லை.',
@@ -576,6 +578,7 @@
     const recent = remembered('recent').filter((id) => offered.has(id) && id !== here && !pins.includes(id)).slice(0, 5);
     if (pins.length > 0) scroller.append(quickSection('pinned', t('pinned'), pins.map((id) => offered.get(id))));
     if (recent.length > 0) scroller.append(quickSection('recent', t('recent'), recent.map((id) => offered.get(id))));
+    const quick = new Set([...pins, ...recent]);
     const total = groups.reduce((n, g) => n + (g.items ?? []).length, 0);
     const opened = rememberedObject('open');
     // D-027 / D-007: a person with a daily list sees THAT list open and every other screen they may open under one
@@ -619,12 +622,14 @@
       });
       title.append(toggle);
       for (const item of group.items ?? []) {
+        if (quick.has(item.id)) continue; // D-205 rule 6: a pinned or recent screen is shown once, at the top
         const li = document.createElement('li');
         li.dataset.find = findText(item, group);
         li.append(railLink(item, true));
         list.append(li);
       }
       section.append(title, list);
+      if (list.children.length === 0) continue; // every screen of it is pinned or recent, above
       setOpen(section, open);
       (more && key !== 'Daily' ? more.body : scroller).append(section);
     }
@@ -1437,6 +1442,12 @@
     for (const marked of main.querySelectorAll('[data-sre-head]')) if (h2 === null || marked !== h2.parentElement) marked.removeAttribute('data-sre-head');
     if (h2 === null) return;
     h2.parentElement.setAttribute('data-sre-head', '');
+    // D-205 rule 8: a page's first heading that only repeats the page's name in the header is not said twice.
+    const titleWords = (el) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const h1 = document.querySelector('header h1.who');
+    const name = titleWords(h1?.querySelector('#title-text') ?? [...(h1?.childNodes ?? [])].find((n) => n.nodeType === 3 && n.textContent.trim() !== ''));
+    const same = name !== '' && titleWords(h2) === name;
+    if (same !== h2.hasAttribute('data-sre-same')) h2.toggleAttribute('data-sre-same', same);
     const group = currentGroup();
     const before = h2.previousElementSibling;
     let eyebrow = before && before.classList.contains('sre-eyebrow') ? before : null;
@@ -1480,7 +1491,93 @@
   function paintRegisters() {
     for (const table of document.querySelectorAll('main table')) table.classList.add('sre-register');
   }
-  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); }
+  // D-205 rule 9 (owner, 12 Dec 2026): the notices a page stacks above its work (sample data, stale figures, nobody
+  // named, the clock's zone, …) become ONE slim line under the header — the first notice, cut to one line — and pressing
+  // it (or "Show all") opens every one in full. Nothing is dropped (P-08): each notice keeps its own element, id and words,
+  // moved as one into the line; the page still shows and hides them itself.
+  function paintNotices() {
+    const page = byId('sre-page');
+    const main = page ? page.querySelector(':scope > main') : null;
+    if (!page || !main) return;
+    let box = byId('sre-notices');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'sre-notices';
+      box.className = 'sre-notices';
+      box.setAttribute('role', 'region');
+      const list = document.createElement('div');
+      list.className = 'sre-notice-list';
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'sre-notice-toggle';
+      toggle.setAttribute('aria-expanded', 'false');
+      const flip = (open) => { box.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); paintNotices(); };
+      toggle.addEventListener('click', () => flip(!box.classList.contains('open')));
+      list.addEventListener('click', (e) => { if (!box.classList.contains('open') && !(e.target instanceof Element && e.target.closest('a, button'))) flip(true); });
+      box.append(list, toggle);
+    }
+    const list = box.firstElementChild;
+    const toggle = box.lastElementChild;
+    for (const el of [...page.children]) {
+      if (el === main) break;
+      if (el === box || el.tagName === 'HEADER' || el.tagName === 'NAV' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.id === 'tabs' || el.classList.contains('sre-tabs')) continue;
+      if (['fixed', 'absolute', 'sticky'].includes(getComputedStyle(el).position) || el.matches('dialog, .sheet, .sre-sheet, .sre-banner')) continue;
+      list.append(el);
+    }
+    const header = page.querySelector(':scope > header');
+    if (box.parentElement !== page) (header ?? main).after(box);
+    if (box.parentElement === page && header && box.previousElementSibling !== header) header.after(box);
+    const shown = [...list.children].filter((c) => !c.hidden && (c.textContent ?? '').trim() !== '');
+    for (const c of list.children) { const first = c === shown[0]; if (first !== c.hasAttribute('data-sre-first')) c.toggleAttribute('data-sre-first', first); }
+    const hide = shown.length === 0;
+    if (box.hidden !== hide) box.hidden = hide;
+    const tone = shown.some((c) => c.matches('.sample, .nobody, .warn, [data-tone="degraded"], [data-tone="error"]')) ? 'warn' : 'info';
+    if (box.dataset.tone !== tone) box.dataset.tone = tone;
+    if (box.getAttribute('aria-label') !== t('notices')) box.setAttribute('aria-label', t('notices'));
+    const open = box.classList.contains('open');
+    const label = open ? t('noticesHide') : shown.length > 1 ? t('noticesAll').replace('{n}', String(shown.length)) : t('noticesOne');
+    if (toggle.textContent !== label) toggle.textContent = label;
+    const first = shown[0];
+    const needed = open || shown.length > 1 || (first !== undefined && first.scrollWidth > first.clientWidth + 1);
+    if (toggle.hidden === needed) toggle.hidden = !needed;
+  }
+  // D-205 rule 8 (say it once): a "nothing here" state whose words the page has already shown on its own line (a count, a
+  // status) is not drawn a second time as a box — the page's own line stays, the box is set aside until its words differ.
+  function paintSaidOnce() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const words = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    for (const box of main.querySelectorAll('.sre-empty.sre-state')) {
+      const title = words(box.querySelector(':scope > strong') ?? box);
+      const shownElsewhere = title.length >= 12 && [...main.querySelectorAll('p, span, div, strong, output')].some((el) => el !== box && !box.contains(el) && !el.contains(box) && el.children.length === 0 && !el.closest('[hidden]') && words(el) === title);
+      if (shownElsewhere !== box.hasAttribute('data-sre-said')) box.toggleAttribute('data-sre-said', shownElsewhere);
+    }
+  }
+  // D-205 rule 12 (owner, 12 Dec 2026: "Till, store, item and person ids must be picked from a list by name, as the buying
+  // pages already do"): a typed-id box a page built itself — its label (or its own id) asks for a store, a person, a
+  // product, a supplier or a customer by id or code — gets the shared "Choose…" beside it, which names what was picked.
+  // Typing the code stays the fallback (P-01). A real code (HSN, coupon, GSTIN, barcode, batch, a bill's number) is left
+  // alone; a till has no list of names to pick from yet, so a till box keeps its typing.
+  const ID_PICK_KINDS = [[/\b(stores?|branch(es)?)\b/i, 'store'], [/\bsuppliers?\b/i, 'supplier'], [/\bcustomers?\b/i, 'customer'], [/\b(items?|products?|sku)\b/i, 'product'], [/\b(person|people|staff|user|employee|cashier|sign-in)\b/i, 'person']];
+  const REAL_CODE = /\b(hsn|sac|coupon|gstin|barcode|ean|batch|lot|invoice|bill|voucher|pin|otp|pan|ifsc)\b/i;
+  function paintIdPickers() {
+    const main = document.querySelector('main');
+    if (!main || typeof officePickable !== 'function') return;
+    for (const f of main.querySelectorAll('input:not([type]), input[type="text"], input[type="search"]')) {
+      if (f.dataset.pickable === 'on' || f.dataset.sreNoPick !== undefined || f.list || f.getAttribute('role') === 'combobox' || f.closest('.sre-sheet, .sheet, .sre-datatable, .sre-pick-row')) continue;
+      const host = f.closest('label') ?? f;
+      if (host.nextElementSibling?.matches('.pick-btn, .sre-pick-button') || f.nextElementSibling?.matches('.pick-btn, .sre-pick-button')) continue;
+      const forLabel = f.id ? document.querySelector(`label[for="${CSS.escape(f.id)}"]`) : null;
+      const label = `${(forLabel ?? f.closest('label'))?.textContent ?? ''} ${f.getAttribute('aria-label') ?? ''}`.replace(/\s+/g, ' ').trim();
+      const own = `${f.id} ${f.name}`.replace(/[-_]/g, ' ');
+      const asksId = /\b(id|code)\b/i.test(label) || /\b(id|code)\s*$/i.test(own);
+      if (!asksId || REAL_CODE.test(label) || /\b(till|lane)\b/i.test(label)) continue;
+      const kind = (ID_PICK_KINDS.find(([re]) => re.test(label)) ?? ID_PICK_KINDS.find(([re]) => re.test(own)))?.[1];
+      if (kind === undefined) continue;
+      officePickable(f, kind);
+    }
+  }
+  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); }
   // U7 · the empty choice in a list reads a WORD, never a dash: an <option value=""> whose text is "—", "-", empty or the
   // chrome's own word in either language says "Choose…" / "தேர்வு செய்க" in the reader's language (P2's deferred item).
   // A page that names its empty choice itself ("All stores", "No reason") is left alone. Written only when it changes,
