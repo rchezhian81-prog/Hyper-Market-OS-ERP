@@ -36,6 +36,7 @@ const STILL_BREAKS: Readonly<Record<string, string>> = {
   // Rule 12 — a till has no list of names to pick from yet (head office keeps tills by id only): the next step builds one.
   'cash-office R12': 'Till id: there is no list of tills by name to pick from yet — the next step builds that list',
   'fleet R12': 'Device id (a till\'s lane id): there is no list of tills by name to pick from yet — the next step',
+  'compliance-registers R12': 'Licences: the person\'s sign-in id and their name are typed side by side; picking them by name needs that page changed',
   // Rule 5 — two headers whose own words are long.
   'dashboard R5': 'Today keeps the trading day and who is running the shop beside its name; at 1366 px they take a second line (76 px)',
   'posh-committee R5': 'the committee\'s long page name ("Committee: make the annual report") takes two lines',
@@ -53,7 +54,7 @@ const STILL_BREAKS: Readonly<Record<string, string>> = {
   'merchandising R9': 'the page\'s own 110 px block sits above its work (not one of the shared notices)',
   // Rule 10 — a page's own layout puts a button or a label right under a field.
   'concessions R10': 'its own layout: "Show them" 6 px under the sale number', 'goods-receipt R10': 'its own layout: "Save correction" right under its field',
-  'schedule R10': 'its own layout: "Choose…" 6 px under the week', 'space-setup R10': 'its own grid of shelf fields', 'supplier-scorecard R10': 'its own layout: "Ask for approval" right under the lead time',
+  'space-setup R10': 'its own grid of shelf fields', 'supplier-scorecard R10': 'its own layout: "Ask for approval" right under the lead time',
 };
 
 describe.skipIf(!existsSync(CHROMIUM))('D-205: every menu screen keeps the owner\'s layout rules at 1366, 1600 and 1920 px', () => {

@@ -1063,13 +1063,15 @@ body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main lab
   body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
   body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > * { flex: 1 1 100%; margin-top: 0; }
   body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > label:has(:is(input:not([type="checkbox"]):not([type="radio"]), select)) { flex: 0 1 320px; display: grid; gap: 6px; min-width: 200px; }
+  /* a field that carries its own "Choose…" or calendar button takes the room its buttons need — never drawn over its neighbour */
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > label:has(.sre-pick-row, .pick-row, .sre-date, .sre-pick-button) { flex: 0 0 auto; max-width: 100%; }
   body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > :is(button, .sre-btn) { flex: 0 0 auto; }
-  body.sre-shell .sre-page main .sre-pick-row { justify-content: flex-start; flex-wrap: nowrap; padding: 0; border: 0; background: transparent; }
-  body.sre-shell .sre-page main .sre-pick-row > input { flex: 1 1 auto; min-width: 0; }
+  body.sre-shell .sre-page main .sre-pick-row { justify-content: flex-start; flex-wrap: wrap; padding: 0; border: 0; background: transparent; }
+  body.sre-shell .sre-page main .sre-pick-row > input { flex: 1 1 160px; min-width: 0; }
 
   /* Rule 1: the subpage tiles are one compact row — the title (and a count when there is one) on a 44 px tile, every tile
      the same height. The open subpage's own purpose line, under its heading, says what it is: once, not in a tile too. */
-  body.sre-shell .sre-tabs { display: flex; flex-wrap: nowrap; gap: 8px; padding: 8px 0; overflow-x: auto; scrollbar-width: thin; }
+  body.sre-shell .sre-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; overflow: visible; }
   body.sre-shell .sre-page > .sre-tabs { padding: 8px 16px; }
   body.sre-shell .sre-tab { flex: 0 0 auto; height: var(--tap); min-height: var(--tap); padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; border-top-width: 1px; border-radius: var(--radius-pill); box-shadow: none; }
   body.sre-shell .sre-tab:hover { transform: none; }

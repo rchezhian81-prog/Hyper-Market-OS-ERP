@@ -1522,6 +1522,8 @@
       if (el === main) break;
       if (el === box || el.tagName === 'HEADER' || el.tagName === 'NAV' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.id === 'tabs' || el.classList.contains('sre-tabs')) continue;
       if (['fixed', 'absolute', 'sticky'].includes(getComputedStyle(el).position) || el.matches('dialog, .sheet, .sre-sheet, .sre-banner')) continue;
+      // a bar a person works in (a period to choose, a "Send now" to press) is work, not a notice: it stays in full view
+      if (el.matches('input, select, textarea, button') || el.querySelector('input, select, textarea, button')) continue;
       list.append(el);
     }
     const header = page.querySelector(':scope > header');
@@ -1564,8 +1566,21 @@
   function paintIdPickers() {
     const main = document.querySelector('main');
     if (!main || typeof officePickable !== 'function' || sampleShowing()) return; // sample figures offer no action (D-11)
+    // a page whose own picker arrived after ours (its own "pickable" wraps the box inside our row): ours gives way, so the
+    // page's button, its words and its ids are the only ones there
+    for (const row of main.querySelectorAll('.sre-pick-row[data-sre-auto]')) {
+      const input = row.querySelector('input');
+      const pageRow = input && input.parentElement !== row ? input.parentElement : null;
+      const pageBtn = input && [...row.querySelectorAll('button')].some((b) => !b.hasAttribute('data-sre-auto'));
+      if (!input || (!pageRow && !pageBtn)) continue;
+      adapterRepaints.delete(row.sreRepaint);
+      row.replaceWith(pageRow ?? input);
+      if (!pageRow) row.querySelectorAll('[data-sre-auto]').forEach((x) => x.remove());
+      input.dataset.sreNoPick = '';
+      delete input.dataset.sreAutoPick;
+    }
     for (const f of main.querySelectorAll('input:not([type]), input[type="text"], input[type="search"]')) {
-      if (f.dataset.pickable === 'on' || f.dataset.sreNoPick !== undefined || f.list || f.getAttribute('role') === 'combobox' || f.closest('.sre-sheet, .sheet, .sre-datatable, .sre-pick-row')) continue;
+      if (f.dataset.sreAutoPick === '1' || f.dataset.pickable === 'on' || f.dataset.sreNoPick !== undefined || f.list || f.getAttribute('role') === 'combobox' || f.closest('.sre-sheet, .sheet, .sre-datatable, .sre-pick-row, li, tr')) continue; // a row of a list keeps its own buttons first
       const host = f.closest('label') ?? f;
       if (host.nextElementSibling?.matches('.pick-btn, .sre-pick-button') || f.nextElementSibling?.matches('.pick-btn, .sre-pick-button')) continue;
       const forLabel = f.id ? document.querySelector(`label[for="${CSS.escape(f.id)}"]`) : null;
@@ -1573,6 +1588,8 @@
       const own = `${f.id} ${f.name}`.replace(/[-_]/g, ' ');
       const asksId = /\b(id|code)\b/i.test(label) || /\b(id|code)\s*$/i.test(own);
       if (!asksId || REAL_CODE.test(label) || /\b(till|lane)\b/i.test(label)) continue;
+      // the page names its own "-pick" / "-name" companions (a typed name beside the id): those are the page's, not ours
+      if (f.id && (byId(`${f.id}-pick`) || byId(`${f.id}-name`))) continue;
       const kind = (ID_PICK_KINDS.find(([re]) => re.test(label)) ?? ID_PICK_KINDS.find(([re]) => re.test(own)))?.[1];
       if (kind === undefined) continue;
       // a product's "code" is the code the tills charge from (its SKU), never the head-office record id
@@ -2635,17 +2652,22 @@
       delete input.dataset.sreAutoPick; delete input.dataset.pickable;
     }
     if (!input || input.dataset.pickable === 'on') return null;
-    input.dataset.pickable = 'on';
+    // the chrome's own (auto) picker leaves "pickable" unset and takes no ids, so a page's own picker can still arrive
+    const auto = extra.auto === true;
+    if (!auto) input.dataset.pickable = 'on';
     const row = document.createElement('div');
     row.className = 'sre-pick-row';
+    if (auto) row.dataset.sreAuto = '';
     input.replaceWith(row);
     row.append(input);
     const btn = document.createElement('button');
     btn.type = 'button';
-    if (input.id) btn.id = `${input.id}-pick`;
+    if (input.id && !auto) btn.id = `${input.id}-pick`;
+    if (auto) btn.dataset.sreAuto = '';
     btn.className = 'sre-btn sre-btn-quiet sre-pick-button';
     const name = document.createElement('span');
-    if (input.id) name.id = `${input.id}-name`;
+    if (input.id && !auto) name.id = `${input.id}-name`;
+    if (auto) name.dataset.sreAuto = '';
     name.className = 'sre-pick-name';
     row.append(btn, name);
     const titleOf = () => { const t = typeof extra.titleOf === 'function' ? extra.titleOf() : title; return t && typeof t === 'object' ? t : { en: ow(`pick_${kind}`), ta: ow(`pick_${kind}`) }; };

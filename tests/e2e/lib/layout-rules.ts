@@ -3,7 +3,8 @@
  * `measureLayout(page)` returns the raw numbers; `breaches(m, viewport)` turns them into the rule breaches a person would
  * see. The same numbers feed the before/after report the owner judged by eye.
  *
- *  1 tab tiles: one compact row, every tile ≤ 56 px tall, equal height, no description inside a tile
+ *  1 tab tiles: compact, every tile ≤ 56 px tall, equal height, no description inside a tile, none cut off at the bar's
+ *    edge (a page with more tiles than one line holds wraps them to a second line rather than hide one)
  *  2 field width: no single-line field wider than 560 px
  *  3 one content width: the working area at most about 1,200 px wide
  *  4 where the work starts: the first field, button or table on the first screen (and in the top half on most screens)
@@ -23,7 +24,7 @@ export interface LayoutMeasure {
   readonly path: string;
   readonly vw: number;
   readonly vh: number;
-  readonly tabs: { readonly max: number; readonly uneven: boolean; readonly descInside: boolean; readonly rows: number };
+  readonly tabs: { readonly max: number; readonly uneven: boolean; readonly descInside: boolean; readonly rows: number; readonly cut: number };
   readonly wideFields: readonly string[];
   readonly fieldCount: number;
   readonly workWidth: number;
@@ -55,7 +56,7 @@ const MEASURE = String.raw`(() => {
   const tabs = [...document.querySelectorAll('.sre-tab')].filter(vis);
   const th = tabs.map((t) => Math.round(R(t).height));
   const tabTops = new Set(tabs.map((t) => Math.round(R(t).top)));
-  const tabsM = { max: th.length ? Math.max(...th) : 0, uneven: th.length > 1 && Math.max(...th) - Math.min(...th) > 2, descInside: tabs.some((t) => [...t.querySelectorAll('.d')].some(vis)), rows: tabTops.size };
+  const tabsM = { max: th.length ? Math.max(...th) : 0, uneven: th.length > 1 && Math.max(...th) - Math.min(...th) > 2, descInside: tabs.some((t) => [...t.querySelectorAll('.d')].some(vis)), rows: tabTops.size, cut: tabs.filter((t) => { const bar = t.closest('.sre-tabs'); return bar !== null && R(t).right > R(bar).right + 1; }).length };
 
   // 2 — field width (single-line fields only)
   const SKIP = new Set(['checkbox', 'radio', 'hidden', 'file', 'range', 'color', 'submit', 'button', 'reset', 'image']);
@@ -127,6 +128,8 @@ const MEASURE = String.raw`(() => {
     if (!(el.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
     if (el.closest('header, .sre-tabs, .sre-menu, script, style')) continue;
     if (el.parentElement !== page) continue;
+    // a bar a person works in (a period to choose and "Show", a "Send now") is work, not a notice — as the chrome keeps it
+    if (el.matches("input, select, textarea, button") || el.querySelector("input, select, textarea, button:not(.sre-notice-toggle)")) { if (!el.matches(".sre-notices")) continue; }
     if (!vis(el) || ['fixed', 'absolute', 'sticky'].includes(getComputedStyle(el).position)) continue;
     above.push(Math.round(R(el).height));
   }
@@ -174,7 +177,7 @@ export type Rule = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' 
 /** Each rule a page breaks, with what was measured. `R4half` (in the lower half) is counted, not failed, per screen. */
 export function breaches(m: LayoutMeasure): { rule: Rule | 'R4half'; detail: string }[] {
   const b: { rule: Rule | 'R4half'; detail: string }[] = [];
-  if (m.tabs.max > 56 || m.tabs.uneven || m.tabs.descInside || m.tabs.rows > 1) b.push({ rule: 'R1', detail: `tiles ${m.tabs.max}px tall${m.tabs.uneven ? ', uneven' : ''}${m.tabs.descInside ? ', description inside' : ''}${m.tabs.rows > 1 ? `, ${m.tabs.rows} rows` : ''}` });
+  if (m.tabs.max > 56 || m.tabs.uneven || m.tabs.descInside || m.tabs.cut > 0) b.push({ rule: 'R1', detail: `tiles ${m.tabs.max}px tall${m.tabs.uneven ? ', uneven' : ''}${m.tabs.descInside ? ', description inside' : ''}${m.tabs.cut > 0 ? `, ${m.tabs.cut} cut off at the edge` : ''}` });
   if (m.wideFields.length > 0) b.push({ rule: 'R2', detail: `${m.wideFields.length} fields wider than 560px: ${m.wideFields.slice(0, 3).join('; ')}` });
   if (m.workWidth > 1248) b.push({ rule: 'R3', detail: `working area ${m.workWidth}px wide` });
   if (m.firstWorkTop === null) { /* a page with nothing to do on it — nothing to start */ }
