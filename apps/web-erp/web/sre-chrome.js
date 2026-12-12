@@ -1547,7 +1547,8 @@
     const main = document.querySelector('main');
     if (!main) return;
     const words = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-    for (const box of main.querySelectorAll('.sre-empty.sre-state[data-state="empty"], .sre-empty.sre-state[data-state="noMatch"]')) {
+    // a refusal, an error or a lost link is never set aside: those words must be seen where the list would be
+    for (const box of main.querySelectorAll('.sre-empty.sre-state:not([data-state="error"]):not([data-state="offline"]):not([data-state="denied"])')) {
       const title = words(box.querySelector(':scope > strong') ?? box);
       const shownElsewhere = title.length >= 12 && [...main.querySelectorAll('p, span, div, strong, output')].some((el) => el !== box && !box.contains(el) && !el.contains(box) && el.children.length === 0 && !el.closest('[hidden]') && words(el) === title);
       if (shownElsewhere !== box.hasAttribute('data-sre-said')) box.toggleAttribute('data-sre-said', shownElsewhere);
