@@ -183,8 +183,9 @@ describe.skipIf(!HAVE_BROWSER)('the Staff certificates page through the store co
     await says(m.page, '#record-h', /^சான்றிதழைப் பதிவு செய்$/);
     await says(m.page, `${kumar} .food`, /உணவு கையாளும் வேலை: அனுமதி/);
     expect(m.errors).toEqual([]);
-    // The 56px-class targets: the record button is a full tap target.
-    expect((await m.page.locator('#c-record').boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // The record button is a full tap target: at a desk the shared design's 44 px floor (pull request 1025; D-205 rule 11,
+    // the owner's two button heights), 48 px on a touch screen.
+    expect((await m.page.locator('#c-record').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 
   it('a cashier the box lets open the page is refused by head office, in its words; she is offered no recording', async () => {

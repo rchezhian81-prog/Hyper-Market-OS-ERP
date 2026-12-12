@@ -1006,3 +1006,131 @@ html:not([lang="ta"]) [data-one-lang="ta"], html[lang="ta"] [data-one-lang="en"]
    Pages that make the box 22-24px (Product categories, Partner webhooks, Partners) left that label 28-30px tall — the
    audit's two faults at 1280px. Every such label in the office shell is now at least 44px tall, at every screen size. */
 body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main label:has(> input[type="radio"]) { min-height: 44px; }
+
+/* ── D-205 (owner's own finding, 12 Dec 2026, HIGH): the screens waste space and the layout is not tidy ─────────────────
+   The owner's twelve rules, kept by tests/e2e/d205-every-menu-screen-keeps-the-owners-layout-rules.e2e.ts on every menu
+   screen at 1366, 1600 and 1920 px. Desk only (1000 px and wider): a phone keeps its own layout. The 44 px touch rule of
+   D-190 (pull request 1025) stays: nothing a person presses here is under 44 px. Scoped to `body.sre-shell` (the back office) so a
+   page's own <style> (which loads after this file) is outranked without !important. */
+@media (min-width: 1000px) {
+  /* Rule 11 + touch: at a desk with a mouse, every control is 44 px; a touch screen keeps 48. Two heights in all. */
+  body.sre-shell .sre-page { --tap: 44px; }
+  @media (pointer: coarse) { body.sre-shell .sre-page { --tap: 48px; } }
+  body.sre-shell .sre-page main :is(button, .sre-btn, a.sre-btn):not(.sre-tab) { min-height: var(--tap); padding-block: 0; line-height: 1.2; }
+  body.sre-shell .sre-page main :is(button, .sre-btn, a.sre-btn):not(.sre-tab):not([style*="height"]) { height: auto; }
+  body.sre-shell .sre-page main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), select) { min-height: var(--tap); }
+
+  /* Rule 5: the page header is one band about 64 px tall — the path above the page's name at the left, then Pin, the
+     search, the status words, the language switch and the account on the same band. Long words still wrap (P-08). */
+  body.sre-shell header { grid-template-columns: minmax(0, 1fr) auto minmax(180px, 260px) auto auto auto auto; grid-template-rows: auto auto; gap: 0 12px; padding: 4px 16px; }
+  body.sre-shell header .sre-where { display: contents; }
+  body.sre-shell header .sre-where > .sre-crumbs { grid-column: 1; grid-row: 1; font-size: 14px; line-height: 1.2; }
+  body.sre-shell header > h1.who { grid-column: 1; grid-row: 2; max-width: none; margin: 0; font-size: 22px; line-height: 1.15; }
+  body.sre-shell header > h1.who > :is(small, span:not(#title-text)) { display: inline-block; margin: 0 0 0 10px; font-size: 14px; line-height: 1.2; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+  body.sre-shell header > h1.who { overflow-wrap: anywhere; }
+  @media (max-width: 1599px) {
+    body.sre-shell header { grid-template-columns: minmax(0, 1fr) auto minmax(190px, 210px) auto auto auto auto; }
+    body.sre-shell header .lang.sre-lang .sre-icon { display: none; }
+    body.sre-shell header .sre-badge { max-width: 210px; line-height: 1.2; }
+  }
+  /* A button is as wide as its words (a page's full-width button on a phone stays full width there). */
+  body.sre-shell .sre-page main :is(button, .sre-btn):not(.sre-tab) { max-width: 480px; }
+  body.sre-shell header > h1.who br { display: none; }
+  /* Pin is its shape alone on the band (its words stay its name, read aloud and shown on hover). */
+  body.sre-shell header .sre-pin { font-size: 0; gap: 0; width: var(--tap); padding: 0; justify-content: center; }
+  body.sre-shell header .sre-pin .sre-icon { width: 20px; height: 20px; }
+  body.sre-shell header .sre-where > .sre-pin { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  body.sre-shell header .sre-find-wrap { grid-column: 3; grid-row: 1 / span 2; align-self: center; max-width: 260px; }
+  body.sre-shell header .sre-find-count { grid-column: 4; grid-row: 1 / span 2; align-self: center; }
+  body.sre-shell header > .sync { grid-column: 5; grid-row: 1 / span 2; align-self: center; }
+  body.sre-shell header > .lang { grid-column: 6; grid-row: 1 / span 2; align-self: center; }
+  body.sre-shell header > .sre-account { grid-column: 7; grid-row: 1 / span 2; align-self: center; }
+  body.sre-shell header .sre-badge { min-height: 32px; }
+
+  /* Rule 3: one content width — the working area is at most 1,200 px, at the left beside the menu. */
+  body.sre-shell .sre-page > main { max-width: 1200px; width: 100%; box-sizing: border-box; }
+
+  /* Rule 2: no single-line field wider than 560 px; a date, a time, a number or a phone number is shorter still. */
+  body.sre-shell .sre-page main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), select) { max-width: 560px; }
+  body.sre-shell .sre-page main :is(input[type="date"], input[type="time"], input[type="month"], input[type="week"], input[type="number"], input[type="tel"], input[type="datetime-local"]) { max-width: 280px; }
+
+  /* Rule 10: an even gap above a label or a button that follows a field. */
+  body.sre-shell .sre-page main :is(input, select, textarea) + :is(label, button, .sre-btn),
+  body.sre-shell .sre-page main label:has(> :is(input, select, textarea)) + :is(label, button, .sre-btn),
+  body.sre-shell .sre-page main :is(div, p, span, label):has(:is(input, select, textarea)) + :is(label, button, .sre-btn, div:has(> label), p:has(> label)) { margin-top: 12px; }
+  /* Rule 2 (side by side): a group of two or more labelled fields (each label holding its field) lays its fields out
+     in a row that wraps — each field its own width — with the button after them and any note on a line of its own. */
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > * { flex: 1 1 100%; margin-top: 0; }
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > label:has(:is(input:not([type="checkbox"]):not([type="radio"]), select)) { flex: 0 1 320px; display: grid; gap: 6px; min-width: 200px; }
+  /* a field that carries its own "Choose…" or calendar button takes the room its buttons need — never drawn over its neighbour */
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > label:has(.sre-pick-row, .pick-row, .sre-date, .sre-pick-button) { flex: 0 0 auto; max-width: 100%; }
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > :is(button, .sre-btn) { flex: 0 0 auto; }
+  body.sre-shell .sre-page main .sre-pick-row { justify-content: flex-start; flex-wrap: wrap; padding: 0; border: 0; background: transparent; }
+  body.sre-shell .sre-page main .sre-pick-row > input { flex: 1 1 160px; min-width: 0; }
+
+  /* Rule 1: the subpage tiles are one compact row — the title (and a count when there is one) on a 44 px tile, every tile
+     the same height. The open subpage's own purpose line, under its heading, says what it is: once, not in a tile too. */
+  body.sre-shell .sre-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; overflow: visible; }
+  body.sre-shell .sre-page > .sre-tabs { padding: 8px 16px; }
+  body.sre-shell .sre-tab { flex: 0 0 auto; height: var(--tap); min-height: var(--tap); padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; border-top-width: 1px; border-radius: var(--radius-pill); box-shadow: none; }
+  body.sre-shell .sre-tab:hover { transform: none; }
+  body.sre-shell .sre-tab[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
+  body.sre-shell .sre-tab .t { font-size: 15px; overflow-wrap: normal; }
+  body.sre-shell .sre-tab .d { display: none; }
+  body.sre-shell .sre-tab .c { font-size: 14px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--accent-surface, var(--panel-2)); }
+  body.sre-shell .sre-tab[aria-current="page"] .c { background: var(--bg); color: var(--ink); }
+
+  /* Rule 9: the notices above the work are one slim line; pressing it opens them all (drawn by the chrome). */
+  body.sre-shell .sre-notices { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+  body.sre-shell .sre-notices > .sre-notice-list { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
+  body.sre-shell .sre-notices > .sre-notice-list > * { margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; }
+  body.sre-shell .sre-notices > .sre-notice-list > :not([data-sre-first]) { display: none; }
+  body.sre-shell .sre-notices > .sre-notice-list > [data-sre-first] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.sre-shell .sre-notices.open { padding-block: 8px; }
+  body.sre-shell .sre-notices.open > .sre-notice-list > :not([hidden]) { display: block; white-space: normal; }
+  body.sre-shell .sre-notices > .sre-notice-toggle { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  body.sre-shell .sre-notices[data-tone="warn"] { background: var(--warn-surface); }
+  body.sre-shell .sre-notices[hidden] { display: none; }
+
+  /* Rule 6: the side menu — a smaller logo at the top, the store and the person in one slim block at the foot, rows of
+     44 px (the touch rule) with no gap between them, so a 768 px screen shows twelve rows or more. */
+  .sre-menu { padding: 8px 10px 10px; gap: 0; }
+  .sre-menu .brand, .sre-menu .brand.sre-logo { flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 10px; padding: 2px 6px 8px; margin-bottom: 4px; }
+  .sre-menu .brand .mark, .sre-menu .brand.sre-logo .mark { width: 36px; height: 36px; }
+  .sre-menu .brand b, .sre-menu .brand.sre-logo b { font-size: 17px; line-height: 1.15; }
+  .sre-menu .brand small, .sre-menu .brand.sre-logo small { display: none; } /* the product line is the mark's words; under 14 px it would break §3.2 */
+  .sre-menu ul { gap: 0; }
+  .sre-menu a { min-height: 44px; padding: 3px 10px; line-height: 1.1; }
+  .sre-menu .group { padding: 6px 8px 0; }
+  .sre-menu .group-toggle { min-height: 44px; }
+  .sre-menu .branch { margin: 0 0 4px; padding: 6px 8px; }
+  .sre-menu .branch .mark { width: 28px; height: 28px; }
+  .sre-menu .person { margin-top: 4px; padding: 6px 4px 0; gap: 8px; }
+  .sre-menu .person .avatar { width: 30px; height: 30px; }
+  .sre-menu .branch > span:not(.mark):not(.dot), .sre-menu .person > span:not(.avatar) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sre-menu .branch b, .sre-menu .branch small, .sre-menu .person b, .sre-menu .person small { display: inline; }
+  .sre-menu .branch small::before, .sre-menu .person small::before { content: " · "; }
+  .sre-menu .sre-office-bar-in-menu { margin-top: 4px !important; }
+
+  /* Rule 8: "nothing here" is one slim line, not a large empty box (and the chrome drops it when the page already said it). */
+  body.sre-shell .sre-page main .sre-empty.sre-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; text-align: left; gap: 4px 10px; min-height: 0; padding: 8px 12px; border: 0; border-left: 3px solid var(--line-strong); border-radius: 0; background: transparent; }
+  body.sre-shell .sre-page main .sre-empty.sre-state > .sre-icon { width: 20px; height: 20px; margin: 0; }
+  body.sre-shell .sre-page main .sre-empty.sre-state > .sre-state-detail:empty { display: none; }
+  body.sre-shell .sre-page main .sre-empty.sre-state[data-sre-said] { display: none; }
+
+  /* Rule 4: the page's own head is compact — the workspace's name is already in the path above, a title that only
+     repeats the page's name is not said twice, and the purpose line uses the page's width (two lines, not four). */
+  body.sre-shell .sre-page main [data-sre-head] > .sre-eyebrow { display: none; }
+  body.sre-shell .sre-page main [data-sre-head] > h2[data-sre-same] { display: none; }
+  body.sre-shell .sre-page main [data-sre-head] > h2 { font-size: 22px; }
+  body.sre-shell .sre-page main [data-sre-head] > p.lead, body.sre-shell .sre-page main [data-sre-head] > .lead, body.sre-shell .sre-page main [data-sre-head] > .lede { margin-top: 4px; max-width: 110ch; }
+  body.sre-shell .sre-page main [data-sre-head] > h2[data-sre-same] + :is(p, .lead, .lede) { margin-top: 0; }
+  body.sre-shell .sre-page > main { padding-top: 8px; }
+  /* An empty line a page keeps for a later message takes no room until it has words. */
+  body.sre-shell .sre-page main p:empty { margin: 0; padding: 0; min-height: 0; border: 0; }
+  /* With its title said once in the header, the page's purpose line is plain words under it — not a card of its own. */
+  body.sre-shell .sre-page main [data-sre-head]:has(> h2[data-sre-same]) { background: transparent; border: 0; box-shadow: none; padding: 0 2px; min-height: 0; }
+}
+/* D-205: the notices line's button is a 44 px target at every size (the touch rule of D-190). */
+.sre-notice-toggle { min-height: 44px; }
