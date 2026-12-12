@@ -33,6 +33,7 @@
 //     (login-renew-request.json), which makes the new login with the shop's key and restarts the till service.
 
 import { withOneLanguage } from './system-page-language';
+import { shopDateIn } from '../../../packages/calendar/src/shop-clock';
 export const UPDATE_PATHS = Object.freeze({ page: '/update/', request: '/update/request', openShifts: '/update/open-shifts', goBack: '/update/go-back', renewLogin: '/update/renew-login' });
 export const UPDATE_AUTHORITY = 'platform.setup.write';
 export const OWNER_ROLE = 'owner';
@@ -392,7 +393,7 @@ function loginPart(v: UpdatePageView): string {
   const head = '<h2 id="login-title"><span lang="en">The store computer\'s login to its books</span><span lang="ta">கடைக் கணினியின் கணக்கு உள்நுழைவு</span></h2>';
   if (l.endsAt === null) return `${head}<p class="note" id="login-none"><span lang="en">${esc(REFUSAL_WORDS.no_login.en.replace(' Nothing was requested.', ''))}</span><span lang="ta">${esc(REFUSAL_WORDS.no_login.ta.replace(' எதுவும் கோரப்படவில்லை.', ''))}</span></p>`;
   const left = Math.floor((Date.parse(l.endsAt) - Date.parse(l.now)) / 86_400_000);
-  const day = esc(l.endsAt.slice(0, 10));
+  const day = esc(shopDateIn(l.endsAt)); // the day it ends, in the shop's own calendar (M01-FR-02)
   const valid = left < 0
     ? `<p class="warn" id="login-ends"><span lang="en">It ended on ${day}. Till sales are kept and wait; it is renewed at the first check with every till shift closed.</span><span lang="ta">இது ${day} அன்று முடிந்தது. விற்பனைகள் காத்திருக்கும்; எல்லா ஷிஃப்டுகளும் மூடியதும் புதுப்பிக்கப்படும்.</span></p>`
     : `<p class="${left <= LOGIN_RENEW_BEFORE_DAYS ? 'warn' : 'ok'}" id="login-ends"><span lang="en">Valid until ${day} (${left} day${left === 1 ? '' : 's'} left). It renews itself ${LOGIN_RENEW_BEFORE_DAYS} days before that, at a time no till shift is open.</span><span lang="ta">${day} வரை செல்லும் (${left} நாள்). ${LOGIN_RENEW_BEFORE_DAYS} நாள் முன்பே, எந்த ஷிஃப்டும் திறந்திருக்காத போது தானாகப் புதுப்பிக்கப்படும்.</span></p>`;
