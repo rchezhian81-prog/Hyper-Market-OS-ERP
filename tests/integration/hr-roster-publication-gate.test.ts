@@ -92,7 +92,7 @@ describe.each(backings)('C18 publishing is the gate staff see through — on $na
     const tails = await s2.publish('P-tails');
     expect(tails.status).toBe(422);
     expect((tails.body as { breaches: { rule: string }[] }).breaches.map((b) => b.rule)).toEqual(['weeklyHolidayMinDays']);
-  });
+  }, 30_000); // real PostgreSQL on a busy CI runner: once over 5 s (12 Dec 2026), never near it here
 
   it('NEW-3 / OB-166: staff see only a published week; an edit after publishing hides it until it is checked and published again', async () => {
     const h = harness();

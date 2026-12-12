@@ -235,7 +235,7 @@ describe('the picker handheld: enrol → device socket → box (durable) → hea
     expect(c.posts()).toBe(1);
     expect((await waveAt(c.h)).lines).toHaveLength(1);
     expect(second.enrolments!.enrolled().map((d) => d.deviceId)).toEqual(['hh-02']);
-  });
+  }, 30_000); // a real box, socket and head office on a busy CI runner: once over 5 s (12 Dec 2026)
 
   it('an outcome whose cloud reply is lost is retried and settles to ONE record on the register (RR-F02)', async () => {
     const c = await cloud();
