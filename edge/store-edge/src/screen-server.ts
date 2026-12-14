@@ -310,6 +310,12 @@ export const SCREEN_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   promotions: '/catalogue/?tab=promo',
 });
 
+/** D-207: the address a menu alias really opens (`/pricing` → `/catalogue/?tab=price`), or undefined for any other path. */
+export function aliasTargetOf(path: string): string | undefined {
+  const parts = path.split('?')[0]!.split('/').filter((p) => p !== '');
+  return parts.length === 1 ? SCREEN_ALIASES[parts[0]!] : undefined;
+}
+
 export function redirectFor(url: string): string | null {
   const [path, query] = url.split('?');
   const parts = (path ?? '').split('/').filter((p) => p !== '');
@@ -969,7 +975,7 @@ export async function startScreenServer(input: {
   const landingFor = (userId: string, scope: OfficeScope = 'office'): string => {
     const pack = input.snapshot().pack;
     const held = permissionsOf(userId, pack);
-    const menu = navigationPayload({ screen: 'manager', pack, payload: { userId }, screenOf: screenOfPath });
+    const menu = navigationPayload({ screen: 'manager', pack, payload: { userId }, screenOf: screenOfPath, opensOf: aliasTargetOf });
     for (const group of menu.groups) {
       for (const item of group.items) {
         const screen = screenOfPath(item.path.split('?')[0] ?? item.path);
@@ -1204,7 +1210,7 @@ export async function startScreenServer(input: {
         // OB-942: a cashier's own-PIN sign-in opens their own four screens only — any other is refused with the same words,
         // offering only the screens they may open (their own four, and the till).
         if (!opensForScope(route.screen, person.scope) || !mayOpenScreen(route.screen, permissionsOf(person.userId, snap.pack))) { // R10-A · OB-543: any word that opens it
-          const menu = navigationPayload({ screen: route.screen, pack: snap.pack, payload: { userId: person.userId }, screenOf: screenOfPath });
+          const menu = navigationPayload({ screen: route.screen, pack: snap.pack, payload: { userId: person.userId }, screenOf: screenOfPath, opensOf: aliasTargetOf });
           const offered = menu.groups.flatMap((g) => g.items).filter((i) => { const s = screenOfPath(i.path.split('?')[0] ?? i.path); return person.scope === 'office' || (s !== null && (OPEN_SCREENS.includes(s) || OWN_SCREENS.includes(s))); });
           page(res, 403, notAllowedPage({ displayName: person.displayName, links: offered.map((i) => ({ path: i.path, label: i.label })) }));
           return;
@@ -1229,7 +1235,7 @@ export async function startScreenServer(input: {
         }
         if (officeUser === null) {
           if (!mayOpenScreen(route.screen, permissionsOf(ho.userId, snap.pack))) { // R10-A · OB-543
-            const menu = navigationPayload({ screen: route.screen, pack: snap.pack, payload: { userId: ho.userId }, screenOf: screenOfPath });
+            const menu = navigationPayload({ screen: route.screen, pack: snap.pack, payload: { userId: ho.userId }, screenOf: screenOfPath, opensOf: aliasTargetOf });
             page(res, 403, notAllowedPage({ displayName: ho.userId, links: menu.groups.flatMap((g) => g.items.map((i) => ({ path: i.path, label: i.label }))) }));
             return;
           }
@@ -1244,7 +1250,7 @@ export async function startScreenServer(input: {
       if (officeUser === null && headOfficeUser === null && input.trustForwardedUser === true && !OPEN_SCREENS.includes(route.screen)) {
         const front = forwardedUser(req.headers['x-sre-user']);
         if (!mayOpenScreen(route.screen, front === null ? null : permissionsOf(front, snap.pack))) {
-          const menu = front === null ? null : withPublicPrefix(navigationPayload({ screen: route.screen, pack: snap.pack, payload: { userId: front }, screenOf: screenOfPath }), forwardedPrefix(req.headers['x-forwarded-prefix']));
+          const menu = front === null ? null : withPublicPrefix(navigationPayload({ screen: route.screen, pack: snap.pack, payload: { userId: front }, screenOf: screenOfPath, opensOf: aliasTargetOf }), forwardedPrefix(req.headers['x-forwarded-prefix']));
           page(res, 403, notAllowedPage({
             displayName: front === null ? 'Nobody signed in' : displayNameIn(snap.pack, front),
             links: menu === null ? [] : menu.groups.flatMap((g) => g.items.map((i) => ({ path: i.path, label: i.label }))),
@@ -1296,7 +1302,7 @@ export async function startScreenServer(input: {
       // from the pack's role register and the screen's named viewer (Stage G slice 5b · §27 · P-07). Only the ERP:
       // the till, the handhelds and the apps are one job each and have no menu to draw.
       const drawn = APP_SHELL[route.screen].dir === 'web-erp'
-        ? withPublicPrefix(navigationPayload({ screen: route.screen, pack: snap.pack, payload: payload ?? (signedIn === null ? null : { userId: signedIn }), screenOf: screenOfPath }), forwardedPrefix(req.headers['x-forwarded-prefix']))
+        ? withPublicPrefix(navigationPayload({ screen: route.screen, pack: snap.pack, payload: payload ?? (signedIn === null ? null : { userId: signedIn }), screenOf: screenOfPath, opensOf: aliasTargetOf }), forwardedPrefix(req.headers['x-forwarded-prefix']))
         : undefined;
       // OB-840: through the remote door the menu offers only what the door lets through (Today, the reports, the approvals).
       // OB-942: a cashier's own-PIN sign-in is offered only their own four screens (and the till) — never a screen that refuses.

@@ -98,6 +98,10 @@
       .flow li .note, .ops .op .note { font-size: var(--fs-sm); color: var(--muted); }
       .flow li .go, .ops .op .go { margin-top: 4px; justify-self: start; }
       .ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+      /* D-207 rule 7: each tile is as tall as its own words, never stretched to the tallest beside it */
+      .flow, .ops { align-items: start; }
+      .kpis-note { margin: 0; color: var(--muted); font-size: 15px; }
+      .chart-host:has(.sre-chart-empty, .chart-none) { min-height: 0; }
       .ws { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
       .ws a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); color: var(--ink); text-decoration: none; min-height: 48px; }
       .ws a .ic { width: 32px; height: 32px; border-radius: 9px; background: var(--line); color: var(--accent); display: grid; place-items: center; flex: none; }

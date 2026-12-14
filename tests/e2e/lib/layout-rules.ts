@@ -203,14 +203,15 @@ const MEASURE = String.raw`(() => {
     const key = s.fontWeight + ' ' + s.fontSize + ' ' + s.color;
     if (!styles.has(key)) styles.set(key, words(te.textContent).slice(0, 30));
     const tr = (t && t.nodeType === 1 ? t : l).getBoundingClientRect();
-    placed.push({ name: words(te.textContent).slice(0, 30), lt: tr.top, ft: R(f).top, fb: R(f).bottom, fl: R(f).left, above: tr.bottom <= R(f).top + 2 });
+    placed.push({ name: words(te.textContent).slice(0, 30), lt: tr.top, lb: tr.bottom, ft: R(f).top, fb: R(f).bottom, fl: R(f).left, above: tr.bottom <= R(f).top + 2 });
   }
   const offLine = [];
   for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
     const a = placed[i], b = placed[j];
     if (!a.above || !b.above || Math.abs(a.fl - b.fl) < 4) continue;
     if (Math.min(a.fb, b.fb) - Math.max(a.ft, b.ft) < 10) continue; // not in one row
-    if (Math.abs(a.lt - b.lt) > 3) offLine.push(a.name + ' / ' + b.name + ' ' + Math.round(Math.abs(a.lt - b.lt)) + 'px');
+    // on one line: their tops level, or (a label of two lines beside one of one) their last lines level
+    if (Math.abs(a.lt - b.lt) > 3 && Math.abs(a.lb - b.lb) > 3) offLine.push(a.name + ' / ' + b.name + ' ' + Math.round(Math.abs(a.lt - b.lt)) + 'px');
   }
   const labels = { styles: [...styles].map(([k, n]) => k + ' (' + n + ')'), offLine };
 

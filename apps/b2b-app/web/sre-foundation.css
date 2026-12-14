@@ -1134,3 +1134,40 @@ body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main lab
 }
 /* D-205: the notices line's button is a 44 px target at every size (the touch rule of D-190). */
 .sre-notice-toggle { min-height: 44px; }
+
+/* ── D-207 (outside re-audit of 2ecbde7, 14 Dec 2026): what the twelve rules left ─────────────────────────────────────
+   Rule 13: every field's label has ONE look on every screen — 15 px, semibold, the ink colour — whatever the page set
+   (the chrome marks each field's label `data-sre-label`; a page's own "(required)" or hint inside keeps its own look).
+   The words a person types stay regular weight. */
+body.sre-shell .sre-page main label[data-sre-label] { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35; letter-spacing: normal; }
+body.sre-shell .sre-page main label[data-sre-label] > span:first-child:not([class*="hint"]):not([class*="req"]) { font: inherit; color: inherit; }
+body.sre-shell .sre-page main label[data-sre-label] :is(input, select, textarea, .sre-pick-name) { font-weight: 400; }
+/* an empty name beside a "Choose…" takes no line of its own, so a picked field sits on the row's line */
+body.sre-shell .sre-page main .sre-pick-name:empty { display: none; }
+/* Rule 14: "Choose…" is a button, and looks like one — an outline on the panel, as the page's other plain buttons */
+body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose, .sre-btn.pick) { background: var(--panel); border: 1px solid var(--line-strong); color: var(--ink); border-radius: var(--radius-pill); padding: 0 16px; font-size: 15px; font-weight: 600; box-shadow: none; }
+body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose, .sre-btn.pick):hover { background: var(--hover); border-color: var(--ink); }
+@media (min-width: 1000px) {
+  /* Rule 13 (one line): fields set side by side start at one line — their labels' tops level; a button stays at the foot */
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) { align-items: flex-start; }
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > :is(button, .sre-btn) { align-self: flex-end; }
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > :is(label, button, .sre-btn, div, p) { margin-top: 0; }
+  /* …and fields a page sets side by side in its own grid or row (.two, .grid, .row, .row2, .row-form, .inline) take the
+     grid's gap, not the stacked-field gap above them, so their labels stand on one line */
+  body.sre-shell .sre-page main :is(.two, .three, .grid, .row, .row2, .row-form, .form-row, .inline, .sre-form-grid, .sre-form):is([class]) > :is(div, p, label, .field, .sre-field):has(:is(input, select, textarea)) { margin-top: 0; }
+  body.sre-shell .sre-page main :is(.two, .three, .grid, .row2, .row-form, .form-row, .sre-form-grid, .sre-form, .w5-action, section.form > .grid, .form > .grid):has(> :is(label, div, .field, .sre-field) :is(input, select, textarea)) { align-items: start; }
+  body.sre-shell .sre-page main :is(.two, .three, .grid, .row2, .row-form, .form-row, .sre-form-grid, .sre-form, .w5-action):has(> :is(label, div, .field, .sre-field) :is(input, select, textarea)) > :is(button, .sre-btn) { align-self: end; }
+  /* Rule 7: cards set side by side are each as tall as their own content — never stretched to the tallest of the row
+     (the chrome marks such a row's cards `data-sre-own-height`); Today's figure cards no longer share one row grid */
+  body.sre-shell .sre-page main [data-sre-own-height] { align-self: start; }
+  body.sre-shell .sre-page main .kpis > .kpi[data-sre-own-height] { grid-row: auto; grid-template-rows: none; }
+  /* Rule 1 (two lines at most): a strip of seven tiles or more packs tighter — 14 px words, 12 px each side, a 6 px gap —
+     so even nine steps (Old system checks) sit on two lines at 1366 px, every tile still 44 px tall */
+  body.sre-shell .sre-tabs:has(.sre-tab:nth-child(7)) { gap: 6px; }
+  body.sre-shell .sre-tabs:has(.sre-tab:nth-child(7)) .sre-tab { padding: 0 12px; }
+  body.sre-shell .sre-tabs:has(.sre-tab:nth-child(7)) .sre-tab .t { font-size: 14px; }
+}
+/* D-207 rule 8: a chart's title its card already says is kept for a screen reader, not shown twice */
+body.sre-shell .sre-page main .sre-chart-title[data-sre-said] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* an empty chart is one line, not an empty drawing area */
+body.sre-shell .sre-page main :is(.chart-host, .sre-chart-host):has(.sre-chart-empty, .chart-none) { min-height: 0; }

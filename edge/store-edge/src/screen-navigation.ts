@@ -25,6 +25,9 @@ export interface NavigationLink {
   readonly path: string;
   /** True on the one item that opens the screen being served — the chrome marks it `aria-current="page"`. */
   readonly current: boolean;
+  /** D-207: where a menu alias really opens (/pricing → /catalogue/?tab=price), so the chrome marks only the item whose
+   *  tab is open — never Products, Pricing and Promotions at once. Absent when the item opens its own path. */
+  readonly opens?: string;
   /** W1: plain words that also find this screen in the rail's search (NAV_SEARCH_WORDS), when it has any. */
   readonly words?: Bilingual;
 }
@@ -187,6 +190,8 @@ export function navigationPayload(input: {
   readonly payload: Record<string, unknown> | null;
   /** The box's own router: which screen a menu path opens (through its redirects), or null for none. */
   readonly screenOf: (path: string) => ScreenName | null;
+  /** D-207: a menu alias's real address on this box (`SCREEN_ALIASES`), or undefined for an item that opens its own path. */
+  readonly opensOf?: (path: string) => string | undefined;
   readonly catalogue?: readonly NavItem[];
 }): NavigationPayload {
   const branchId = input.pack.policies.known ? input.pack.policies.value.branchId : null;
@@ -223,6 +228,7 @@ export function navigationPayload(input: {
         label: { en: item.label, ta: item.labelTa },
         path: item.path,
         current: input.screenOf(item.path) === input.screen,
+        ...((): { opens?: string } => { const o = input.opensOf?.(item.path); return o === undefined ? {} : { opens: o }; })(),
         ...(NAV_SEARCH_WORDS[item.id] === undefined ? {} : { words: NAV_SEARCH_WORDS[item.id]! }),
       })),
     })),

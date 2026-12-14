@@ -752,6 +752,7 @@ const BOARD_WORDS = {
     lane: 'till {lane}',
     // Batch 15
     vsYesterdayEnd: 'vs. {day}, at its end', noYesterday: 'No earlier day yet — this computer started keeping this today',
+    noCompareYet: 'No earlier day to compare with yet — this computer holds no day before today',
     noLevels: 'no reorder levels set yet', setLevels: 'Set reorder levels', openList: 'See the items',
     lowStockTitle: 'Low stock', lowStockLead: 'Items at or below their reorder level, on head office\'s stock figures when this computer last took them ({at}).',
     lowStockLeadNoTime: 'Items at or below their reorder level, on head office\'s stock figures.',
@@ -776,6 +777,7 @@ const BOARD_WORDS = {
     savedHere: 'உள்ளூர் தரவு சேமிக்கப்பட்டது — இந்தக் கடைக் கணினியில்', lastSynced: 'கடைசியாக ஒத்திசைக்கப்பட்டது {at}', neverSynced: 'தலைமை அலுவலகத்துக்கு இன்னும் அனுப்பப்படவில்லை',
     syncNotKnown: 'கடைசி ஒத்திசைவு: தெரியவில்லை — இந்தக் கணினி அதைச் சொல்வதில்லை', viewReports: 'அறிக்கைகள்', overview: 'கடை நிலவரம்',
     lane: 'முனையம் {lane}',
+    noCompareYet: 'ஒப்பிட முந்தைய நாள் இன்னும் இல்லை — இந்தக் கணினியில் இன்றைக்கு முந்தைய நாள் இல்லை',
     vsYesterdayEnd: '{day} முடிவுடன் ஒப்பிட', noYesterday: 'முந்தைய நாள் இன்னும் இல்லை — இந்தக் கணினி இன்றுதான் இதைப் பதிவுசெய்யத் தொடங்கியது',
     noLevels: 'மறு ஆர்டர் அளவுகள் இன்னும் அமைக்கப்படவில்லை', setLevels: 'மறு ஆர்டர் அளவுகளை அமைக்கவும்', openList: 'பொருட்களைப் பார்க்கவும்',
     lowStockTitle: 'குறைந்த சரக்கு', lowStockLead: 'மறு ஆர்டர் அளவில் அல்லது அதற்குக் கீழ் உள்ள பொருட்கள் — இந்தக் கணினி கடைசியாகப் பெற்ற தலைமை அலுவலகச் சரக்குக் கணக்கின்படி ({at}).',
@@ -914,6 +916,17 @@ function renderKpis(today) {
       ...(lowKnown && lowStockListOf() !== null ? { opens: openLowStock } : {}),
     }),
   );
+  // D-207 rule 8 (outside re-audit, 14 Dec 2026: "No previous day yet" on two cards): when two or more cards have no earlier
+  // day to compare with, it is said ONCE, under the cards — each card keeps its figure, and a card that has a comparison
+  // keeps its own line.
+  const none = [...el('kpis').querySelectorAll('.kpi-trend[data-dir="none"]')];
+  let note = document.getElementById('kpis-note');
+  if (none.length >= 2) {
+    none.forEach((t) => t.remove());
+    if (!note) { note = document.createElement('p'); note.id = 'kpis-note'; note.className = 'kpis-note'; el('kpis').after(note); }
+    note.textContent = board('noCompareYet');
+    note.hidden = false;
+  } else if (note) note.hidden = true;
 }
 
 // ── Batch 15: the low-stock list — head office's items at or below their reorder level, opened from the card or the row ──

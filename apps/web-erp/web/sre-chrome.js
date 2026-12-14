@@ -498,8 +498,16 @@
   function isCurrent(item) {
     if (item.current !== true) return false;
     const asked = new URLSearchParams(window.location.search).get('tab');
-    const own = new URLSearchParams(String(item.path).split('?')[1] ?? '').get('tab');
-    return asked === own;
+    // D-207: a menu alias (Pricing) opens another page on its own tab (`opens`): that tab is the one it stands for
+    const own = new URLSearchParams(String(item.opens ?? item.path).split('?')[1] ?? '').get('tab');
+    if (asked !== own) return false;
+    // D-207 (outside re-audit, 14 Dec 2026): several menu screens served by one page (Products, Pricing, Promotions) are
+    // each "this page" — only the one whose own address is open is marked open; the first when none is.
+    const same = (navigation()?.groups ?? []).flatMap((g) => g.items ?? []).filter((i) => i.current === true && new URLSearchParams(String(i.opens ?? i.path).split('?')[1] ?? '').get('tab') === own);
+    if (same.length < 2) return true;
+    const here = (path) => String(path).split('?')[0].replace(/\/+$/, '');
+    const exact = same.find((i) => here(i.path) === here(window.location.pathname));
+    return (exact ?? same[0]).path === item.path;
   }
 
   // W3 · M36-FR-02 (OB-321): the shop's own name and colours, as head office signed them into the pack this store computer
@@ -1560,8 +1568,8 @@
   // pages already do"): a typed-id box a page built itself — its label (or its own id) asks for a store, a person, a
   // product, a supplier or a customer by id or code — gets the shared "Choose…" beside it, which names what was picked.
   // Typing the code stays the fallback (P-01). A real code (HSN, coupon, GSTIN, barcode, batch, a bill's number) is left
-  // alone; a till has no list of names to pick from yet, so a till box keeps its typing.
-  const ID_PICK_KINDS = [[/\b(stores?|branch(es)?)\b/i, 'store'], [/\bsuppliers?\b/i, 'supplier'], [/\bcustomers?\b/i, 'customer'], [/\b(items?|products?|sku)\b/i, 'product'], [/\b(person|people|staff|user|employee|cashier|sign-in)\b/i, 'person']];
+  // alone. D-207: a till is picked by its name too, from head office's register of tills (Tills & devices).
+  const ID_PICK_KINDS = [[/\b(till|lane)s?\b/i, 'till'], [/\b(stores?|branch(es)?)\b/i, 'store'], [/\bsuppliers?\b/i, 'supplier'], [/\bcustomers?\b/i, 'customer'], [/\b(items?|products?|sku)\b/i, 'product'], [/\b(person|people|staff|user|employee|cashier|sign-in)\b/i, 'person']];
   const REAL_CODE = /\b(hsn|sac|coupon|gstin|barcode|ean|batch|lot|invoice|bill|voucher|pin|otp|pan|ifsc)\b/i;
   function paintIdPickers() {
     const main = document.querySelector('main');
@@ -1587,7 +1595,7 @@
       const label = `${(forLabel ?? f.closest('label'))?.textContent ?? ''} ${f.getAttribute('aria-label') ?? ''}`.replace(/\s+/g, ' ').trim();
       const own = `${f.id} ${f.name}`.replace(/[-_]/g, ' ');
       const asksId = /\b(id|code)\b/i.test(label) || /\b(id|code)\s*$/i.test(own);
-      if (!asksId || REAL_CODE.test(label) || /\b(till|lane)\b/i.test(label)) continue;
+      if (!asksId || REAL_CODE.test(label)) continue;
       // a box that names a COLUMN of a file ("their column for Item code") asks for a column title, never a record
       if (/\bcolumns?\b|நெடுவரிசை/i.test(label)) continue;
       // the page names its own "-pick" / "-name" companions (a typed name beside the id): those are the page's, not ours
@@ -1599,7 +1607,45 @@
       officePickable(f, kind, undefined, { auto: true, ...(kind === 'product' && /\bcode\b/i.test(label) ? { idOf: (p) => String(p.code ?? p.id ?? '') } : {}) });
     }
   }
-  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); }
+  // D-207 rule 13 (outside re-audit, 14 Dec 2026: "one style everywhere"): every field's own label is marked, so the shared
+  // design gives it the one look (15 px, semibold, ink) whatever the page wrote. A tick box's words are not a field label.
+  function paintFieldLabels() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    for (const f of main.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea')) {
+      const l = (f.id && document.querySelector(`label[for="${CSS.escape(f.id)}"]`)) || f.closest('label');
+      if (!l || l.hasAttribute('data-sre-label') || l.querySelector('input[type="checkbox"], input[type="radio"]') || !main.contains(l)) continue;
+      l.setAttribute('data-sre-label', '');
+    }
+  }
+  // D-207 rule 7 (owner, 14 Dec 2026: "size them to their content"): cards set side by side in one row are each as tall as
+  // their own content — the chrome marks them (`data-sre-own-height`) once it sees them share a line.
+  const CARD_LIKE = '.kpi, .card, .sre-card, .tile, .sre-tile, section.panel';
+  function paintCardRows() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const parents = new Set([...main.querySelectorAll(CARD_LIKE)].map((c) => c.parentElement).filter((p) => p !== null));
+    for (const p of parents) {
+      const cards = [...p.children].filter((c) => c.matches(CARD_LIKE) && !c.hidden && c.getClientRects().length > 0);
+      if (cards.length < 2) continue;
+      const tops = cards.map((c) => Math.round(c.getBoundingClientRect().top));
+      cards.forEach((c, i) => { const shares = tops.some((t, j) => j !== i && Math.abs(t - tops[i]) < 2); if (shares && !c.hasAttribute('data-sre-own-height')) c.setAttribute('data-sre-own-height', ''); });
+    }
+  }
+  // D-207 rule 8: a chart whose card already carries the same heading does not say its title a second time on screen
+  // (it stays the chart's name for a screen reader and in its table).
+  function paintChartTitles() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const words = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    for (const t of main.querySelectorAll('.sre-chart-title')) {
+      const card = t.closest('section, article, .card');
+      const head = card ? [...card.querySelectorAll('h2, h3, h4')].find((h) => !h.contains(t) && !t.contains(h)) : null;
+      const same = head !== null && head !== undefined && words(head) === words(t);
+      if (same !== t.hasAttribute('data-sre-said')) t.toggleAttribute('data-sre-said', same);
+    }
+  }
+  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); paintFieldLabels(); paintCardRows(); paintChartTitles(); }
   // U7 · the empty choice in a list reads a WORD, never a dash: an <option value=""> whose text is "—", "-", empty or the
   // chrome's own word in either language says "Choose…" / "தேர்வு செய்க" in the reader's language (P2's deferred item).
   // A page that names its empty choice itself ("All stores", "No reason") is left alone. Written only when it changes,
@@ -1648,7 +1694,7 @@
       denied: 'Your role cannot open this', deniedDetail: 'Ask the owner or the manager if you need it.',
       notKnown: 'Not known', required: 'required', fillIn: 'Fill in "{f}".', fixFields: 'Some answers need fixing before this can be sent:', tryAgain: 'Try again',
       beforeThis: 'Before this is sent', goBack: 'Go back', confirm: 'Confirm', reasonShort: 'Say why in at least {n} letters.',
-      pick_product: 'Which product?', pick_supplier: 'Which supplier?', pick_person: 'Which person?', pick_place: 'Which place?', pick_store: 'Which store?', pick_customer: 'Which customer?', pick_approval: 'Which approval?',
+      pick_product: 'Which product?', pick_supplier: 'Which supplier?', pick_person: 'Which person?', pick_place: 'Which place?', pick_store: 'Which store?', pick_till: 'Which till?', pick_customer: 'Which customer?', pick_approval: 'Which approval?',
       pickSearch: 'Type a few letters of the name, or the code', pickHint: 'A name, a code or a barcode',
       pickHint_product: 'A name, an item code or a barcode', pickHint_supplier: 'A supplier\'s name or code', pickHint_person: 'A person\'s name', pickHint_place: 'A place or bin', pickHint_store: 'A store\'s name', pickHint_customer: 'A customer number', pickHint_approval: 'What was asked for',
       pickCount: '{n} found', pickMore: '{n} more — type more letters', pickRecent: 'Chosen recently on this computer', recentPick: 'recent',
@@ -1687,7 +1733,7 @@
       denied: 'உங்கள் பங்கால் இதைத் திறக்க முடியாது', deniedDetail: 'தேவையெனில் உரிமையாளர் அல்லது மேலாளரிடம் கேளுங்கள்.',
       notKnown: 'தெரியவில்லை', required: 'கட்டாயம்', fillIn: '"{f}" நிரப்பவும்.', fixFields: 'அனுப்பும் முன் சில பதில்களைச் சரிசெய்ய வேண்டும்:', tryAgain: 'மீண்டும் முயல்',
       beforeThis: 'இது அனுப்பப்படும் முன்', goBack: 'பின் செல்', confirm: 'உறுதிப்படுத்து', reasonShort: 'குறைந்தது {n} எழுத்துகளில் ஏன் என்று சொல்லவும்.',
-      pick_product: 'எந்தப் பொருள்?', pick_supplier: 'எந்த விநியோகஸ்தர்?', pick_person: 'யார்?', pick_place: 'எந்த இடம்?', pick_store: 'எந்தக் கடை?', pick_customer: 'எந்த வாடிக்கையாளர்?', pick_approval: 'எந்த அனுமதி?',
+      pick_product: 'எந்தப் பொருள்?', pick_supplier: 'எந்த விநியோகஸ்தர்?', pick_person: 'யார்?', pick_place: 'எந்த இடம்?', pick_store: 'எந்தக் கடை?', pick_till: 'எந்தக் கவுண்டர்?', pick_customer: 'எந்த வாடிக்கையாளர்?', pick_approval: 'எந்த அனுமதி?',
       pickSearch: 'பெயரின் சில எழுத்துகள், அல்லது குறியீடு', pickHint: 'பெயர், குறியீடு அல்லது பார்கோடு',
       pickHint_product: 'பெயர், பொருள் குறியீடு அல்லது பார்கோடு', pickHint_supplier: 'விநியோகஸ்தரின் பெயர் அல்லது குறியீடு', pickHint_person: 'ஒருவரின் பெயர்', pickHint_place: 'இடம் அல்லது தட்டு', pickHint_store: 'கடையின் பெயர்', pickHint_customer: 'வாடிக்கையாளர் எண்', pickHint_approval: 'என்ன கேட்கப்பட்டது',
       pickCount: '{n} கிடைத்தன', pickMore: 'இன்னும் {n} — மேலும் எழுத்துகளைத் தட்டச்சு செய்க', pickRecent: 'இந்தக் கணினியில் சமீபத்தில் தேர்ந்தவை', recentPick: 'சமீபம்',
@@ -2114,7 +2160,7 @@
   // where the page allows, offers "Type the code instead", so nothing is ever a dead end (P-08). The last ten picks per
   // kind are this browser's convenience only.
   const directory = () => (window.sreDirectory && typeof window.sreDirectory === 'object' ? window.sreDirectory : null);
-  const PICK_KINDS = Object.freeze(['product', 'supplier', 'person', 'place', 'store', 'customer', 'approval', 'tax-class', 'role', 'batch', 'case']);
+  const PICK_KINDS = Object.freeze(['product', 'supplier', 'person', 'place', 'store', 'customer', 'approval', 'tax-class', 'role', 'batch', 'case', 'till']);
   const listCache = new Map(); // kind → { at, rows } for a minute: the person types, the list does not re-read on every key
   const LIST_TTL_MS = 60_000;
   const pickKey = (kind) => `sre.pick.${kind}.${String(navigation()?.userId ?? directory()?.me?.userId ?? 'nobody')}`;
@@ -2179,6 +2225,17 @@
       const got = await readHeadOffice(`/v1/inventory/batches?${q}`).catch(() => ({ state: 'offline' }));
       if (got.state !== 'ok') return got;
       return { state: 'ok', rows: (got.body.batches ?? []).map((b) => asRow(b.batchId, typeof b.expiry === 'string' && b.expiry !== '' ? fill(ow('batchRow'), { id: b.batchId, day: dateWords(b.expiry) }) : String(b.batchId), b.batchId, b)) };
+    }
+    // D-207 (owner, 14 Dec 2026: "build the list of tills by name"): the tills head office keeps in its device register
+    // (Tills & devices), each by the name it was registered with — at the store the page names, else every store.
+    if (kind === 'till') {
+      const got = await readHeadOffice('/v1/platform/devices').catch(() => ({ state: 'offline' }));
+      if (got.state !== 'ok') return got;
+      const storeId = typeof scope.storeId === 'string' && scope.storeId !== '' ? scope.storeId : null;
+      const tills = (got.body.devices ?? []).filter((t) => t && t.kind === 'pos_lane' && t.status !== 'retired' && (storeId === null || t.branchId === storeId));
+      const rows = tills.map((t) => asRow(t.deviceId, String(t.label ?? t.deviceId), t.deviceId, t));
+      listCache.set('till', { at: Date.now(), rows });
+      return { state: 'ok', rows };
     }
     const cached = listCache.get(kind);
     if (cached && Date.now() - cached.at < LIST_TTL_MS) return { state: 'ok', rows: cached.rows };
