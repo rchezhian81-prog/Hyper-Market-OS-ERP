@@ -1156,6 +1156,7 @@ body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose,
   body.sre-shell .sre-page main [data-sre-field-row]:not(:first-child) { margin-top: max(12px, var(--sre-row-space, 0px)); }
   body.sre-shell .sre-page main [data-sre-field-row] > :is(button, .sre-btn) { align-self: end; }
   body.sre-shell .sre-page main [data-sre-field-row] [data-sre-row-mate]:is(label, div, p, span, .field, .sre-field) { margin-top: 0; }
+  body.sre-shell .sre-page main [data-sre-field-row] > :is(label, div, .field, .sre-field):has(:is(input, select, textarea)) { margin-top: 0; } /* the row's gap spaces its lines */
   /* a "Choose…" or a calendar beside its box sits level with it (never pushed down by the stacked-field gap) */
   body.sre-shell .sre-page main :is(.sre-pick-row, .sre-date-row, .pick-row) > :is(button, .sre-btn, input) { margin-top: 0; }
   /* a date's "day / month / year" hint goes under its box, so the box stands level with the boxes beside it */
@@ -1185,3 +1186,9 @@ body.sre-shell .sre-page main :is(.chart-host, .sre-chart-host):has(.sre-chart-e
 /* D-207 rule 8: an empty list's line that repeats the page's lead is not shown a second time */
 body.sre-shell .sre-page main .sre-state-detail[data-sre-said] { display: none; }
 body.sre-shell .sre-page main [data-sre-said-twice] { display: none; }
+/* D-207 rule 4: an empty list or an empty line a page keeps for later takes no room (not even the gap around it) until it
+   has something in it — a line read out as it changes keeps its place */
+@media (min-width: 1000px) {
+  body.sre-shell .sre-page main :is(ul, ol):empty:not([aria-live]):not([role="status"]),
+  body.sre-shell .sre-page main span[id]:empty:not([aria-live]):not([role="status"]):not([class*="dot"]):not([class*="icon"]) { display: none; }
+}

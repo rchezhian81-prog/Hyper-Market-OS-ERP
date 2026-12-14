@@ -29,6 +29,13 @@
       button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
       .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
       .depts { display: grid; gap: 6px; }
+      /* D-207 rule 4: at a desk the figures and the payslip particulars stand in two columns, so the employer's form starts sooner */
+      @media (min-width: 1000px) {
+        :is(#pl-figures, #pl-classes, #pl-particulars).depts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 6px 10px; }
+        :is(#pl-figures, #pl-classes, #pl-particulars).depts > .row { flex: none; margin: 0; min-height: 44px; align-items: center; flex-wrap: nowrap; padding-block: 4px; }
+        :is(#pl-figures, #pl-classes, #pl-particulars).depts > .row > span:first-child { flex: 1 1 auto; min-width: 0; }
+        :is(#pl-figures, #pl-classes, #pl-particulars).depts > .row > :last-child { flex: none; }
+      }
       .depts .row { display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; overflow-wrap: anywhere; }
       .muted { font-size: 14px; color: var(--muted); margin: 0; min-height: 20px; }
       .lead { margin: 0; color: var(--ink-2); max-width: 72ch; }

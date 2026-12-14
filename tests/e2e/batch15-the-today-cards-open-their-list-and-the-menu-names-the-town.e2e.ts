@@ -158,7 +158,9 @@ describe.skipIf(!existsSync(CHROMIUM))('batch 15 — the Today cards, Recent act
     expect(await page.textContent('#kpis [data-kpi="lowStock"] .kpi-n')).toBe('Not known');
     expect(await page.textContent('#kpis [data-kpi="lowStock"] .kpi-why')).toBe('no reorder levels set yet');
     expect(await page.getAttribute('#kpis [data-kpi="lowStock"] a.kpi-link', 'href')).toBe('/buying/#reorder');
-    expect(await page.textContent('#kpis [data-kpi="purchaseOrders"] .kpi-trend')).toMatch(/No earlier day yet/);
+    // D-207 (outside re-audit, 14 Dec 2026): with two or more cards and no earlier day, that is said once, under the cards
+    expect(await page.textContent('#kpis-note')).toMatch(/No earlier day to compare with yet/);
+    expect(await page.locator('#kpis .kpi-trend[data-dir="none"]').count()).toBe(0);
     expect(await page.textContent('#attention')).toMatch(/Low stock: Not known — no reorder levels set yet/);
     expect(await page.evaluate('document.querySelector("#sre-menu .branch small.town")')).toBeNull();
     expect(await auditPage(page, { expectLang: 'en' })).toEqual([]);

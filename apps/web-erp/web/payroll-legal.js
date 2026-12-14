@@ -32,7 +32,13 @@ function legalNode() {
   const box = el('div', { id: 'pl-legal' }, el('h3', { text: t('legalH') }), el('p', { cls: 'lead', text: t('legalLead') }), statusLine('pl-legal-status'));
   if (legal === null) return box;
   const rows = el('div', { cls: 'depts', id: 'pl-figures' });
-  for (const f of legal.figures ?? []) rows.append(el('div', { cls: 'row', 'data-figure': f.key, 'data-state': f.status }, el('span', { text: figureLabel(f) }), el('span', { text: f.status === 'confirmed' ? `${f.value} ${unitOf(f.unit)} · ${t('confirmed')}` : `${t('not_confirmed')}${f.missing ? ` — ${missingOf(f.missing)}` : ''}` })));
+  // D-207 rule 8 (outside re-audit, 14 Dec 2026): what a "not confirmed" figure still needs is said once, above the
+  // figures, when every such figure needs the same — each figure then says only "not confirmed" (a figure that needs
+  // something else still says what, on its own line)
+  const open = (legal.figures ?? []).filter((f) => f.status !== 'confirmed' && f.missing);
+  const common = open.length > 1 && open.every((f) => f.missing === open[0].missing) ? open[0].missing : null;
+  if (common !== null) box.append(el('p', { cls: 'muted', id: 'pl-figures-need', text: `${t('not_confirmed')} — ${missingOf(common)}` }));
+  for (const f of legal.figures ?? []) rows.append(el('div', { cls: 'row', 'data-figure': f.key, 'data-state': f.status }, el('span', { text: figureLabel(f) }), el('span', { text: f.status === 'confirmed' ? `${f.value} ${unitOf(f.unit)} · ${t('confirmed')}` : `${t('not_confirmed')}${f.missing && f.missing !== common ? ` — ${missingOf(f.missing)}` : ''}` })));
   box.append(rows, el('p', { cls: 'muted', text: t('overtimeFloor') }));
   const classes = el('div', { cls: 'depts', id: 'pl-classes' });
   if ((legal.minimumWages ?? []).length === 0) classes.append(el('div', { cls: 'row', text: t('noClasses') }));
