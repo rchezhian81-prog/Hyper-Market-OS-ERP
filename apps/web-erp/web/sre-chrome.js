@@ -1563,6 +1563,34 @@
       const shownElsewhere = title.length >= 12 && [...main.querySelectorAll('p, span, div, strong, output')].some((el) => el !== box && !box.contains(el) && !el.contains(box) && el.children.length === 0 && !el.closest('[hidden]') && words(el) === title);
       if (shownElsewhere !== box.hasAttribute('data-sre-said')) box.toggleAttribute('data-sre-said', shownElsewhere);
     }
+    // D-207 rule 8 (outside re-audit, 14 Dec 2026: "a sentence is still shown twice on about 16 screens"): a sentence of the
+    // page's own (not a row of a list, a field's hint, a button or a screen-reader line) written a second time in the
+    // same open view is shown once — the first stays where the page put it; the later copy is set aside (not deleted:
+    // it comes back the moment its words differ).
+    const seenSay = new Map();
+    const INLINE = new Set(['B', 'STRONG', 'EM', 'I', 'A', 'CODE', 'SPAN', 'SMALL', 'BR', 'ABBR', 'TIME', 'BDI']);
+    for (const el of main.querySelectorAll('p, div, span, small, strong, output, dd')) {
+      if (el.closest('li, tr, .row, [data-row], .sre-datatable, label, button, a, select, summary, .sre-pick-row, .sre-field-hint, .sre-why, [hidden]')) continue;
+      if ([...el.children].some((k) => !INLINE.has(k.tagName))) continue;
+      if (INLINE.has(el.tagName) && el.parentElement && words(el.parentElement) === words(el)) continue; // the words of the box around it
+      const said = words(el);
+      // a line read out as it changes (a status) is always kept, and counts as the first saying
+      if (el.closest('[role="status"], [aria-live]')) { if (said.length >= 40 && !seenSay.has(said)) seenSay.set(said, el); continue; }
+      if (said.length < 40) { if (el.hasAttribute('data-sre-said-twice')) el.removeAttribute('data-sre-said-twice'); continue; }
+      const r = el.getBoundingClientRect();
+      if (!el.hasAttribute('data-sre-said-twice') && (r.width < 2 || r.height < 2)) continue; // a screen-reader line, or not on screen
+      const first = seenSay.get(said);
+      const twice = first !== undefined && !first.contains(el) && !el.contains(first);
+      if (!twice) seenSay.set(said, el);
+      if (twice !== el.hasAttribute('data-sre-said-twice')) el.toggleAttribute('data-sre-said-twice', twice);
+    }
+    // D-207 rule 8: an empty list's second line that only repeats the page's own lead line ("Newest first: …") is not
+    // said twice — the box keeps its title, the lead stays where the page put it
+    for (const d of main.querySelectorAll('.sre-empty .sre-state-detail')) {
+      const said = words(d);
+      const twice = said.length >= 20 && [...main.querySelectorAll('p, .lede, .lead')].some((p) => !p.closest('.sre-empty') && words(p) === said);
+      if (twice !== d.hasAttribute('data-sre-said')) d.toggleAttribute('data-sre-said', twice);
+    }
   }
   // D-205 rule 12 (owner, 12 Dec 2026: "Till, store, item and person ids must be picked from a list by name, as the buying
   // pages already do"): a typed-id box a page built itself — its label (or its own id) asks for a store, a person, a
@@ -1617,10 +1645,33 @@
       if (!l || l.hasAttribute('data-sre-label') || l.querySelector('input[type="checkbox"], input[type="radio"]') || !main.contains(l)) continue;
       l.setAttribute('data-sre-label', '');
     }
+    // fields the page set side by side (two or more field groups of one grid or row on one line, give or take the 12 px a
+    // stacked field's gap adds) — that row is marked, so the shared design lines their labels up
+    const groupOf = (f) => { let g = f.closest('label') ?? f; while (g.parentElement && g.parentElement !== main && g.parentElement.querySelectorAll('input:not([type="hidden"]), select, textarea').length === 1 && !g.parentElement.matches('section, form, fieldset, details')) g = g.parentElement; return g; };
+    const rows = new Map();
+    for (const f of main.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea')) {
+      if (f.closest('table, .sre-datatable, .sre-sheet, li')) continue;
+      const g = groupOf(f); let c = g.parentElement;
+      while (c && c !== main && getComputedStyle(c).display === 'contents') c = c.parentElement; // a wrapper that draws no box
+      if (!c || c === main || g.getClientRects().length === 0) continue;
+      if (!rows.has(c)) rows.set(c, new Set());
+      rows.get(c).add(g);
+    }
+    for (const [c, groups] of rows) {
+      if (groups.size < 2) continue;
+      const d = getComputedStyle(c);
+      if (!/grid|flex/.test(d.display) || (d.display.includes('flex') && d.flexDirection.startsWith('column'))) continue;
+      const list = [...groups];
+      const tops = list.map((g) => g.getBoundingClientRect().top);
+      const mates = list.filter((g, i) => tops.some((u, j) => j !== i && Math.abs(tops[i] - u) <= 16));
+      if (mates.length === 0) continue;
+      if (!c.hasAttribute('data-sre-field-row')) c.setAttribute('data-sre-field-row', '');
+      for (const g of mates) if (!g.hasAttribute('data-sre-row-mate')) g.setAttribute('data-sre-row-mate', '');
+    }
   }
   // D-207 rule 7 (owner, 14 Dec 2026: "size them to their content"): cards set side by side in one row are each as tall as
   // their own content — the chrome marks them (`data-sre-own-height`) once it sees them share a line.
-  const CARD_LIKE = '.kpi, .card, .sre-card, .tile, .sre-tile, section.panel';
+  const CARD_LIKE = '.kpi, .card, .sre-card, .tile, .sre-tile, .sre-summary-card, section.panel';
   function paintCardRows() {
     const main = document.querySelector('main');
     if (!main) return;

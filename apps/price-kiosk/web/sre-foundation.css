@@ -1148,15 +1148,26 @@ body.sre-shell .sre-page main .sre-pick-name:empty { display: none; }
 body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose, .sre-btn.pick) { background: var(--panel); border: 1px solid var(--line-strong); color: var(--ink); border-radius: var(--radius-pill); padding: 0 16px; font-size: 15px; font-weight: 600; box-shadow: none; }
 body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose, .sre-btn.pick):hover { background: var(--hover); border-color: var(--ink); }
 @media (min-width: 1000px) {
-  /* Rule 13 (one line): fields set side by side start at one line — their labels' tops level; a button stays at the foot */
-  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) { align-items: flex-start; }
-  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > :is(button, .sre-btn) { align-self: flex-end; }
+  /* Rule 13 (one line): fields set side by side stand on one line — their boxes level, and so their labels */
   body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > :is(label, button, .sre-btn, div, p) { margin-top: 0; }
-  /* …and fields a page sets side by side in its own grid or row (.two, .grid, .row, .row2, .row-form, .inline) take the
-     grid's gap, not the stacked-field gap above them, so their labels stand on one line */
-  body.sre-shell .sre-page main :is(.two, .three, .grid, .row, .row2, .row-form, .form-row, .inline, .sre-form-grid, .sre-form):is([class]) > :is(div, p, label, .field, .sre-field):has(:is(input, select, textarea)) { margin-top: 0; }
-  body.sre-shell .sre-page main :is(.two, .three, .grid, .row2, .row-form, .form-row, .sre-form-grid, .sre-form, .w5-action, section.form > .grid, .form > .grid):has(> :is(label, div, .field, .sre-field) :is(input, select, textarea)) { align-items: start; }
-  body.sre-shell .sre-page main :is(.two, .three, .grid, .row2, .row-form, .form-row, .sre-form-grid, .sre-form, .w5-action):has(> :is(label, div, .field, .sre-field) :is(input, select, textarea)) > :is(button, .sre-btn) { align-self: end; }
+  /* …and fields a page sets side by side in its own grid or row (the chrome marks such a row `data-sre-field-row`) take
+     the row's gap, not the stacked-field gap above them, so their labels stand on one line; a button stays at the foot */
+  body.sre-shell .sre-page main [data-sre-field-row] { align-items: start; row-gap: 12px; }
+  body.sre-shell .sre-page main [data-sre-field-row]:not(:first-child) { margin-top: max(12px, var(--sre-row-space, 0px)); }
+  body.sre-shell .sre-page main [data-sre-field-row] > :is(button, .sre-btn) { align-self: end; }
+  body.sre-shell .sre-page main [data-sre-field-row] [data-sre-row-mate]:is(label, div, p, span, .field, .sre-field) { margin-top: 0; }
+  /* a "Choose…" or a calendar beside its box sits level with it (never pushed down by the stacked-field gap) */
+  body.sre-shell .sre-page main :is(.sre-pick-row, .sre-date-row, .pick-row) > :is(button, .sre-btn, input) { margin-top: 0; }
+  /* a date's "day / month / year" hint goes under its box, so the box stands level with the boxes beside it */
+  body.sre-shell .sre-page main .sre-field.sre-date { display: grid; }
+  body.sre-shell .sre-page main .sre-field.sre-date > .sre-date-row { order: 1; }
+  body.sre-shell .sre-page main .sre-field.sre-date > .sre-field-hint { order: 2; }
+  body.sre-shell .sre-page main .sre-field.sre-date > :not(.sre-field-label):not(.sre-date-row):not(.sre-field-hint) { order: 3; }
+  /* Rule 4 (the work starts high): the figure cards above a page's work are compact — the label, then the figure, on one
+     slim card; six fit on one line at 1366 px */
+  body.sre-shell .sre-page main .sre-summary { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  body.sre-shell .sre-page main .sre-summary-card { min-height: 0; padding: 8px 12px; gap: 2px; }
+  body.sre-shell .sre-page main .sre-summary-value { font-size: 22px; }
   /* Rule 7: cards set side by side are each as tall as their own content — never stretched to the tallest of the row
      (the chrome marks such a row's cards `data-sre-own-height`); Today's figure cards no longer share one row grid */
   body.sre-shell .sre-page main [data-sre-own-height] { align-self: start; }
@@ -1171,3 +1182,6 @@ body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose,
 body.sre-shell .sre-page main .sre-chart-title[data-sre-said] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* an empty chart is one line, not an empty drawing area */
 body.sre-shell .sre-page main :is(.chart-host, .sre-chart-host):has(.sre-chart-empty, .chart-none) { min-height: 0; }
+/* D-207 rule 8: an empty list's line that repeats the page's lead is not shown a second time */
+body.sre-shell .sre-page main .sre-state-detail[data-sre-said] { display: none; }
+body.sre-shell .sre-page main [data-sre-said-twice] { display: none; }

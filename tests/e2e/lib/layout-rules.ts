@@ -53,7 +53,7 @@ export interface LayoutMeasure {
 
 const MEASURE = String.raw`(() => {
   const VW = innerWidth, VH = innerHeight;
-  const vis = (el) => { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && el.closest('[hidden], .sheet, .sre-sheet, dialog:not([open])') === null; };
+  const vis = (el) => { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && el.closest('[hidden], .sheet, .sre-sheet, dialog:not([open]), details:not([open]) > :not(summary)') === null; };
   const R = (el) => el.getBoundingClientRect();
   const top = (el) => R(el).top + scrollY;
   const page = document.querySelector('.sre-page') || document.body;
@@ -145,7 +145,7 @@ const MEASURE = String.raw`(() => {
     }
     const t = words(el.textContent);
     // D-207: a status sentence two cards both say ("No previous day yet …") is said twice, set or not; a short value is not
-    if (inSet && !(t.length >= 20 && /[a-z\u0B80-\u0BFF]{3,}.*\s.*[a-z\u0B80-\u0BFF]{3,}/i.test(t) && /\b(no|not|nothing|yet|none|until)\b/i.test(t))) continue;
+    if (inSet && !(el.closest('.kpi, .card, .sre-card, .tile, .sre-tile, .sre-summary-card') !== null && !el.closest('li, tr') && t.length >= 20 && /[a-z\u0B80-\u0BFF]{3,}.*\s.*[a-z\u0B80-\u0BFF]{3,}/i.test(t) && /\b(no|not|nothing|yet|none|until)\b/i.test(t))) continue;
     if (t.length < 15 || !/\s/.test(t)) continue;
     texts.set(t, (texts.get(t) || 0) + 1);
   }
@@ -203,14 +203,16 @@ const MEASURE = String.raw`(() => {
     const key = s.fontWeight + ' ' + s.fontSize + ' ' + s.color;
     if (!styles.has(key)) styles.set(key, words(te.textContent).slice(0, 30));
     const tr = (t && t.nodeType === 1 ? t : l).getBoundingClientRect();
-    placed.push({ name: words(te.textContent).slice(0, 30), lt: tr.top, lb: tr.bottom, ft: R(f).top, fb: R(f).bottom, fl: R(f).left, above: tr.bottom <= R(f).top + 2 });
+    if (f.tagName === 'TEXTAREA') continue; // a text box is taller by nature: it stands on its own line
+    placed.push({ box: f.closest('.card, .sre-card, section, form, fieldset, details'), name: words(te.textContent).slice(0, 30), lt: tr.top, lb: tr.bottom, ft: R(f).top, fb: R(f).bottom, fl: R(f).left, above: tr.bottom <= R(f).top + 2, hint: R(f).top - tr.bottom > 16 });
   }
   const offLine = [];
   for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
     const a = placed[i], b = placed[j];
-    if (!a.above || !b.above || Math.abs(a.fl - b.fl) < 4) continue;
+    if (!a.above || !b.above || Math.abs(a.fl - b.fl) < 4 || a.box !== b.box) continue; // two cards side by side are two forms
     if (Math.min(a.fb, b.fb) - Math.max(a.ft, b.ft) < 10) continue; // not in one row
-    // on one line: their tops level, or (a label of two lines beside one of one) their last lines level
+    // one line: the labels of fields side by side stand level — their tops, or (a label of two lines beside one of one)
+    // their last lines (the audit's case: "Store id" 14 px higher than "Till id")
     if (Math.abs(a.lt - b.lt) > 3 && Math.abs(a.lb - b.lb) > 3) offLine.push(a.name + ' / ' + b.name + ' ' + Math.round(Math.abs(a.lt - b.lt)) + 'px');
   }
   const labels = { styles: [...styles].map(([k, n]) => k + ' (' + n + ')'), offLine };
