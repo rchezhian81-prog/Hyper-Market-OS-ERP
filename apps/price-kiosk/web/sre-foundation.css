@@ -1134,3 +1134,63 @@ body.sre-shell main label:has(> input[type="checkbox"]), body.sre-shell main lab
 }
 /* D-205: the notices line's button is a 44 px target at every size (the touch rule of D-190). */
 .sre-notice-toggle { min-height: 44px; }
+
+/* ── D-207 (outside re-audit of 2ecbde7, 14 Dec 2026): what the twelve rules left ─────────────────────────────────────
+   Rule 13: every field's label has ONE look on every screen — 15 px, semibold, the ink colour — whatever the page set
+   (the chrome marks each field's label `data-sre-label`; a page's own "(required)" or hint inside keeps its own look).
+   The words a person types stay regular weight. */
+body.sre-shell .sre-page main label[data-sre-label] { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35; letter-spacing: normal; }
+body.sre-shell .sre-page main label[data-sre-label] > span:first-child:not([class*="hint"]):not([class*="req"]) { font: inherit; color: inherit; }
+body.sre-shell .sre-page main label[data-sre-label] :is(input, select, textarea, .sre-pick-name) { font-weight: 400; }
+/* an empty name beside a "Choose…" takes no line of its own, so a picked field sits on the row's line */
+body.sre-shell .sre-page main .sre-pick-name:empty { display: none; }
+/* Rule 14: "Choose…" is a button, and looks like one — an outline on the panel, as the page's other plain buttons */
+body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose, .sre-btn.pick) { background: var(--panel); border: 1px solid var(--line-strong); color: var(--ink); border-radius: var(--radius-pill); padding: 0 16px; font-size: 15px; font-weight: 600; box-shadow: none; }
+body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose, .sre-btn.pick):hover { background: var(--hover); border-color: var(--ink); }
+@media (min-width: 1000px) {
+  /* Rule 13 (one line): fields set side by side stand on one line — their boxes level, and so their labels */
+  body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > :is(label, button, .sre-btn, div, p) { margin-top: 0; }
+  /* …and fields a page sets side by side in its own grid or row (the chrome marks such a row `data-sre-field-row`) take
+     the row's gap, not the stacked-field gap above them, so their labels stand on one line; a button stays at the foot */
+  body.sre-shell .sre-page main [data-sre-field-row] { align-items: start; row-gap: 12px; }
+  body.sre-shell .sre-page main [data-sre-field-row]:not(:first-child) { margin-top: max(12px, var(--sre-row-space, 0px)); }
+  body.sre-shell .sre-page main [data-sre-field-row] > :is(button, .sre-btn) { align-self: end; }
+  body.sre-shell .sre-page main [data-sre-field-row] [data-sre-row-mate]:is(label, div, p, span, .field, .sre-field) { margin-top: 0; }
+  body.sre-shell .sre-page main [data-sre-field-row] > :is(label, div, .field, .sre-field):has(:is(input, select, textarea)) { margin-top: 0; } /* the row's gap spaces its lines */
+  /* a "Choose…" or a calendar beside its box sits level with it (never pushed down by the stacked-field gap) */
+  body.sre-shell .sre-page main :is(.sre-pick-row, .sre-date-row, .pick-row) > :is(button, .sre-btn, input) { margin-top: 0; }
+  /* a date's "day / month / year" hint goes under its box, so the box stands level with the boxes beside it */
+  body.sre-shell .sre-page main .sre-field.sre-date { display: grid; }
+  body.sre-shell .sre-page main .sre-field.sre-date > .sre-date-row { order: 1; }
+  body.sre-shell .sre-page main .sre-field.sre-date > .sre-field-hint { order: 2; }
+  body.sre-shell .sre-page main .sre-field.sre-date > :not(.sre-field-label):not(.sre-date-row):not(.sre-field-hint) { order: 3; }
+  /* Rule 4 (the work starts high): the figure cards above a page's work are compact — the label, then the figure, on one
+     slim card; six fit on one line at 1366 px */
+  body.sre-shell .sre-page main .sre-summary { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  body.sre-shell .sre-page main .sre-summary-card { min-height: 0; min-width: 0; overflow-wrap: anywhere; padding: 8px 12px; gap: 2px; }
+  body.sre-shell .sre-page main .sre-summary-value { font-size: 22px; }
+  /* Rule 7: cards set side by side are each as tall as their own content — never stretched to the tallest of the row
+     (the chrome marks such a row's cards `data-sre-own-height`); Today's figure cards no longer share one row grid */
+  body.sre-shell .sre-page main [data-sre-own-height] { align-self: start; }
+  body.sre-shell .sre-page main .kpis > .kpi[data-sre-own-height] { grid-row: auto; grid-template-rows: none; }
+  /* Rule 1 (two lines at most): a strip of seven tiles or more packs tighter — 14 px words, 12 px each side, a 6 px gap —
+     so even nine steps (Old system checks) sit on two lines at 1366 px, every tile still 44 px tall */
+  body.sre-shell .sre-tabs:has(.sre-tab:nth-child(7)) { gap: 6px; }
+  body.sre-shell .sre-tabs:has(.sre-tab:nth-child(7)) .sre-tab { padding: 0 12px; }
+  body.sre-shell .sre-tabs:has(.sre-tab:nth-child(7)) .sre-tab .t { font-size: 14px; }
+}
+/* D-207 rule 8: a chart's title its card already says is kept for a screen reader, not shown twice */
+body.sre-shell .sre-page main .sre-chart-title[data-sre-said] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* an empty chart is one line, not an empty drawing area */
+body.sre-shell .sre-page main :is(.chart-host, .sre-chart-host):has(.sre-chart-empty, .chart-none) { min-height: 0; }
+/* D-207 rule 8: an empty list's line that repeats the page's lead is not shown a second time */
+body.sre-shell .sre-page main .sre-state-detail[data-sre-said] { display: none; }
+body.sre-shell .sre-page main [data-sre-said-twice] { display: none; }
+/* D-207 rule 4: an empty list or an empty line a page keeps for later takes no room (not even the gap around it) until it
+   has something in it — a line read out as it changes keeps its place; and the blocks of a page stand 12 px apart (one
+   gap on every screen, not 16 on some and 24 on others), so the work starts higher */
+@media (min-width: 1000px) {
+  body.sre-shell .sre-page > main { row-gap: 12px; }
+  body.sre-shell .sre-page main :is(ul, ol):empty:not([aria-live]):not([role="status"]),
+  body.sre-shell .sre-page main span[id]:empty:not([aria-live]):not([role="status"]):not([class*="dot"]):not([class*="icon"]) { display: none; }
+}

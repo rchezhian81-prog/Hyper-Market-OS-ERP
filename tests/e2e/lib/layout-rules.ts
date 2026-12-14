@@ -17,6 +17,13 @@
  * 10 spacing: an even gap above every label and every button that follows a field
  * 11 buttons: two heights only
  * 12 pick by name: no typed till, store, item or person id
+ *
+ * D-207 (outside re-audit of 2ecbde7, 14 Dec 2026) tightened four rules and added three:
+ *  1 at most two lines of tiles; 4 the first field, button or table (the tab strip is not the work); 7 cards side by side
+ *    are not stretched to the tallest; 8 a short sentence counts too, and two cards saying the same is said twice
+ * 13 field labels: one style on a screen (weight, colour, size), and the labels of fields in one row on one line
+ * 14 "Choose…" looks like a button (an outline or a fill), as the other quiet buttons do
+ * 15 the side menu marks one screen as open, never two
  */
 import type { Page } from 'playwright-core';
 
@@ -39,11 +46,14 @@ export interface LayoutMeasure {
   readonly tightGaps: readonly string[];
   readonly buttonHeights: readonly number[];
   readonly typedIds: readonly string[];
+  readonly labels: { readonly styles: readonly string[]; readonly offLine: readonly string[] };
+  readonly plainPicks: readonly string[];
+  readonly menuOpen: readonly string[];
 }
 
 const MEASURE = String.raw`(() => {
   const VW = innerWidth, VH = innerHeight;
-  const vis = (el) => { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && el.closest('[hidden], .sheet, .sre-sheet, dialog:not([open])') === null; };
+  const vis = (el) => { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none' && el.closest('[hidden], .sheet, .sre-sheet, dialog:not([open]), details:not([open]) > :not(summary)') === null; };
   const R = (el) => el.getBoundingClientRect();
   const top = (el) => R(el).top + scrollY;
   const page = document.querySelector('.sre-page') || document.body;
@@ -69,7 +79,7 @@ const MEASURE = String.raw`(() => {
 
   // 4 — where the work starts (document position, the page scrolled to the top)
   const WORK = 'input:not([type=hidden]), select, textarea, button, a.sre-btn, [role=button], table, [role=grid], .sre-datatable, ul.rows, ol.rows, .sre-rows, [role=list]';
-  const work = [...page.querySelectorAll(WORK)].filter(vis).filter((el) => (!out(el) || el.closest('.sre-tabs') !== null) && el.id !== 'lang' && !el.closest('.sre-notices, .stale, .sample, .nobody, .sre-banner'));
+  const work = [...page.querySelectorAll(WORK)].filter(vis).filter((el) => !out(el) && el.id !== 'lang' && !el.closest('.sre-notices, .stale, .sample, .nobody, .sre-banner'));
   let first = null; for (const el of work) if (first === null || top(el) < top(first)) first = el;
 
   // 5 — page header
@@ -97,6 +107,25 @@ const MEASURE = String.raw`(() => {
     const blank = R(c).bottom - parseFloat(getComputedStyle(c).paddingBottom) - bottom;
     if (blank > 48) emptyCards.push(words(c.querySelector('h2, h3, h4, b, strong')?.textContent || c.className).slice(0, 40) + ' ' + Math.round(blank) + 'px empty');
   }
+  // D-207: a card (a box with its own border or fill) set side by side with others in a grid or a row is as tall as its
+  // own content — not stretched to the tallest of its row with a large empty part.
+  const boxed = (el) => { const s = getComputedStyle(el); return (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none') || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== getComputedStyle(main).backgroundColor); };
+  for (const row of main.querySelectorAll('*')) {
+    const d = getComputedStyle(row).display;
+    if (!/grid|flex/.test(d) || out(row) || row.closest('.sre-tabs, table, .sre-datatable, header')) continue;
+    const kids = [...row.children].filter(vis).filter((k) => k.tagName !== 'BUTTON' && !k.matches('input, select, textarea, label, a, .sre-btn'));
+    if (kids.length < 2) continue;
+    for (const k of kids) {
+      if (!boxed(k) || R(k).height < 80) continue;
+      const mates = kids.filter((o) => o !== k && Math.abs(R(o).top - R(k).top) < 2);
+      if (mates.length === 0) continue;
+      const inner = [...k.children].filter(vis);
+      if (inner.length === 0) continue;
+      const blank = R(k).bottom - parseFloat(getComputedStyle(k).paddingBottom) - Math.max(...inner.map((x) => R(x).bottom));
+      const name = words(k.querySelector('h2, h3, h4, b, strong')?.textContent || k.className).slice(0, 40) + ' ' + Math.round(blank) + 'px empty';
+      if (blank > 48 && !emptyCards.includes(name)) emptyCards.push(name);
+    }
+  }
   const narrowTiles = location.pathname.startsWith('/manager') ? [...main.querySelectorAll('.tiles > *, .status-tiles > *, .sre-stat, .stat')].filter(vis).filter((t) => R(t).width < 160).map((t) => words(t.textContent).slice(0, 30) + ' ' + Math.round(R(t).width) + 'px') : [];
 
   // 8 — say it once (a hint or error under its own field may repeat; rows of a list repeat by design)
@@ -114,9 +143,10 @@ const MEASURE = String.raw`(() => {
       const p = n.parentElement; if (!p || (n.className === '' && !['LI', 'ARTICLE', 'DT', 'DD', 'DETAILS'].includes(n.tagName))) continue;
       inSet = [...p.children].filter((k) => k !== n && k.tagName === n.tagName && k.className === n.className).length > 0;
     }
-    if (inSet) continue;
     const t = words(el.textContent);
-    if (t.length < 20) continue;
+    // D-207: a status sentence two cards both say ("No previous day yet …") is said twice, set or not; a short value is not
+    if (inSet && !(el.closest('.kpi, .card, .sre-card, .tile, .sre-tile, .sre-summary-card') !== null && !el.closest('li, tr') && t.length >= 20 && /[a-z\u0B80-\u0BFF]{3,}.*\s.*[a-z\u0B80-\u0BFF]{3,}/i.test(t) && /\b(no|not|nothing|yet|none|until)\b/i.test(t))) continue;
+    if (t.length < 15 || !/\s/.test(t)) continue;
     texts.set(t, (texts.get(t) || 0) + 1);
   }
   const repeated = [...texts].filter(([, n]) => n > 1).map(([t, n]) => n + '× "' + t.slice(0, 70) + '"');
@@ -159,7 +189,47 @@ const MEASURE = String.raw`(() => {
   const picked = (f) => f.dataset.pickable === 'on' || [f.nextElementSibling, f.closest('label')?.nextElementSibling].some((n) => n?.matches?.('.pick-btn, .sre-pick-button'));
   const typedIds = fields.filter((f) => f.tagName === 'INPUT' && f.type !== 'number' && !f.list && f.getAttribute('role') !== 'combobox' && !picked(f)).map(labelOf).filter((l) => IDWORD.test(l) && !REAL_CODE.test(l) && !/\b(in a day|how many|up to|at most|₹)\b/i.test(l));
 
+  // 13 — field labels: one style, and the labels of fields side by side on one line
+  const labelEl = (f) => (f.id && document.querySelector('label[for="' + CSS.escape(f.id) + '"]')) || f.closest('label');
+  const styles = new Map();
+  const placed = [];
+  for (const f of [...main.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]), select, textarea')].filter(vis)) {
+    if (out(f) || f.closest('table, .sre-datatable, li.row, tr, [role=dialog], .sre-sheet, .sheet, .sre-find-wrap')) continue;
+    const l = labelEl(f);
+    if (!l || !vis(l) || R(l).width < 3 || l.contains(f) && words(l.textContent).length === 0) continue;
+    const t = [...l.childNodes].find((n) => (n.nodeType === 3 && n.textContent.trim() !== '') || (n.nodeType === 1 && !n.matches('input, select, textarea, .sre-pick-row, .sre-date, div') && words(n.textContent) !== ''));
+    const te = t && t.nodeType === 1 ? t : l;
+    const s = getComputedStyle(te);
+    const key = s.fontWeight + ' ' + s.fontSize + ' ' + s.color;
+    if (!styles.has(key)) styles.set(key, words(te.textContent).slice(0, 30));
+    const tr = (t && t.nodeType === 1 ? t : l).getBoundingClientRect();
+    if (f.tagName === 'TEXTAREA') continue; // a text box is taller by nature: it stands on its own line
+    placed.push({ box: f.closest('.card, .sre-card, section, form, fieldset, details'), name: words(te.textContent).slice(0, 30), lt: tr.top, lb: tr.bottom, ft: R(f).top, fb: R(f).bottom, fl: R(f).left, above: tr.bottom <= R(f).top + 2, hint: R(f).top - tr.bottom > 16 });
+  }
+  const offLine = [];
+  for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
+    const a = placed[i], b = placed[j];
+    if (!a.above || !b.above || Math.abs(a.fl - b.fl) < 4 || a.box !== b.box) continue; // two cards side by side are two forms
+    if (Math.min(a.fb, b.fb) - Math.max(a.ft, b.ft) < 10) continue; // not in one row
+    // one line: the labels of fields side by side stand level — their tops, or (a label of two lines beside one of one)
+    // their last lines (the audit's case: "Store id" 14 px higher than "Till id")
+    if (Math.abs(a.lt - b.lt) > 3 && Math.abs(a.lb - b.lb) > 3) offLine.push(a.name + ' / ' + b.name + ' ' + Math.round(Math.abs(a.lt - b.lt)) + 'px');
+  }
+  const labels = { styles: [...styles].map(([k, n]) => k + ' (' + n + ')'), offLine };
+
+  // 14 — "Choose…" looks like a button: an outline or a fill
+  const plainPicks = [...main.querySelectorAll('button, .sre-btn')].filter(vis).filter((b) => !out(b) && (b.matches('.sre-pick-button, .pick-btn, .sre-pick-choose') || /^(Choose|தேர்வு செய்க|தேர்ந்தெடு)/.test(words(b.textContent)))).filter((b) => {
+    const s = getComputedStyle(b);
+    const edge = parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none' && !/rgba\(.*, 0\)$/.test(s.borderTopColor) && s.borderTopColor !== 'transparent';
+    const fill = s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent';
+    return !edge && !fill;
+  }).map((b) => words(b.textContent).slice(0, 20));
+
+  // 15 — the side menu marks one screen as open
+  const menuOpen = [...document.querySelectorAll('.sre-menu a[aria-current="page"]')].filter(vis).map((a) => words(a.textContent).slice(0, 30));
+
   return {
+    labels, plainPicks, menuOpen,
     path: location.pathname, vw: VW, vh: VH, tabs: tabsM, wideFields, fieldCount: fields.length, workWidth,
     firstWorkTop: first === null ? null : Math.round(top(first)), firstWork: first === null ? '' : (first.tagName.toLowerCase() + ' ' + words(first.textContent || labelOf(first)).slice(0, 30)),
     headerHeight, menu: { rowMax, rowsOnScreen, rowsRoom, total: links.length, duplicates }, emptyCards, narrowTiles, repeated,
@@ -172,12 +242,12 @@ export async function measureLayout(page: Page): Promise<LayoutMeasure> {
   return (await page.evaluate(MEASURE)) as LayoutMeasure;
 }
 
-export type Rule = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11' | 'R12';
+export type Rule = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11' | 'R12' | 'R13' | 'R14' | 'R15';
 
 /** Each rule a page breaks, with what was measured. `R4half` (in the lower half) is counted, not failed, per screen. */
 export function breaches(m: LayoutMeasure): { rule: Rule | 'R4half'; detail: string }[] {
   const b: { rule: Rule | 'R4half'; detail: string }[] = [];
-  if (m.tabs.max > 56 || m.tabs.uneven || m.tabs.descInside || m.tabs.cut > 0) b.push({ rule: 'R1', detail: `tiles ${m.tabs.max}px tall${m.tabs.uneven ? ', uneven' : ''}${m.tabs.descInside ? ', description inside' : ''}${m.tabs.cut > 0 ? `, ${m.tabs.cut} cut off at the edge` : ''}` });
+  if (m.tabs.max > 56 || m.tabs.uneven || m.tabs.descInside || m.tabs.cut > 0 || m.tabs.rows > 2) b.push({ rule: 'R1', detail: `tiles ${m.tabs.max}px tall${m.tabs.uneven ? ', uneven' : ''}${m.tabs.descInside ? ', description inside' : ''}${m.tabs.cut > 0 ? `, ${m.tabs.cut} cut off at the edge` : ''}${m.tabs.rows > 2 ? `, on ${m.tabs.rows} lines` : ''}` });
   if (m.wideFields.length > 0) b.push({ rule: 'R2', detail: `${m.wideFields.length} fields wider than 560px: ${m.wideFields.slice(0, 3).join('; ')}` });
   if (m.workWidth > 1248) b.push({ rule: 'R3', detail: `working area ${m.workWidth}px wide` });
   if (m.firstWorkTop === null) { /* a page with nothing to do on it — nothing to start */ }
@@ -191,5 +261,8 @@ export function breaches(m: LayoutMeasure): { rule: Rule | 'R4half'; detail: str
   if (m.tightGaps.length > 0) b.push({ rule: 'R10', detail: m.tightGaps.slice(0, 3).join('; ') });
   if (m.buttonHeights.length > 2) b.push({ rule: 'R11', detail: `button heights ${m.buttonHeights.join(', ')}px` });
   if (m.typedIds.length > 0) b.push({ rule: 'R12', detail: `typed ids: ${m.typedIds.join('; ')}` });
+  if (m.labels.styles.length > 1 || m.labels.offLine.length > 0) b.push({ rule: 'R13', detail: `${m.labels.styles.length} label styles: ${m.labels.styles.slice(0, 3).join('; ')}${m.labels.offLine.length ? `; off the line: ${m.labels.offLine.slice(0, 2).join('; ')}` : ''}` });
+  if (m.plainPicks.length > 0) b.push({ rule: 'R14', detail: `${m.plainPicks.length} "Choose…" drawn as plain words` });
+  if (m.menuOpen.length > 1) b.push({ rule: 'R15', detail: `the menu marks ${m.menuOpen.length} screens open: ${m.menuOpen.join(', ')}` });
   return b;
 }

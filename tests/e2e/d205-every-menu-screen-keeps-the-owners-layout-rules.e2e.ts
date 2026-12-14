@@ -33,28 +33,22 @@ const SEVEN = ['dashboard', 'cash-office', 'buying', 'products', 'supplier-bills
 
 /** Screens that still break a rule, and why (told to the owner). Key: `<screen id> <rule>`. */
 const STILL_BREAKS: Readonly<Record<string, string>> = {
-  // Rule 12 — a till has no list of names to pick from yet (head office keeps tills by id only): the next step builds one.
-  'cash-office R12': 'Till id: there is no list of tills by name to pick from yet — the next step builds that list',
-  'fleet R12': 'Device id (a till\'s lane id): there is no list of tills by name to pick from yet — the next step',
+  // Rule 12 — D-207 built the list of tills by name (Cash over/short and Tills & devices pick a till by its name now).
   'compliance-registers R12': 'Licences: the person\'s sign-in id and their name are typed side by side; picking them by name needs that page changed',
   // Rule 5 — two headers whose own words are long.
   'dashboard R5': 'Today keeps the trading day and who is running the shop beside its name; at 1366 px they take a second line (76 px)',
   'posh-committee R5': 'the committee\'s long page name ("Committee: make the annual report") takes two lines',
-  // Rule 4 — two reading pages whose form comes after what they show.
-  'payroll-legal R4': 'a reading page: the CA\'s legal figures come first, the employer\'s details form after them',
-  'facilities R4': 'the store\'s equipment summary comes before the first field',
   // Rule 6 — a screen deep in a long workspace: the menu scrolls to it and cuts a row at its edge.
   'ai-drafts R6': 'the menu scrolls to this screen deep in its workspace; 11 rows show whole, a 12th is cut at the edge',
   'dock-diary R6': 'as ai-drafts', 'ess R6': 'as ai-drafts', 'order-refunds R6': 'as ai-drafts', 'production-costs R6': 'as ai-drafts',
   'return-governance R6': 'as ai-drafts', 'service R6': 'as ai-drafts',
   // Rule 8 — the page itself writes the same sentence twice: a change on that page.
-  'checklist R8': 'the page writes "There are no checklists for today" twice', 'finance R8': 'the page writes the takings note twice',
-  'rostering R8': 'the page writes "No gaps — every required role on every shift is covered" twice', 'waste-analytics R8': 'the page writes its window line and "Nothing was lost" twice',
+  'waste-analytics R8': 'the page writes its window line and "Nothing was lost" twice',
   // Rule 9 — a page's own block above its work.
   'merchandising R9': 'the page\'s own 110 px block sits above its work (not one of the shared notices)',
   // Rule 10 — a page's own layout puts a button or a label right under a field.
-  'concessions R10': 'its own layout: "Show them" 6 px under the sale number', 'goods-receipt R10': 'its own layout: "Save correction" right under its field',
-  'space-setup R10': 'its own grid of shelf fields', 'supplier-scorecard R10': 'its own layout: "Ask for approval" right under the lead time',
+  'goods-receipt R10': 'its own layout: "Save correction" right under its field',
+  'supplier-scorecard R10': 'its own layout: "Ask for approval" right under the lead time',
 };
 
 describe.skipIf(!existsSync(CHROMIUM))('D-205: every menu screen keeps the owner\'s layout rules at 1366, 1600 and 1920 px', () => {
@@ -111,7 +105,7 @@ describe.skipIf(!existsSync(CHROMIUM))('D-205: every menu screen keeps the owner
       await s.page.goto(`${shop.base}/customers`, { waitUntil: 'load' });
       await s.page.waitForFunction('globalThis.sreChrome !== undefined');
       await s.page.evaluate(`(() => { const m = document.querySelector('main');
-        const i = document.createElement('input'); i.setAttribute('aria-label', 'Till id'); i.style.width = '900px'; i.style.maxWidth = 'none'; i.style.display = 'block'; m.prepend(i);
+        const i = document.createElement('input'); i.setAttribute('aria-label', 'Till id'); i.dataset.sreNoPick = ''; i.style.width = '900px'; i.style.maxWidth = 'none'; i.style.display = 'block'; m.prepend(i);
         for (let n = 0; n < 2; n++) { const p = document.createElement('p'); p.textContent = 'No over/shorts to account for today'; m.append(p); }
         for (const h of [46, 52, 56]) { const b = document.createElement('button'); b.textContent = 'B' + h; b.style.cssText = 'height:' + h + 'px;min-height:' + h + 'px'; m.append(b); } })()`);
       const rules = breaches(await measureLayout(s.page)).map((b) => b.rule);
