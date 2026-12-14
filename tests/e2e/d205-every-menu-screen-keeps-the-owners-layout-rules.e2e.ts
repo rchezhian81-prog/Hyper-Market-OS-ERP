@@ -105,7 +105,7 @@ describe.skipIf(!existsSync(CHROMIUM))('D-205: every menu screen keeps the owner
       await s.page.goto(`${shop.base}/customers`, { waitUntil: 'load' });
       await s.page.waitForFunction('globalThis.sreChrome !== undefined');
       await s.page.evaluate(`(() => { const m = document.querySelector('main');
-        const i = document.createElement('input'); i.setAttribute('aria-label', 'Till id'); i.style.width = '900px'; i.style.maxWidth = 'none'; i.style.display = 'block'; m.prepend(i);
+        const i = document.createElement('input'); i.setAttribute('aria-label', 'Route id'); i.style.width = '900px'; i.style.maxWidth = 'none'; i.style.display = 'block'; m.prepend(i);
         for (let n = 0; n < 2; n++) { const p = document.createElement('p'); p.textContent = 'No over/shorts to account for today'; m.append(p); }
         for (const h of [46, 52, 56]) { const b = document.createElement('button'); b.textContent = 'B' + h; b.style.cssText = 'height:' + h + 'px;min-height:' + h + 'px'; m.append(b); } })()`);
       const rules = breaches(await measureLayout(s.page)).map((b) => b.rule);

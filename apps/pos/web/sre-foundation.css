@@ -1167,7 +1167,7 @@ body.sre-shell .sre-page main :is(.sre-pick-button, .pick-btn, .sre-pick-choose,
   /* Rule 4 (the work starts high): the figure cards above a page's work are compact — the label, then the figure, on one
      slim card; six fit on one line at 1366 px */
   body.sre-shell .sre-page main .sre-summary { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-  body.sre-shell .sre-page main .sre-summary-card { min-height: 0; padding: 8px 12px; gap: 2px; }
+  body.sre-shell .sre-page main .sre-summary-card { min-height: 0; min-width: 0; overflow-wrap: anywhere; padding: 8px 12px; gap: 2px; }
   body.sre-shell .sre-page main .sre-summary-value { font-size: 22px; }
   /* Rule 7: cards set side by side are each as tall as their own content — never stretched to the tallest of the row
      (the chrome marks such a row's cards `data-sre-own-height`); Today's figure cards no longer share one row grid */
