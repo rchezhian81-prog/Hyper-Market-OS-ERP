@@ -38,9 +38,6 @@ const STILL_BREAKS: Readonly<Record<string, string>> = {
   // Rule 5 — two headers whose own words are long.
   'dashboard R5': 'Today keeps the trading day and who is running the shop beside its name; at 1366 px they take a second line (76 px)',
   'posh-committee R5': 'the committee\'s long page name ("Committee: make the annual report") takes two lines',
-  // Rule 4 — two reading pages whose form comes after what they show.
-  'payroll-legal R4': 'a reading page: the CA\'s legal figures come first, the employer\'s details form after them',
-  'facilities R4': 'the store\'s equipment summary comes before the first field',
   // Rule 6 — a screen deep in a long workspace: the menu scrolls to it and cuts a row at its edge.
   'ai-drafts R6': 'the menu scrolls to this screen deep in its workspace; 11 rows show whole, a 12th is cut at the edge',
   'dock-diary R6': 'as ai-drafts', 'ess R6': 'as ai-drafts', 'order-refunds R6': 'as ai-drafts', 'production-costs R6': 'as ai-drafts',

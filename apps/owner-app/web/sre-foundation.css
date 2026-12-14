@@ -1187,8 +1187,10 @@ body.sre-shell .sre-page main :is(.chart-host, .sre-chart-host):has(.sre-chart-e
 body.sre-shell .sre-page main .sre-state-detail[data-sre-said] { display: none; }
 body.sre-shell .sre-page main [data-sre-said-twice] { display: none; }
 /* D-207 rule 4: an empty list or an empty line a page keeps for later takes no room (not even the gap around it) until it
-   has something in it — a line read out as it changes keeps its place */
+   has something in it — a line read out as it changes keeps its place; and the blocks of a page stand 12 px apart (one
+   gap on every screen, not 16 on some and 24 on others), so the work starts higher */
 @media (min-width: 1000px) {
+  body.sre-shell .sre-page > main { row-gap: 12px; }
   body.sre-shell .sre-page main :is(ul, ol):empty:not([aria-live]):not([role="status"]),
   body.sre-shell .sre-page main span[id]:empty:not([aria-live]):not([role="status"]):not([class*="dot"]):not([class*="icon"]) { display: none; }
 }
