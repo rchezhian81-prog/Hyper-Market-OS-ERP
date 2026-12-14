@@ -106,7 +106,9 @@ describe.each(backings)('OB-963: a typed and approved opening cost posts its own
     expect(landed, JSON.stringify([a.body, c.body])).toHaveLength(1);
     expect((landed[0]!.body as { books: unknown }).books).toEqual({ state: 'posted', entryId: `opening-stock-cost:${GRN}:L3`, period: PERIOD });
     const loser = [a, c].find((r) => r.status !== 200)!;
-    expect(['concurrent_change', 'already_decided']).toContain(code(loser));
+    // The loser is refused however the two writes interleave: while the winner is mid-write (concurrent_change), after it
+    // decided (already_decided), or after it had already valued the line ("already has its cost — nothing is valued twice").
+    expect(['concurrent_change', 'already_decided', 'not_waiting_for_a_typed_cost']).toContain(code(loser));
     // A replay by the person who decided: already decided, nothing posted again.
     const winner = landed[0] === a ? OWNER : MANAGER2;
     expect((await ok(decide(winner, 'oc-2'), 'replay')).body).toMatchObject({ alreadyDecided: true });
