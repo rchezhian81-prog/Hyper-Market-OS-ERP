@@ -1705,6 +1705,8 @@
   // "nothing to do" lines (`data-sre-calm`, in neutral colours; amber and red stay for warnings and errors). Only the office
   // pages run this chrome: the till, the handhelds, the kiosks and the phones are untouched. The menu keeps its own sizes.
   // 15 px was a page's secondary words (a section's lead, a hint, a note): the scale's small size, not its body size
+  // what a page draws to be printed (shelf tags in millimetres, a document's preview) keeps its own exact sizes
+  const PRINT_AREA = '#sheet, #doc, [data-sre-print]';
   const TYPE_SCALE = (n) => (n <= 0 ? n : n <= 15.4 ? 14 : n <= 17 ? 16 : n <= 20 ? 18 : n <= 24 ? 22 : 26);
   const SPACE_SCALE = [0, 4, 8, 12, 16, 24, 32, 40, 48, 64];
   const SPACE = (n) => (n <= 0 || n > 64 ? n : SPACE_SCALE.reduce((best, s) => (Math.abs(s - n) < Math.abs(best - n) || (Math.abs(s - n) === Math.abs(best - n) && s > best) ? s : best), 0));
@@ -1725,7 +1727,7 @@
   function snapRules(rules) {
     for (const r of rules) {
       if (r.type === 1) { // a style rule
-        if (!/\.sre-menu|\.sre-rail/.test(r.selectorText ?? '')) snapStyle(r.style);
+        if (!/\.sre-menu|\.sre-rail|#sheet|#doc\b|\.tag\b|data-sre-print/.test(r.selectorText ?? '')) snapStyle(r.style);
         if (r.cssRules?.length) snapRules(r.cssRules); // nested rules
       } else if (r.cssRules) snapRules(r.cssRules); // @media, @supports, @layer
     }
@@ -1741,7 +1743,7 @@
     const main = document.querySelector('main');
     if (!main) return;
     for (const el of main.querySelectorAll('[style]')) {
-      if (el.hasAttribute('data-sre-level')) continue; // a row's levelling (rule 8) is its own exact room
+      if (el.hasAttribute('data-sre-level') || el.closest(PRINT_AREA) !== null) continue; // a row's levelling (rule 8) is its own exact room; a printed sheet its own
       const was = el.getAttribute('style');
       if (snappedInline.get(el) === was) continue;
       snapStyle(el.style);
@@ -1757,7 +1759,7 @@
     const page = document.querySelector('.sre-page') ?? document.body;
     const scope = [...page.querySelectorAll('.sre-page > :not(.sre-menu):not(main) *'), ...main.querySelectorAll('*')];
     for (const el of scope) {
-      if (scaledOnce.has(el) || el.closest('.sre-menu, svg, code, pre, kbd') !== null) continue;
+      if (scaledOnce.has(el) || el.closest(`.sre-menu, svg, code, pre, kbd, ${PRINT_AREA}`) !== null) continue;
       scaledOnce.add(el);
       if (el.hasAttribute('data-sre-level')) continue;
       const s = getComputedStyle(el);
@@ -1789,7 +1791,7 @@
   }
   // what is not a card: a control, a list and its rows, a table, a notice or a state line, a chip
   const NOT_CARD = 'input, select, textarea, button, a, label, .sre-btn, .sre-chip, .chip, .badge, .sre-badge, table, thead, tbody, tr, td, th, .sre-datatable, .sre-register, ul, ol, li, .sre-notice, .sre-notices, .sre-state, .sre-empty, .stale, .sample, .nobody, [role="alert"], [role="status"], .sre-pick-row, .sre-date, fieldset, code, pre, img, canvas, summary, progress, meter, hr, .bar, .track';
-  const SKIP_SUBTREE = 'table, .sre-datatable, ul, ol, svg, .sre-pick-row, .sre-sheet, .sheet, dialog, select';
+  const SKIP_SUBTREE = 'table, .sre-datatable, ul, ol, svg, .sre-pick-row, .sre-sheet, .sheet, dialog, select, #sheet, #doc, [data-sre-print]';
   const CALM_WORDS = /^(no\b|nothing\b|none\b|there (is|are) no\b|all clear|எதுவும் இல்லை|எதுவும் நிலுவையில் இல்லை)/i;
   const NOT_CALM_WORDS = /(connect|internet|network|offline|signal|permission|access|backup|fail|error|cannot|can't|overdue|missing|refus|block|not allowed|stale|expired|not sent|not known|not set|no key|sign(ed)? in|set (it|them|one|up)|in force|defined|schedule|barcode|nobody|ask )/i;
   const rgbOf = (c) => (String(c).match(/[\d.]+/g) ?? []).slice(0, 4).map(Number);
@@ -1898,7 +1900,7 @@
     };
     const rows = new Set();
     for (const c of main.querySelectorAll(`${LEVEL_FIELD}, ${LEVEL_BUTTON}`)) {
-      if (c.closest('table, .sre-datatable, .sre-tabs, li.row, tr, .sre-sheet, .sheet, dialog') !== null || !visible(c)) continue;
+      if (c.closest(`table, .sre-datatable, .sre-tabs, li.row, tr, .sre-sheet, .sheet, dialog, ${PRINT_AREA}`) !== null || !visible(c)) continue;
       for (let n = c.parentElement, i = 0; n && n !== main && i < 5; n = n.parentElement, i++) {
         if (n.matches('.sre-pick-row, .sre-date-row, .pick-row')) continue;
         const d = getComputedStyle(n);

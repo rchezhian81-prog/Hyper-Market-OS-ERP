@@ -1279,7 +1279,8 @@ body.sre-shell .sre-page main :where(h5, h6) { font-size: 14px; }
 
   /* Rule 11: Today's four top cards stand in one row at one compact height — the name, the figure, then one line */
   body.sre-shell .sre-page main .kpis { align-items: stretch; gap: 16px; }
-  body.sre-shell .sre-page main .kpis > .kpi, body.sre-shell .sre-page main .kpis > .kpi[data-sre-own-height] { grid-row: auto !important; grid-template-rows: none !important; align-self: stretch !important; align-content: start; gap: 8px !important; }
+  /* the cards keep the rows they share (so each card's figure stands at one height across the row) — and so one height */
+  body.sre-shell .sre-page main .kpis > .kpi, body.sre-shell .sre-page main .kpis > .kpi[data-sre-own-height] { grid-row: span 5 !important; grid-template-rows: subgrid !important; align-self: stretch !important; row-gap: 4px !important; }
   body.sre-shell .sre-page main .kpis > .kpi .kpi-top { gap: 8px; }
   body.sre-shell .sre-page main .kpis > .kpi .kpi-top > .sre-icon { width: 32px; height: 32px; padding: 7px; }
   body.sre-shell .sre-page main .kpis > .kpi .kpi-n { font-size: 26px !important; line-height: 1.2; }
