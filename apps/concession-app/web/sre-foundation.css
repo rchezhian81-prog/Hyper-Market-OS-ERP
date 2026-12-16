@@ -1194,3 +1194,95 @@ body.sre-shell .sre-page main [data-sre-said-twice] { display: none; }
   body.sre-shell .sre-page main :is(ul, ol):empty:not([aria-live]):not([role="status"]),
   body.sre-shell .sre-page main span[id]:empty:not([aria-live]):not([role="status"]):not([class*="dot"]):not([class*="icon"]) { display: none; }
 }
+
+/* ── D-208 (outside audit of d0f4a21, 16 Dec 2026, MEDIUM): ONE look on every office screen ────────────────────────────
+   The sizes were right (D-205, D-207); the screens did not follow one look. The owner's twelve design rules, kept by
+   tests/e2e/d208-every-office-screen-follows-one-look.e2e.ts on every office menu screen at 1366, 1600 and 1920 px. The
+   one look (OB-991): a field is white with a 1 px field-line edge, 12 px corners and 44 px tall; a button is the pill with
+   16 px words (14 px for a quiet one), weight 600; five type sizes — 14 small, 16 body, 18 section heading, 22 the page's
+   name, 26 a figure — and two weights, 400 and 600; a card has 16 px corners and 16 px padding; spacing is 0 · 4 · 8 · 12 ·
+   16 · 24 · 32 · 40 · 48 · 64. The office's own chrome (sre-chrome.js) brings each page's own sizes onto that scale and
+   marks its cards, its long explanations and its "nothing to do" lines; the rules below draw them. Office screens only
+   (`body.sre-shell`), at a desk (1000 px and wider): the till, the handhelds, the kiosks and the phones are not touched, and
+   the 44 px touch rule of D-190 and D-205 stays. `!important` here only so a page's own <style> or inline style cannot
+   draw a second look. */
+body.sre-shell { --fs-label: 14px; --fs-md: 16px; --fs-lg: 18px; --fs-xl: 22px; --fs-2xl: 26px; --fs-figure: 26px; --space-5: 24px; --radius: 12px; --weight-medium: 400; --weight-bold: 600; }
+/* the browser's own bold (b, strong, a table's head) is the one bold; its own "smaller" is the one small size */
+body.sre-shell .sre-page :where(b, strong, th, dt, h1, h2, h3, h4, h5, h6, legend) { font-weight: 600; }
+body.sre-shell .sre-page :where(small) { font-size: 14px; }
+body.sre-shell .sre-page main :where(h4) { font-size: 16px; }
+body.sre-shell .sre-page main :where(h5, h6) { font-size: 14px; }
+@media (min-width: 1000px) {
+  /* Rule 1: one start line — the work starts on the left line of the page's name, never centred in the space beside it */
+  body.sre-shell .sre-page > main { margin-left: 0 !important; margin-right: auto !important; }
+  /* the header's search takes the small size of the scale, so its own words ("Find a screen") fit its box in Tamil too */
+  body.sre-shell header #sre-find { font-size: 14px !important; }
+  /* Rule 7: the intro line stands on that line too (no 2 px indent) */
+  body.sre-shell .sre-page main [data-sre-head]:has(> h2[data-sre-same]) { padding: 0 !important; }
+
+  /* Rule 2: one field look */
+  body.sre-shell .sre-page main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select, textarea):not(:disabled) {
+    background-color: var(--field) !important; border: 1px solid var(--field-line) !important; border-radius: 12px !important; box-sizing: border-box;
+  }
+  body.sre-shell .sre-page main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select:not([multiple]):not([size])) {
+    height: var(--tap) !important; min-height: var(--tap) !important; padding-block: 0 !important;
+  }
+  body.sre-shell .sre-page main :is(input, select, textarea)[aria-invalid="true"]:not(:disabled) { border-color: var(--danger-text) !important; }
+  body.sre-shell .sre-page main :is(input, select, textarea):not(:disabled):focus-visible { border-color: var(--accent) !important; }
+
+  /* Rule 3: one button shape — the pill (OB-728) — and two word sizes: 16 px, and 14 px for a quiet one */
+  body.sre-shell .sre-page main :is(button, .sre-btn, a.sre-btn, input[type="submit"], input[type="button"], input[type="reset"]):not(.sre-tab):not([role="tab"]):not([role="switch"]):not(.sre-tile):not(.tile):not(.card):not(.sre-card):not(.kpi) {
+    border-radius: 999px !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important;
+  }
+  body.sre-shell .sre-page main :is(.sre-btn-quiet, .quiet, .link, .linkish, .sre-link):is(button, .sre-btn, a.sre-btn) { font-size: 14px !important; }
+  /* …and the file chooser's button is one of them */
+  body.sre-shell .sre-page main input[type="file"] { height: var(--tap); min-height: var(--tap); padding: 0; border: 0; background: transparent; font-size: 16px; line-height: var(--tap); max-width: 560px; color: var(--ink); }
+  body.sre-shell .sre-page main input[type="file"]::file-selector-button {
+    height: var(--tap); margin: 0 12px 0 0; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel);
+    color: var(--ink); font: 600 16px var(--font); cursor: pointer; box-shadow: var(--shadow-xs);
+  }
+  body.sre-shell .sre-page main input[type="file"]:hover::file-selector-button { background: var(--hover); }
+
+  /* Rule 8 (and D-207 rule 13): a field reads the same way everywhere — its name, its box, then its hint and its message —
+     so fields side by side stand level, their boxes and their names (a hint that sat between the two goes under the box) */
+  body.sre-shell .sre-page main .sre-field > :is(.sre-field-hint, .hint, .sre-hint) { order: 2; }
+  body.sre-shell .sre-page main .sre-field > :is(.sre-field-msg, .sre-msg) { order: 3; }
+
+  /* Rule 5: one section heading and one sub-heading on every screen */
+  body.sre-shell .sre-page main h2 { font-size: 18px !important; font-weight: 600 !important; line-height: 1.3 !important; letter-spacing: 0 !important; color: var(--ink) !important; }
+  body.sre-shell .sre-page main h3 { font-size: 16px !important; font-weight: 600 !important; line-height: 1.35 !important; letter-spacing: 0 !important; color: var(--ink) !important; }
+
+  /* Rule 12 (and 4): one label style — 14 px, 600, ink (D-207's 15 px is not on the type scale) */
+  body.sre-shell .sre-page main label[data-sre-label], body.sre-shell .sre-page main label[data-sre-label] > span:first-child { font-size: 14px !important; font-weight: 600 !important; color: var(--ink) !important; }
+
+  /* Rule 6: one card — 16 px corners and 16 px padding (the chrome marks a box holding a page's content `data-sre-card`) */
+  body.sre-shell .sre-page main [data-sre-card] { border-radius: 16px !important; padding: 12px !important; }
+  body.sre-shell .sre-page main [data-sre-card] > .sre-panel-head { margin: -12px -12px 12px !important; padding: 12px !important; }
+
+  /* Rule 9: an explanation runs at most about 720 px wide (about 90 letters a line) */
+  body.sre-shell .sre-page main :is(p, dd, figcaption, blockquote, .lead, .lede, .hint, .sre-hint, .note, .sre-state-detail, [data-sre-prose]) { max-width: 720px; }
+  body.sre-shell .sre-page main [data-sre-head] > :is(p.lead, .lead, .lede) { max-width: 720px !important; }
+  /* …and in a row that wraps it keeps its whole line, its words held to 720 px by room at its end */
+  body.sre-shell .sre-page main [data-sre-prose-line] { flex: 1 1 100% !important; max-width: none !important; padding-inline-end: max(0px, calc(100% - 720px)) !important; box-sizing: border-box; }
+  /* the page's purpose line, under its name, is the scale's small words (secondary to the work) — at most 720 px wide, so
+     it takes no more lines than before and the work still starts high (D-205 rule 4) */
+  body.sre-shell .sre-page main [data-sre-head] > :is(p.lead, .lead, .lede) { font-size: 14px !important; line-height: 1.5; color: var(--ink-2); }
+
+  /* Rule 10: "nothing to do" in calm, neutral colours — amber and red stay for warnings and errors */
+  body.sre-shell .sre-page [data-sre-calm] { color: var(--muted) !important; }
+  body.sre-shell .sre-page [data-sre-calm-box] { background-color: var(--panel-2) !important; border-color: var(--line) !important; }
+
+  /* Rule 4 (D-205, the work starts high) within rule 6: the figure cards above a page's work keep the one card padding and
+     stand their label, figure and note straight under each other — their own line heights are the space between them */
+  body.sre-shell .sre-page main .sre-summary-card { gap: 0 !important; }
+  body.sre-shell .sre-page main .sre-summary-value { line-height: 1.2; }
+
+  /* Rule 11: Today's four top cards stand in one row at one compact height — the name, the figure, then one line */
+  body.sre-shell .sre-page main .kpis { align-items: stretch; gap: 16px; }
+  body.sre-shell .sre-page main .kpis > .kpi, body.sre-shell .sre-page main .kpis > .kpi[data-sre-own-height] { grid-row: auto !important; grid-template-rows: none !important; align-self: stretch !important; align-content: start; gap: 8px !important; }
+  body.sre-shell .sre-page main .kpis > .kpi .kpi-top { gap: 8px; }
+  body.sre-shell .sre-page main .kpis > .kpi .kpi-top > .sre-icon { width: 32px; height: 32px; padding: 7px; }
+  body.sre-shell .sre-page main .kpis > .kpi .kpi-n { font-size: 26px !important; line-height: 1.2; }
+  body.sre-shell .sre-page main .kpis > .kpi .kpi-n.unknown { font-size: 22px !important; }
+  body.sre-shell .sre-page main .kpis > .kpi .kpi-link { min-height: var(--tap); margin-top: -8px; }
+}

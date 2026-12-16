@@ -64,7 +64,9 @@ describe.skipIf(!existsSync(CHROMIUM))('D-207: a till is picked by its name; one
     } finally { await s.context.close(); }
   }, 60_000);
 
-  it('Today: each card is as tall as its content, and "no earlier day to compare with" is said once, under the cards', async () => {
+  // D-208 rule 11 (owner, 16 Dec 2026) replaced "each card as tall as its content" for Today's four top cards: they now
+  // share ONE compact height, in one row.
+  it('Today: the four top cards share one compact height in one row, and "no earlier day to compare with" is said once, under the cards', async () => {
     const s = await shop.asPerson(PEOPLE.owner, { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
     try {
       await s.page.goto(`${shop.base}/manager/`, { waitUntil: 'load' });
@@ -72,11 +74,14 @@ describe.skipIf(!existsSync(CHROMIUM))('D-207: a till is picked by its name; one
       await s.page.waitForLoadState('networkidle').catch(() => {});
       const found = await s.page.evaluate(`(() => {
         const cards = [...document.querySelectorAll('#kpis .kpi')];
-        const blank = cards.map((c) => { const kids = [...c.children].filter((k) => k.getBoundingClientRect().height > 0); return Math.round(c.getBoundingClientRect().bottom - Math.max(...kids.map((k) => k.getBoundingClientRect().bottom))); });
+        const heights = cards.slice(0, 4).map((c) => Math.round(c.getBoundingClientRect().height));
+        const tops = cards.slice(0, 4).map((c) => Math.round(c.getBoundingClientRect().top));
         const text = document.querySelector('main').innerText;
-        return { blank, inCards: cards.filter((c) => /No (previous|earlier) day/.test(c.textContent)).length, said: (text.match(/No earlier day to compare with yet/g) || []).length };
-      })()`) as { blank: number[]; inCards: number; said: number };
-      expect(Math.max(...found.blank), 'empty space at the foot of a card (its padding is 18-20 px)').toBeLessThanOrEqual(24);
+        return { heights, tops, inCards: cards.filter((c) => /No (previous|earlier) day/.test(c.textContent)).length, said: (text.match(/No earlier day to compare with yet/g) || []).length };
+      })()`) as { heights: number[]; tops: number[]; inCards: number; said: number };
+      expect(Math.max(...found.tops) - Math.min(...found.tops), 'one row').toBeLessThanOrEqual(1);
+      expect(Math.max(...found.heights) - Math.min(...found.heights), 'one height').toBeLessThanOrEqual(1);
+      expect(Math.max(...found.heights), 'compact').toBeLessThanOrEqual(176);
       expect(found.inCards).toBe(0);
       expect(found.said).toBe(1);
     } finally { await s.context.close(); }

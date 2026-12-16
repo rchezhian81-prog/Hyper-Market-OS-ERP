@@ -116,7 +116,8 @@ const MEASURE = String.raw`(() => {
     const kids = [...row.children].filter(vis).filter((k) => k.tagName !== 'BUTTON' && !k.matches('input, select, textarea, label, a, .sre-btn'));
     if (kids.length < 2) continue;
     for (const k of kids) {
-      if (!boxed(k) || R(k).height < 80) continue;
+      // D-208 rule 11 (owner, 16 Dec 2026): Today's four top cards share one compact height — the shorter ones are meant to stretch
+      if (!boxed(k) || R(k).height < 80 || k.closest('#kpis') !== null) continue;
       const mates = kids.filter((o) => o !== k && Math.abs(R(o).top - R(k).top) < 2);
       if (mates.length === 0) continue;
       const inner = [...k.children].filter(vis);
