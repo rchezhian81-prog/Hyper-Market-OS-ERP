@@ -1696,7 +1696,274 @@
       if (same !== t.hasAttribute('data-sre-said')) t.toggleAttribute('data-sre-said', same);
     }
   }
-  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); paintFieldLabels(); paintCardRows(); paintChartTitles(); }
+  // ── D-208 (outside audit of d0f4a21, 16 Dec 2026): ONE look on every office screen ──────────────────────────────────
+  // The sizes were right; the screens did not follow one look, because each page's own <style> chose its own type sizes,
+  // weights and gaps. The shared design file (packages/ui/web/sre-foundation.css, the D-208 block) draws the one look; here
+  // the office's one chrome brings every page's own sizes onto the one scale — 14 · 16 · 18 · 22 · 26 px type, weights 400
+  // and 600, gaps of 0 · 4 · 8 · 12 · 16 · 24 · 32 · 40 · 48 · 64 px — once per style sheet, and marks what the design file
+  // draws: a page's cards (`data-sre-card`), its long explanations (`data-sre-prose`, at most about 720 px wide) and its
+  // "nothing to do" lines (`data-sre-calm`, in neutral colours; amber and red stay for warnings and errors). Only the office
+  // pages run this chrome: the till, the handhelds, the kiosks and the phones are untouched. The menu keeps its own sizes.
+  // 15 px was a page's secondary words (a section's lead, a hint, a note): the scale's small size, not its body size
+  // what a page draws to be printed (shelf tags in millimetres, a document's preview) keeps its own exact sizes
+  const PRINT_AREA = '#sheet, #doc, [data-sre-print]';
+  const TYPE_SCALE = (n) => (n <= 0 ? n : n <= 15.4 ? 14 : n <= 17 ? 16 : n <= 20 ? 18 : n <= 24 ? 22 : 26);
+  const SPACE_SCALE = [0, 4, 8, 12, 16, 24, 32, 40, 48, 64];
+  const SPACE = (n) => (n <= 0 || n > 64 ? n : SPACE_SCALE.reduce((best, s) => (Math.abs(s - n) < Math.abs(best - n) || (Math.abs(s - n) === Math.abs(best - n) && s > best) ? s : best), 0));
+  const WEIGHT = (w) => (w < 550 ? 400 : 600);
+  const toPx = (v) => { const m = /^(-?[\d.]+)(px|rem)$/.exec(String(v).trim()); return m === null ? null : Number(m[1]) * (m[2] === 'rem' ? 16 : 1); };
+  const SNAPS = [['font-size', TYPE_SCALE], ['row-gap', SPACE], ['column-gap', SPACE], ['margin-top', SPACE], ['margin-bottom', SPACE]];
+  function snapStyle(st) {
+    for (const [prop, fn] of SNAPS) {
+      const n = toPx(st.getPropertyValue(prop));
+      if (n === null || n < 0) continue;
+      const s = fn(n);
+      if (s !== n) st.setProperty(prop, `${s}px`, st.getPropertyPriority(prop));
+    }
+    const w = st.getPropertyValue('font-weight').trim();
+    const wn = w === 'bold' ? 700 : /^\d+$/.test(w) ? Number(w) : null;
+    if (wn !== null && WEIGHT(wn) !== wn) st.setProperty('font-weight', String(WEIGHT(wn)), st.getPropertyPriority('font-weight'));
+  }
+  function snapRules(rules) {
+    for (const r of rules) {
+      if (r.type === 1) { // a style rule
+        if (!/\.sre-menu|\.sre-rail|#sheet|#doc\b|\.tag\b|data-sre-print/.test(r.selectorText ?? '')) snapStyle(r.style);
+        if (r.cssRules?.length) snapRules(r.cssRules); // nested rules
+      } else if (r.cssRules) snapRules(r.cssRules); // @media, @supports, @layer
+    }
+  }
+  const snappedSheets = new WeakSet();
+  const snappedInline = new WeakMap();
+  function paintOneLookScale() {
+    for (const sheet of document.styleSheets) {
+      if (snappedSheets.has(sheet)) continue;
+      snappedSheets.add(sheet);
+      try { snapRules(sheet.cssRules); } catch { /* a sheet from elsewhere cannot be read — none is (P-01) */ }
+    }
+    const main = document.querySelector('main');
+    if (!main) return;
+    for (const el of main.querySelectorAll('[style]')) {
+      if (el.hasAttribute('data-sre-level') || el.closest(PRINT_AREA) !== null) continue; // a row's levelling (rule 8) is its own exact room; a printed sheet its own
+      const was = el.getAttribute('style');
+      if (snappedInline.get(el) === was) continue;
+      snapStyle(el.style);
+      snappedInline.set(el, el.getAttribute('style'));
+    }
+  }
+  // what a page sizes by its words' size (em) or a sum (calc) is seen as drawn, once per element: its own words' size and
+  // weight, the room above and below it, and the gaps of its row or grid come onto the scale
+  const scaledOnce = new WeakSet();
+  function paintOneLookComputed() {
+    const main = document.querySelector('main');
+    if (!main || !matchMedia('(min-width: 1000px)').matches) return;
+    const page = document.querySelector('.sre-page') ?? document.body;
+    const scope = [...page.querySelectorAll('.sre-page > :not(.sre-menu):not(main) *'), ...main.querySelectorAll('*')];
+    for (const el of scope) {
+      if (scaledOnce.has(el) || el.closest(`.sre-menu, svg, code, pre, kbd, ${PRINT_AREA}`) !== null) continue;
+      scaledOnce.add(el);
+      if (el.hasAttribute('data-sre-level')) continue;
+      const s = getComputedStyle(el);
+      if (s.display === 'none') { scaledOnce.delete(el); continue; } // looked at again once it is shown
+      const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== '') || el.matches('input, select, textarea, button');
+      if (!own && el.children.length === 0) scaledOnce.delete(el); // an empty line a page fills later is looked at again
+      if (own) {
+        const fs = parseFloat(s.fontSize);
+        if (fs > 0 && TYPE_SCALE(fs) !== Math.round(fs * 2) / 2) el.style.setProperty('font-size', `${TYPE_SCALE(fs)}px`, 'important');
+        const w = parseInt(s.fontWeight, 10);
+        if (WEIGHT(w) !== w) el.style.setProperty('font-weight', String(WEIGHT(w)), 'important');
+      }
+      if (el.closest('table, .sre-datatable, .sre-pick-row') !== null || el.matches('input, select, textarea, button, .sre-btn, option, br')) continue;
+      if (/^inline/.test(s.display) && !/flex|grid/.test(s.display)) continue;
+      // in a grid, or a column of blocks, the gap IS the space between them (rule 7: one spacing) — a block's own room
+      // above or below it would add to the gap; room a page set to push a block to the far end (over 48 px) is kept
+      const ps = el.parentElement && el.parentElement !== document.body ? getComputedStyle(el.parentElement) : null;
+      const inGap = ps !== null && (ps.display.includes('grid') || (ps.display.includes('flex') && ps.flexDirection.startsWith('column'))) && (parseFloat(ps.rowGap) || 0) >= 8;
+      for (const prop of ['margin-top', 'margin-bottom']) {
+        const n = parseFloat(s.getPropertyValue(prop)) || 0;
+        if (inGap && n > 0.5 && n <= 48) el.style.setProperty(prop, '0px', 'important');
+        else if (n > 0.5 && SPACE(Math.round(n)) !== Math.round(n)) el.style.setProperty(prop, `${SPACE(Math.round(n))}px`, 'important');
+      }
+      if (/flex|grid/.test(s.display)) for (const prop of ['row-gap', 'column-gap']) {
+        const n = parseFloat(s.getPropertyValue(prop)) || 0;
+        if (n > 0.5 && SPACE(Math.round(n)) !== Math.round(n)) el.style.setProperty(prop, `${SPACE(Math.round(n))}px`, 'important');
+      }
+    }
+  }
+  // what is not a card: a control, a list and its rows, a table, a notice or a state line, a chip
+  const NOT_CARD = 'input, select, textarea, button, a, label, .sre-btn, .sre-chip, .chip, .badge, .sre-badge, table, thead, tbody, tr, td, th, .sre-datatable, .sre-register, ul, ol, li, .sre-notice, .sre-notices, .sre-state, .sre-empty, .stale, .sample, .nobody, [role="alert"], [role="status"], .sre-pick-row, .sre-date, fieldset, code, pre, img, canvas, summary, progress, meter, hr, .bar, .track';
+  const SKIP_SUBTREE = 'table, .sre-datatable, ul, ol, svg, .sre-pick-row, .sre-sheet, .sheet, dialog, select, #sheet, #doc, [data-sre-print]';
+  const CALM_WORDS = /^(no\b|nothing\b|none\b|there (is|are) no\b|all clear|எதுவும் இல்லை|எதுவும் நிலுவையில் இல்லை)/i;
+  const NOT_CALM_WORDS = /(connect|internet|network|offline|signal|permission|access|backup|fail|error|cannot|can't|overdue|missing|refus|block|not allowed|stale|expired|not sent|not known|not set|no key|sign(ed)? in|set (it|them|one|up)|in force|defined|schedule|barcode|nobody|ask )/i;
+  const rgbOf = (c) => (String(c).match(/[\d.]+/g) ?? []).slice(0, 4).map(Number);
+  // amber or red: a warm hue with real colour in it — the canvas's cream and the hairlines have almost none
+  function warmColour(c, surface) {
+    const [r, g, b, a] = rgbOf(c);
+    if (r === undefined || a === 0) return false;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), ch = mx - mn;
+    if (ch === 0) return false;
+    let h = mx === r ? ((g - b) / ch) % 6 : mx === g ? (b - r) / ch + 2 : (r - g) / ch + 4;
+    h = (h * 60 + 360) % 360;
+    return (h <= 50 || h >= 330) && ch >= (surface ? 20 : 60);
+  }
+  const calmMarked = new Set();
+  function paintOneLookMarks() {
+    const main = document.querySelector('main');
+    if (!main || !matchMedia('(min-width: 1000px)').matches) return;
+    const pageBg = getComputedStyle(main).backgroundColor;
+    const words = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_ELEMENT, { acceptNode: (n) => (n.matches(SKIP_SUBTREE) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let el = walker.nextNode(); el !== null; el = walker.nextNode()) {
+      if (el.hasAttribute('data-sre-card') || el.matches(NOT_CARD) || el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 160 || r.height < 56) continue;
+      const s = getComputedStyle(el);
+      if (/^inline/.test(s.display) || s.display === 'none') continue;
+      const edgeAll = ['Top', 'Right', 'Bottom', 'Left'].every((k) => parseFloat(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== 'none');
+      const fill = s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent' && s.backgroundColor !== pageBg;
+      if (!(edgeAll || (fill && parseFloat(s.borderTopLeftRadius) > 0))) continue;
+      // a card holds things one above another; a row (a name and its value side by side) is a row of a list, not a card
+      const shown = (n) => [...n.children].filter((x) => x.getClientRects().length > 0);
+      let kids = shown(el);
+      for (let i = 0; i < 3 && kids.length === 1; i++) kids = shown(kids[0]);
+      if (kids.some((a) => kids.some((b) => a !== b && b.getBoundingClientRect().top >= a.getBoundingClientRect().bottom - 2))) el.setAttribute('data-sre-card', '');
+    }
+    // a heading a page draws across its card's whole width (pulled out by the card's old padding) is pulled out by the
+    // one card padding, 16 px — never past the card's edge or the page's start line
+    for (const card of main.querySelectorAll('[data-sre-card]')) {
+      for (const k of card.children) {
+        const ks = getComputedStyle(k);
+        for (const side of ['left', 'right']) {
+          const m = parseFloat(ks.getPropertyValue(`margin-${side}`));
+          if (m < 0 && m !== -12) { k.style.setProperty(`margin-${side}`, '-12px', 'important'); k.style.setProperty(`padding-${side}`, '12px', 'important'); }
+        }
+      }
+    }
+    // a long explanation: the block that holds a line of 90 letters or more, when it runs past 740 px
+    const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    for (let t = texts.nextNode(); t !== null; t = texts.nextNode()) {
+      if (words(t.textContent).length < 40) continue;
+      let host = t.parentElement;
+      if (host === null || host.closest('table, .sre-datatable, pre, code, button, label, select, h1, h2, h3, h4, svg, header, .sre-tabs') !== null) continue;
+      if (words([...host.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ')).length < 90) continue;
+      while (host !== main && /^inline/.test(getComputedStyle(host).display)) host = host.parentElement;
+      if (host === main || host.hasAttribute('data-sre-prose')) continue;
+      if (host.tagName === 'LI' && host.parentElement !== main) host = host.parentElement;
+      if (host.getBoundingClientRect().width > 740) host.setAttribute('data-sre-prose', '');
+    }
+    // an explanation set in a row that wraps (a page's form row) still takes the whole line: its words stay within about
+    // 720 px, but no field moves up beside it into the room the narrower words left
+    for (const el of main.querySelectorAll('p, .lead, .lede, .hint, .sre-hint, .note, [data-sre-prose]')) {
+      const ps = el.parentElement ? getComputedStyle(el.parentElement) : null;
+      const inRow = ps !== null && ps.display.includes('flex') && !ps.flexDirection.startsWith('column') && ps.flexWrap !== 'nowrap';
+      if (inRow !== el.hasAttribute('data-sre-prose-line')) el.toggleAttribute('data-sre-prose-line', inRow);
+    }
+    // "nothing to do", said in amber or red: calm colours (and the mark comes off when the words change)
+    for (const el of calmMarked) {
+      if (el.isConnected && CALM_WORDS.test(words(el.textContent)) && !NOT_CALM_WORDS.test(words(el.textContent))) continue;
+      el.removeAttribute('data-sre-calm'); el.removeAttribute('data-sre-calm-box'); calmMarked.delete(el);
+    }
+    const page = document.querySelector('.sre-page') ?? document.body;
+    for (const el of page.querySelectorAll('main *, .sre-page > :not(header):not(.sre-menu):not(main) *')) {
+      if (el.closest('.sre-menu, header, svg, select, option, table, .sre-datatable, label, button') !== null) continue;
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== '')) continue;
+      const t = words(el.textContent);
+      if (!CALM_WORDS.test(t) || NOT_CALM_WORDS.test(t) || t.length > 160) continue;
+      if (warmColour(getComputedStyle(el).color, false)) { el.setAttribute('data-sre-calm', ''); calmMarked.add(el); }
+      for (let n = el, i = 0; n && n !== main && i < 4 && words(n.textContent) === t; n = n.parentElement, i++) {
+        const s = getComputedStyle(n);
+        if (warmColour(s.backgroundColor, true) || ['Left', 'Top'].some((k) => parseFloat(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== 'none' && warmColour(s[`border${k}Color`], false))) { n.setAttribute('data-sre-calm-box', ''); calmMarked.add(n); }
+      }
+    }
+  }
+  // D-208 rule 8: fields and buttons set side by side stand on one top line (and so one centre line, all being 44 px):
+  // a field under a label of two lines, a date with its hint above its box, or a button beside a field with a label is
+  // moved down to the lowest box of its row — by room above it, never by moving the others up. Undone and worked out again
+  // on each pass, so a row that changes (a label in Tamil, a narrower window) is levelled afresh.
+  const LEVEL_FIELD = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select:not([multiple]):not([size])';
+  const LEVEL_BUTTON = 'button, .sre-btn, a.sre-btn, input[type="submit"], input[type="button"]';
+  function paintLevelRows() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    for (const el of main.querySelectorAll('[data-sre-level]')) {
+      for (const prop of el.dataset.sreLevel.split(' ')) { const was = el.dataset[`sreWas${prop.replace(/-./g, (x) => x[1].toUpperCase())}`]; if (was) el.style.setProperty(prop, was); else el.style.removeProperty(prop); }
+      el.removeAttribute('data-sre-level');
+    }
+    if (!matchMedia('(min-width: 1000px)').matches) return;
+    const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const anchorOf = (kid) => {
+      if (kid.matches(LEVEL_FIELD) || kid.matches(LEVEL_BUTTON)) return kid;
+      const fields = [...kid.querySelectorAll(LEVEL_FIELD)].filter(visible);
+      if (fields.length > 1 || kid.querySelector('textarea, table, .sre-datatable, [data-sre-card]') !== null) return null;
+      if (fields.length === 1) return fields[0];
+      const buttons = [...kid.querySelectorAll(LEVEL_BUTTON)].filter(visible);
+      return buttons.length >= 1 && buttons.length <= 2 && kid.textContent.trim().length < 60 ? buttons[0] : null;
+    };
+    const rows = new Set();
+    for (const c of main.querySelectorAll(`${LEVEL_FIELD}, ${LEVEL_BUTTON}`)) {
+      if (c.closest(`table, .sre-datatable, .sre-tabs, li.row, tr, .sre-sheet, .sheet, dialog, ${PRINT_AREA}`) !== null || !visible(c)) continue;
+      for (let n = c.parentElement, i = 0; n && n !== main && i < 5; n = n.parentElement, i++) {
+        if (n.matches('.sre-pick-row, .sre-date-row, .pick-row')) continue;
+        const d = getComputedStyle(n);
+        if (/flex|grid/.test(d.display) && !(d.display.includes('flex') && d.flexDirection.startsWith('column'))) rows.add(n);
+      }
+    }
+    const depth = (n) => { let k = 0; for (let x = n; x && x !== main; x = x.parentElement) k += 1; return k; };
+    const keep = (el, prop, value) => {
+      const key = `sreWas${prop.replace(/-./g, (x) => x[1].toUpperCase())}`;
+      const props = new Set((el.dataset.sreLevel ?? '').split(' ').filter(Boolean));
+      if (!props.has(prop)) { if (el.style.getPropertyValue(prop)) el.dataset[key] = el.style.getPropertyValue(prop); props.add(prop); }
+      el.dataset.sreLevel = [...props].join(' ');
+      el.style.setProperty(prop, value, 'important');
+    };
+    for (const row of [...rows].sort((a, b) => depth(b) - depth(a))) {
+      // a wrapper that draws no box (display: contents) hands its children to the row
+      const flat = (n) => [...n.children].flatMap((k) => (getComputedStyle(k).display === 'contents' ? flat(k) : [k]));
+      const kids = flat(row).filter(visible).map((k) => ({ k, a: anchorOf(k) })).filter((x) => x.a !== null);
+      if (kids.length < 2) continue;
+      // one line of the row: the kids whose boxes overlap the first's from top to bottom
+      const lines = [];
+      for (const x of kids) {
+        const r = x.k.getBoundingClientRect();
+        const line = lines.find((l) => Math.min(l.bottom, r.bottom) - Math.max(l.top, r.top) > 8);
+        if (line) { line.kids.push(x); line.top = Math.min(line.top, r.top); line.bottom = Math.max(line.bottom, r.bottom); } else lines.push({ top: r.top, bottom: r.bottom, kids: [x] });
+      }
+      for (const line of lines) {
+        if (line.kids.length < 2) continue;
+        for (const x of line.kids) keep(x.k, 'align-self', 'flex-start');
+        const tops = line.kids.map((x) => x.a.getBoundingClientRect().top);
+        const target = Math.max(...tops);
+        line.kids.forEach((x, i) => {
+          const delta = Math.round(target - tops[i]);
+          if (delta < 1) return;
+          if (x.k === x.a) keep(x.k, 'margin-top', `${parseFloat(getComputedStyle(x.k).marginTop) + delta}px`);
+          else keep(x.k, 'padding-top', `${parseFloat(getComputedStyle(x.k).paddingTop) + delta}px`);
+        });
+        // …and their labels' last lines stand level too (D-207 rule 13): a label higher above its box than the others is
+        // moved down to theirs, its box staying where it is
+        const words = line.kids.map((x) => {
+          if (x.k === x.a) return null;
+          const lab = (x.a.id && x.k.querySelector(`label[for="${CSS.escape(x.a.id)}"]`)) || x.a.closest('label');
+          if (!lab || !x.k.contains(lab)) return null;
+          const te = lab.contains(x.a) ? [...lab.children].find((c) => !c.contains(x.a) && c.textContent.trim() !== '' && c.getBoundingClientRect().bottom <= x.a.getBoundingClientRect().top) : lab;
+          if (!te) return null;
+          const rg = document.createRange(); rg.selectNodeContents(te);
+          const rs = [...rg.getClientRects()].filter((r) => r.height > 0);
+          return rs.length ? { te, bottom: Math.max(...rs.map((r) => r.bottom)) } : null;
+        });
+        const lowest = Math.max(...words.filter(Boolean).map((w) => w.bottom));
+        for (const w of words) {
+          if (!w) continue;
+          const d = Math.round(lowest - w.bottom);
+          if (d < 1) continue;
+          const ts = getComputedStyle(w.te);
+          if (/^inline/.test(ts.display)) keep(w.te, 'display', 'block');
+          keep(w.te, 'margin-top', `${parseFloat(ts.marginTop) + d}px`);
+          keep(w.te, 'margin-bottom', `${parseFloat(ts.marginBottom) - d}px`);
+        }
+      }
+    }
+  }
+  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); paintFieldLabels(); paintCardRows(); paintChartTitles(); paintOneLookScale(); paintOneLookComputed(); paintOneLookMarks(); paintLevelRows(); }
   // U7 · the empty choice in a list reads a WORD, never a dash: an <option value=""> whose text is "—", "-", empty or the
   // chrome's own word in either language says "Choose…" / "தேர்வு செய்க" in the reader's language (P2's deferred item).
   // A page that names its empty choice itself ("All stores", "No reason") is left alone. Written only when it changes,
@@ -3443,6 +3710,8 @@
   // the page paints its rows, switches its sections and rewrites its labels in its own time — follow it
   const mainEl = document.querySelector('main');
   if (mainEl) new MutationObserver(scheduleAnatomy).observe(mainEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  // D-208 rule 8: a row levelled at one width is levelled again at another (a label wraps, or stops wrapping)
+  addEventListener('resize', scheduleAnatomy);
   // D-11: the sample rule follows the page — its strip shown or hidden, its buttons drawn, enabled or redrawn
   const sampleEl = byId('sample');
   if (sampleEl) {

@@ -35,6 +35,8 @@ const SEVEN = ['dashboard', 'cash-office', 'buying', 'products', 'supplier-bills
 const STILL_BREAKS: Readonly<Record<string, string>> = {
   // Rule 12 — D-207 built the list of tills by name (Cash over/short and Tills & devices pick a till by its name now).
   'compliance-registers R12': 'Licences: the person\'s sign-in id and their name are typed side by side; picking them by name needs that page changed',
+  // Rule 4 — D-208 rule 9 (owner, 16 Dec 2026: explanations at most about 720 px wide) makes a long intro take more lines.
+  'facilities R4': 'its five-line intro (capped at 720 px wide, D-208 rule 9) and two cards of explanation stand before its first field ("Take a reading"); moving that card up is a change to that page',
   // Rule 5 — two headers whose own words are long.
   'dashboard R5': 'Today keeps the trading day and who is running the shop beside its name; at 1366 px they take a second line (76 px)',
   'posh-committee R5': 'the committee\'s long page name ("Committee: make the annual report") takes two lines',
