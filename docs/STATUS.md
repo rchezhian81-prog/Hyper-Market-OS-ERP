@@ -27,6 +27,7 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Still on a list, with its reason:** Facilities (D-205 rule 4) — its five-line intro, now capped at 720 px, and two cards of explanation stand before its first field, which starts below the first screen; moving that card up is a change to that page. Nothing on the new rules' list.
 - **Owner, in writing (17 Dec 2026):** "yes, merge it and tell me the update number". Merged as #1040 (08831fa2) with all 11 required checks green.
 - **Found after the merge (not caused by D-208):** a critical security advisory published for the test tool's `vite` (GHSA-p4f5-76q4-ffq7, a development server only — nothing the store computer runs) failed the dependency scan on main, so no store PC update was built. Fixed by moving the pinned `vite` from 8.2.4 to 8.2.6, the first patched release (OB-992); the 6 moderate advisories on the test tools stay as they were.
+- **The vite move also needed the component list (`docs/evidence/sbom.json`) regenerated**, or the dependency step refuses it. A first re-run of the container check then failed only because port 443 was already taken on the check machine (nothing in the change); a fresh run was started.
 - **Next:** the store PC update number once main is green again; the owner installs it and checks the screens.
 
 ## The layout rules' remainder — the outside re-audit of 2ecbde7 (D-207, OB-990, 14 Dec 2026) — MERGED (#1038); IN STORE PC UPDATE 1.0.2487
