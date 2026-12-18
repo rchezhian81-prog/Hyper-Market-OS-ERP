@@ -6,7 +6,10 @@
  *  1 tab tiles: compact, every tile ≤ 56 px tall, equal height, no description inside a tile, none cut off at the bar's
  *    edge (a page with more tiles than one line holds wraps them to a second line rather than hide one)
  *  2 field width: no single-line field wider than 560 px
- *  3 one content width: the working area at most about 1,200 px wide
+ *  3 one content width: the working area at most about 1,200 px wide — D-209 (owner, 18 Dec 2026, "still there is lot of
+ *    empty space"): the rule's other half, "use the extra width", now holds — the working area fills the width beside the
+ *    menu (nothing to its right but the page's own edge); fields stay ≤ 560 px and explanations ≤ 720 px, and a form with
+ *    room for two columns uses them (tests/e2e/lib/width-rules.ts)
  *  4 where the work starts: the first field, button or table on the first screen (and in the top half on most screens)
  *  5 page header about 64 px (at most 72)
  *  6 side menu: rows at most 44 px (the 44 px touch rule of #1025 stays), at least 12 rows on a 768 px screen, each
@@ -35,6 +38,8 @@ export interface LayoutMeasure {
   readonly wideFields: readonly string[];
   readonly fieldCount: number;
   readonly workWidth: number;
+  /** D-209: the empty width between the working area's content and the page's right edge. */
+  readonly workGap: number;
   readonly firstWorkTop: number | null;
   readonly firstWork: string;
   readonly headerHeight: number;
@@ -76,6 +81,7 @@ const MEASURE = String.raw`(() => {
   // 3 — the working area's width (main's content box)
   const ms = getComputedStyle(main);
   const workWidth = Math.round(R(main).width - parseFloat(ms.paddingLeft) - parseFloat(ms.paddingRight));
+  const workGap = Math.round(document.documentElement.clientWidth - (R(main).right - parseFloat(ms.paddingRight)));
 
   // 4 — where the work starts (document position, the page scrolled to the top)
   const WORK = 'input:not([type=hidden]), select, textarea, button, a.sre-btn, [role=button], table, [role=grid], .sre-datatable, ul.rows, ol.rows, .sre-rows, [role=list]';
@@ -231,7 +237,7 @@ const MEASURE = String.raw`(() => {
 
   return {
     labels, plainPicks, menuOpen,
-    path: location.pathname, vw: VW, vh: VH, tabs: tabsM, wideFields, fieldCount: fields.length, workWidth,
+    path: location.pathname, vw: VW, vh: VH, tabs: tabsM, wideFields, fieldCount: fields.length, workWidth, workGap,
     firstWorkTop: first === null ? null : Math.round(top(first)), firstWork: first === null ? '' : (first.tagName.toLowerCase() + ' ' + words(first.textContent || labelOf(first)).slice(0, 30)),
     headerHeight, menu: { rowMax, rowsOnScreen, rowsRoom, total: links.length, duplicates }, emptyCards, narrowTiles, repeated,
     notices: { count: above.length, tallest: above.length ? Math.max(...above) : 0 }, tightGaps, buttonHeights: [...heights].sort((a, b) => a - b), typedIds,
@@ -243,6 +249,9 @@ export async function measureLayout(page: Page): Promise<LayoutMeasure> {
   return (await page.evaluate(MEASURE)) as LayoutMeasure;
 }
 
+/** D-209: the most the working area may leave empty at its right — the page's own edge and no more. */
+export const WORK_GAP = 48;
+
 export type Rule = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11' | 'R12' | 'R13' | 'R14' | 'R15';
 
 /** Each rule a page breaks, with what was measured. `R4half` (in the lower half) is counted, not failed, per screen. */
@@ -250,7 +259,7 @@ export function breaches(m: LayoutMeasure): { rule: Rule | 'R4half'; detail: str
   const b: { rule: Rule | 'R4half'; detail: string }[] = [];
   if (m.tabs.max > 56 || m.tabs.uneven || m.tabs.descInside || m.tabs.cut > 0 || m.tabs.rows > 2) b.push({ rule: 'R1', detail: `tiles ${m.tabs.max}px tall${m.tabs.uneven ? ', uneven' : ''}${m.tabs.descInside ? ', description inside' : ''}${m.tabs.cut > 0 ? `, ${m.tabs.cut} cut off at the edge` : ''}${m.tabs.rows > 2 ? `, on ${m.tabs.rows} lines` : ''}` });
   if (m.wideFields.length > 0) b.push({ rule: 'R2', detail: `${m.wideFields.length} fields wider than 560px: ${m.wideFields.slice(0, 3).join('; ')}` });
-  if (m.workWidth > 1248) b.push({ rule: 'R3', detail: `working area ${m.workWidth}px wide` });
+  if (m.workGap > WORK_GAP) b.push({ rule: 'R3', detail: `working area ${m.workWidth}px wide, ${m.workGap}px left empty at its right` });
   if (m.firstWorkTop === null) { /* a page with nothing to do on it — nothing to start */ }
   else if (m.firstWorkTop > m.vh) b.push({ rule: 'R4', detail: `the work starts at ${m.firstWorkTop}px, below the first screen (${m.vh}px): ${m.firstWork}` });
   else if (m.firstWorkTop > m.vh / 2) b.push({ rule: 'R4half', detail: `the work starts at ${m.firstWorkTop}px (lower half): ${m.firstWork}` });
