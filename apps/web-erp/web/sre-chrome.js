@@ -1893,7 +1893,13 @@
     const anchorOf = (kid) => {
       if (kid.matches(LEVEL_FIELD) || kid.matches(LEVEL_BUTTON)) return kid;
       const fields = [...kid.querySelectorAll(LEVEL_FIELD)].filter(visible);
-      if (fields.length > 1 || kid.querySelector('textarea, table, .sre-datatable, [data-sre-card]') !== null) return null;
+      if (kid.querySelector('textarea, table, .sre-datatable, [data-sre-card]') !== null) return null;
+      // D-209: a group of fields already level in one line of its own (levelled first, as the deeper row) stands in the
+      // outer row by its first field — on a wide screen it now sits beside fields it used to wrap below
+      if (fields.length > 1) {
+        const tops = fields.map((f) => f.getBoundingClientRect().top);
+        return Math.max(...tops) - Math.min(...tops) <= 1 ? fields[0] : null;
+      }
       if (fields.length === 1) return fields[0];
       const buttons = [...kid.querySelectorAll(LEVEL_BUTTON)].filter(visible);
       return buttons.length >= 1 && buttons.length <= 2 && kid.textContent.trim().length < 60 ? buttons[0] : null;
@@ -1941,7 +1947,7 @@
         // …and their labels' last lines stand level too (D-207 rule 13): a label higher above its box than the others is
         // moved down to theirs, its box staying where it is
         const words = line.kids.map((x) => {
-          if (x.k === x.a) return null;
+          if (x.k === x.a || [...x.k.querySelectorAll(LEVEL_FIELD)].filter(visible).length > 1) return null;
           const lab = (x.a.id && x.k.querySelector(`label[for="${CSS.escape(x.a.id)}"]`)) || x.a.closest('label');
           if (!lab || !x.k.contains(lab)) return null;
           const te = lab.contains(x.a) ? [...lab.children].find((c) => !c.contains(x.a) && c.textContent.trim() !== '' && c.getBoundingClientRect().bottom <= x.a.getBoundingClientRect().top) : lab;
