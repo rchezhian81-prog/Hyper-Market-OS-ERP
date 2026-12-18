@@ -140,6 +140,9 @@ describe.skipIf(!HAVE_BROWSER)('OB-773: the store manager sends a catalogue chan
     expect((await held()).product['manufacturer']).toBe('Synthetic Salt Works');
     expect((await held()).version).toBe(before.version + 1);
 
+    // the list is read again after a decision; the barcode row is worked once that read has landed (the approved item
+    // has left "Waiting for you"), as a person would — typing into a row the page is still replacing is a race of the test
+    await expect.poll(() => itemRow.count()).toBe(0);
     const codeRow = o.page.locator('#waiting li', { hasText: 'New barcode 8901234567890' });
     await expect.poll(() => codeRow.innerText()).toMatch(/New barcode: nothing → 8901234567890 \(ean\)/);
     await codeRow.locator('input.reason').fill('that code belongs to the 500 g pack (synthetic)');
