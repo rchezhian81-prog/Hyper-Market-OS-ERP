@@ -2011,8 +2011,16 @@
       const right = r.right - parseFloat(d.paddingRight) - parseFloat(d.borderRightWidth);
       const room = right - Math.max(...groups.map(({ f }) => f.getBoundingClientRect().right));
       if (room < COLUMN_ROOM) continue;
-      box.setAttribute('data-sre-form-cols', '');
-      for (const { k } of groups) k.setAttribute('data-sre-form-field', '');
+      // two columns, or three when each can still be 440 px wide; every field is put in its column in the page's order,
+      // starting again at the left after anything that keeps a whole row
+      const width = right - r.left - parseFloat(d.paddingLeft) - parseFloat(d.borderLeftWidth);
+      const n = Math.min(3, Math.max(2, Math.floor((width + 24) / (440 + 24))));
+      box.setAttribute('data-sre-form-cols', String(n));
+      const isGroup = new Set(groups.map(({ k }) => k));
+      let col = 0;
+      for (const k of [...box.children].filter(shown)) {
+        if (isGroup.has(k)) { col = (col % n) + 1; k.setAttribute('data-sre-form-field', String(col)); } else col = 0;
+      }
     }
   }
   function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); paintFieldLabels(); paintCardRows(); paintChartTitles(); paintWideForms(); paintOneLookScale(); paintOneLookComputed(); paintOneLookMarks(); paintLevelRows(); }

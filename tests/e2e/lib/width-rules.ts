@@ -7,6 +7,8 @@
  *  W2 a form does not stack three or more fields one under another, each at most 560 px wide, when the space it sits in
  *     has room for a second column beside them (560 px and a 24 px gap): the fields flow into two columns instead
  *
+ *  W3 a field the frame puts in a column is at least 400 px wide (never squeezed into a narrow strip)
+ *
  * Kept from D-205 and D-208: no single-line field wider than 560 px, explanations at most 720 px wide.
  */
 import type { Page } from 'playwright-core';
@@ -19,6 +21,8 @@ export interface WidthMeasure {
   readonly workGap: number;
   /** Each run of fields stacked one under another with room for a second column: its labels and the room beside it. */
   readonly stacked: readonly { readonly fields: readonly string[]; readonly room: number }[];
+  /** W3: fields in a column narrower than 400 px, with their width. */
+  readonly squeezed: readonly string[];
 }
 
 /** The room a second column needs: one field and the gap before it. */
@@ -54,16 +58,18 @@ export const MEASURE_WIDTH = String.raw`(() => {
     const room = Math.round(right - Math.max(...run.map(({ r }) => r.right)));
     if (room >= ${COLUMN_ROOM}) stacked.push({ fields: run.map(({ c }) => labelOf(c)), room });
   }
-  return { path: location.pathname + location.hash, vw: innerWidth, workWidth, workGap, stacked };
+  const squeezed = [...main.querySelectorAll('[data-sre-form-field]')].filter(vis).filter((k) => R(k).width < 400).map((k) => { const f = k.querySelector('input, select, textarea'); return (f ? labelOf(f) : words(k.textContent).slice(0, 40)) + ' ' + Math.round(R(k).width) + 'px'; });
+  return { path: location.pathname + location.hash, vw: innerWidth, workWidth, workGap, stacked, squeezed };
 })()`;
 
 export async function measureWidth(page: Page): Promise<WidthMeasure> {
   return (await page.evaluate(MEASURE_WIDTH)) as WidthMeasure;
 }
 
-export function widthBreaches(m: WidthMeasure): { rule: 'W1' | 'W2'; detail: string }[] {
-  const b: { rule: 'W1' | 'W2'; detail: string }[] = [];
+export function widthBreaches(m: WidthMeasure): { rule: 'W1' | 'W2' | 'W3'; detail: string }[] {
+  const b: { rule: 'W1' | 'W2' | 'W3'; detail: string }[] = [];
   if (m.workGap > WORK_GAP) b.push({ rule: 'W1', detail: `working area ${m.workWidth}px wide, ${m.workGap}px empty at its right` });
   for (const s of m.stacked) b.push({ rule: 'W2', detail: `${s.fields.length} fields in one column with ${s.room}px free beside them: ${s.fields.slice(0, 3).join(' / ')}` });
+  if (m.squeezed.length > 0) b.push({ rule: 'W3', detail: `${m.squeezed.length} fields in a column narrower than 400px: ${m.squeezed.slice(0, 3).join('; ')}` });
   return b;
 }

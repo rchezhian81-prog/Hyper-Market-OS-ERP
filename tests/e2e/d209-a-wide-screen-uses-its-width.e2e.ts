@@ -14,7 +14,8 @@ import { MEASURE_WIDTH, widthBreaches, type WidthMeasure } from './lib/width-rul
  * The REAL store computer fed by the REAL head office; every office menu screen it serves (the device screens excepted),
  * and Today's Receive, Count and Close-the-day tabs, opened as the owner (and, for the three screens no owner may open, as
  * the one role that may), at 1366, 1600 and 1920 px. On each: W1 the working area fills the width beside the menu; W2 a
- * form with room for a second column does not stack three or more fields one under another (tests/e2e/lib/width-rules.ts).
+ * form with room for a second column does not stack three or more fields one under another; W3 a field put in a column
+ * is never squeezed under 400 px (tests/e2e/lib/width-rules.ts).
  * A screen that breaks a rule fails here unless it is on `STILL_BREAKS`, with the reason the owner was given; a screen on
  * that list that no longer breaks it fails too.
  *
@@ -88,7 +89,7 @@ describe.skipIf(!existsSync(CHROMIUM))('D-209: a wide screen uses its width, at 
     expect(fixed, 'on the list but no longer broken — take them off it').toEqual([]);
   }, 1_800_000);
 
-  it('bites: a capped working area and three fields stacked beside empty room are reported', async () => {
+  it('bites: a capped working area, three fields stacked beside empty room and a squeezed column are reported', async () => {
     const s = await shop.asPerson(PEOPLE.owner, { viewport: WIDTHS[2], deviceScaleFactor: 1 });
     try {
       await open(s.page, `${shop.base}/customers`);
@@ -99,6 +100,11 @@ describe.skipIf(!existsSync(CHROMIUM))('D-209: a wide screen uses its width, at 
         [...m.children].forEach((c) => c.remove()); m.append(w); })(); `;
       const rules = widthBreaches((await s.page.evaluate(plant + MEASURE_WIDTH)) as WidthMeasure).map((b) => b.rule);
       expect(rules).toEqual(expect.arrayContaining(['W1', 'W2']));
+      const squeeze = `(() => { const m = document.querySelector('main'); const w = document.createElement('div'); w.setAttribute('data-sre-form-cols', '2');
+        w.style.cssText = 'display:grid !important;grid-template-columns:560px 560px 120px'; for (const c of [1, 2, 3]) { const f = document.createElement('div');
+        f.setAttribute('data-sre-form-field', String(c)); f.style.cssText = 'grid-column:' + c + ' !important'; const i = document.createElement('input'); i.setAttribute('aria-label', 'Squeezed ' + c); f.append(i); w.append(f); }
+        [...m.children].forEach((k) => k.remove()); m.append(w); })(); `;
+      expect(widthBreaches((await s.page.evaluate(squeeze + MEASURE_WIDTH)) as WidthMeasure).map((b) => b.rule)).toContain('W3');
     } finally { await s.context.close(); }
   });
 });

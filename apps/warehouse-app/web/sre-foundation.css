@@ -1295,8 +1295,13 @@ body.sre-shell .sre-page main :where(h5, h6) { font-size: 14px; }
 @media (min-width: 1000px) {
   body.sre-shell .sre-page > main { max-width: none; }
   body.sre-shell .sre-page main [data-sre-form-cols] { display: grid !important; grid-template-columns: repeat(2, minmax(0, 560px)) minmax(0, 1fr); column-gap: 24px; row-gap: 12px; align-items: start; }
+  body.sre-shell .sre-page main [data-sre-form-cols="3"] { grid-template-columns: repeat(3, minmax(0, 560px)) minmax(0, 1fr); }
   body.sre-shell .sre-page main [data-sre-form-cols] > * { grid-column: 1 / -1; margin-top: 0 !important; margin-bottom: 0 !important; }
-  body.sre-shell .sre-page main [data-sre-form-cols] > [data-sre-form-field] { grid-column: auto; min-width: 0; }
+  /* each field in the column the screen frame put it in — never in the last, spare strip */
+  body.sre-shell .sre-page main [data-sre-form-cols] > [data-sre-form-field] { min-width: 0; }
+  body.sre-shell .sre-page main [data-sre-form-cols] > [data-sre-form-field="1"] { grid-column: 1; }
+  body.sre-shell .sre-page main [data-sre-form-cols] > [data-sre-form-field="2"] { grid-column: 2; }
+  body.sre-shell .sre-page main [data-sre-form-cols] > [data-sre-form-field="3"] { grid-column: 3; }
   body.sre-shell .sre-page main [data-sre-form-cols] > [data-sre-form-field] :is(input, select) { width: 100%; }
   /* a date field in a row of labelled fields stands in the row like its neighbours (D-205's row gave it a line of its own) */
   body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > .sre-field:has(:is(input:not([type="checkbox"]):not([type="radio"]), select)) { flex: 0 0 auto; display: grid; gap: 6px; min-width: 200px; }
