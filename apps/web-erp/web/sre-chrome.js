@@ -1963,7 +1963,59 @@
       }
     }
   }
-  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); paintFieldLabels(); paintCardRows(); paintChartTitles(); paintOneLookScale(); paintOneLookComputed(); paintOneLookMarks(); paintLevelRows(); }
+  // D-209 (owner, 18 Dec 2026, "still there is lot of empty space"): a form with room for a second column uses it.
+  // Three or more fields one under another (each in its own wrapper: a label holding its box, or a block holding a label
+  // and its box), in a space with room for another 560 px field beside them, flow into two columns, row by row, in the
+  // page's own order; anything else in that space (a heading, an explanation, a button, a list) keeps a whole row. Nothing
+  // is moved in the page: the space is drawn as a grid (sre-foundation.css, [data-sre-form-cols]). Measured afresh on every
+  // paint, so a narrower window goes back to one column.
+  const FORM_FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]):not([type=color]):not([type=submit]):not([type=button]), select, textarea';
+  const FORM_SKIP = `table, [role=grid], [role=row], li, dialog, .sre-datatable, .sre-menu, header, .sre-tabs, .sre-sheet, .sheet, ${PRINT_AREA}`;
+  const FORM_NOT_GROUP = 'h1, h2, h3, h4, h5, h6, legend, table, fieldset, textarea, ul, ol, [data-sre-form-cols], [data-sre-card]';
+  const COLUMN_ROOM = 560 + 24;
+  function paintWideForms() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    for (const el of main.querySelectorAll('[data-sre-form-cols]')) el.removeAttribute('data-sre-form-cols');
+    for (const el of main.querySelectorAll('[data-sre-form-field]')) el.removeAttribute('data-sre-form-field');
+    if (!matchMedia('(min-width: 1000px)').matches) return;
+    const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const boxes = new Set();
+    for (const c of main.querySelectorAll(FORM_FIELD)) {
+      if (c.closest(FORM_SKIP) !== null || !shown(c)) continue;
+      for (let g = c.parentElement, i = 0; g && g !== main && i < 4; g = g.parentElement, i++) if (g.parentElement) boxes.add(g.parentElement);
+    }
+    for (const box of boxes) {
+      if (box === main || box.closest(FORM_SKIP) !== null || !main.contains(box)) continue;
+      const d = getComputedStyle(box);
+      if (!/block|flex|grid/.test(d.display)) continue;
+      const group = (k) => {
+        if (k.matches(FORM_FIELD) || k.matches(FORM_NOT_GROUP) || [...k.querySelectorAll(FORM_NOT_GROUP)].some(shown)) return null;
+        const f = [...k.querySelectorAll(FORM_FIELD)].filter(shown);
+        return f.length === 1 && k.getBoundingClientRect().height < 240 ? f[0] : null;
+      };
+      // the kids holding fields: one field (a group, which takes one column) or a row of them (which keeps a whole row)
+      const holders = [...box.children].filter(shown).filter((k) => !k.matches(FORM_FIELD) && [...k.querySelectorAll(FORM_FIELD)].some(shown) && ![...k.querySelectorAll(FORM_NOT_GROUP)].some(shown));
+      const groups = holders.map((k) => ({ k, f: group(k) })).filter((g) => g.f !== null);
+      if (groups.length < 2) continue;
+      // one under another: three holders in a row of the page's order start at one left edge, each below the last (a
+      // space whose fields already stand side by side is left as it is)
+      let run = 1, best = 1;
+      for (let i = 1; i < holders.length; i++) {
+        const a = holders[i - 1].getBoundingClientRect(), b = holders[i].getBoundingClientRect();
+        run = Math.abs(a.left - b.left) <= 2 && b.top >= a.bottom - 1 ? run + 1 : 1;
+        best = Math.max(best, run);
+      }
+      if (best < 3) continue;
+      const r = box.getBoundingClientRect();
+      const right = r.right - parseFloat(d.paddingRight) - parseFloat(d.borderRightWidth);
+      const room = right - Math.max(...groups.map(({ f }) => f.getBoundingClientRect().right));
+      if (room < COLUMN_ROOM) continue;
+      box.setAttribute('data-sre-form-cols', '');
+      for (const { k } of groups) k.setAttribute('data-sre-form-field', '');
+    }
+  }
+  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); paintFieldLabels(); paintCardRows(); paintChartTitles(); paintWideForms(); paintOneLookScale(); paintOneLookComputed(); paintOneLookMarks(); paintLevelRows(); }
   // U7 · the empty choice in a list reads a WORD, never a dash: an <option value=""> whose text is "—", "-", empty or the
   // chrome's own word in either language says "Choose…" / "தேர்வு செய்க" in the reader's language (P2's deferred item).
   // A page that names its empty choice itself ("All stores", "No reason") is left alone. Written only when it changes,
