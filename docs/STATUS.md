@@ -19,7 +19,7 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
-## A wide screen uses its width (D-209, OB-993, 18 Dec 2026) — OWNER'S YES ON THE PICTURES (18 DEC 2026); MERGING
+## A wide screen uses its width (D-209, OB-993, 18 Dec 2026) — MERGED (#1043); STORE PC UPDATE 1.0.2502, INSTALLED BY THE OWNER 24 DEC 2026
 - **Owner's own finding (18 Dec 2026, on update 1.0.2497, pictures of Today and Receive):** "still there is lot of empty space".
 - **Cause:** D-205's rule 3 ("cap about 1,200 px, or use the extra width") — OB-984 chose the cap, so on a wide screen the right third to half stayed empty; forms put one 560 px field under another.
 - **Fix (OB-993, reverses OB-984):** the working area fills the width beside the menu; a form with three or more fields one under another and room beside them flows into two columns, or three when each is still 440 px wide, in the page's order; a date field in a row of fields stands in the row. Fields ≤ 560 px and explanations ≤ 720 px kept; 1366 px unchanged.
@@ -27,7 +27,8 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Pictures:** `docs/evidence/d209/` (Today and Receive, 1366 and 1920, before and after).
 - **Found by D-205's own test on the wider page:** on Message queue at 1920 px the monthly cap now stands in one line with the four message costs (they used to wrap below it), and its box stood 31 px higher — a group of fields already level in one line is now levelled with its neighbours by its first field (`paintLevelRows`).
 - **Owner, in writing (18 Dec 2026):** "Yes merge it".
-- **Next:** merge when every required check is green; the store PC update number to the owner.
+- **Store PC update 1.0.2502** (built from #1043, merge 0824a416) carries D-209. The owner installed it on 24 Dec 2026 and is checking the screens in store.
+- **Next:** the owner's check in store (Today fills the width; Receive in two or three columns; Message queue boxes level; a 1366 px screen unchanged).
 
 ## One look on every office screen — the outside audit of d0f4a21 (D-208, OB-991, 16 Dec 2026) — MERGED (#1040, #1041); STORE PC UPDATE 1.0.2497, INSTALLED BY THE OWNER 18 DEC 2026
 - **Asked (16 Dec):** the sizes are right but the 169 office screens do not follow one look; fix twelve design rules in the shared design files, a failing browser test for each first, device screens untouched, the 44 px touch rule and D-205/D-207 kept; before and after pictures of Today, Cash over / short, Supplier bills, Users and Price lists at 1366 and 1920 px before merging; a list of any screen still breaking a rule and why.
