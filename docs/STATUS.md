@@ -19,6 +19,13 @@ _Update it at the end of every session (prompt R10). This is what stops the proj
 - **Owner, meanwhile:** pause the other conversations. Nothing else.
 - **Fixed on the way (15 Nov, decided under OB-801):** #933 gave the store manager `catalogue.change.propose` but not the owner, so the owner could no longer approve the store manager role (an approver must hold what is granted) — 4 integration test files went red on main. The owner now holds it too (as with `catalogue.merge.propose`); his own proposal is never his to approve.
 
+## The one look's leftovers (D-210, OB-994, 25 Dec 2026) — PICTURES TO THE OWNER; MERGE AFTER HIS YES
+- **Outside re-audit of 4949c24 (update 1.0.2502), LOW:** the one look holds; nine leftovers on a few screens (labels, field corners, cards, level rows, Today's cards and tiles, a quiet button's outline, Goods receipt's sections, Cash office's two text sizes, date boxes day/month/year on any computer).
+- **Fix (OB-994):** once, in the shared design (`packages/ui/web/sre-foundation.css`, the D-210 block) and the office's screen frame (`apps/web-erp/web/sre-chrome.js`, `paintLeftovers`, `paintShopDates`). Explanations are 14 px (OB-991's small words); every browser date box became the shop's dd/mm/yyyy box with a calendar, its page still reading yyyy-mm-dd.
+- **Tests first:** `tests/e2e/d210-the-one-looks-leftovers.e2e.ts` (nine rules E1–E9, `tests/e2e/lib/leftover-rules.ts`, a test on an American-English computer, and a bites test) failed before on every audited screen and 17 more of the same kinds; passes after on every office menu screen at 1366, 1600 and 1920 px.
+- **Pictures:** `docs/evidence/d210/` (Today and Supplier bills, whole page, 1366 and 1920, before and after).
+- **Next:** the owner's yes on the pictures; then merge and the store PC update number.
+
 ## A wide screen uses its width (D-209, OB-993, 18 Dec 2026) — MERGED (#1043); STORE PC UPDATE 1.0.2502, INSTALLED BY THE OWNER 24 DEC 2026
 - **Owner's own finding (18 Dec 2026, on update 1.0.2497, pictures of Today and Receive):** "still there is lot of empty space".
 - **Cause:** D-205's rule 3 ("cap about 1,200 px, or use the extra width") — OB-984 chose the cap, so on a wide screen the right third to half stayed empty; forms put one 560 px field under another.
