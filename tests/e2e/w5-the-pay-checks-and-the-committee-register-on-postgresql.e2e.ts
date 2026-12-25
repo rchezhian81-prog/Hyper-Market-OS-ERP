@@ -128,13 +128,13 @@ describe.skipIf(!existsSync(CHROMIUM))('W5 pay checks and the committee register
       const id = (await ic.page.getAttribute('#reg-rows li[data-complaint]', 'data-complaint'))!;
       await says(ic.page, `#reg-rows li[data-complaint="${id}"]`, new RegExp(`${id} · Received.*${COMPLAINT_WORDS}`));
       await ic.page.selectOption(`#st-kind-${id}`, 'inquiry_started'); await ic.page.fill(`#st-on-${id}`, '2026-10-22');
-      await ic.page.click(`#reg-rows li[data-complaint="${id}"] button`);
+      await ic.page.click(`#reg-rows li[data-complaint="${id}"] button:not(.sre-date-calendar)`);
       await says(ic.page, `#reg-rows li[data-complaint="${id}"][data-status="under_inquiry"]`, /Under inquiry/);
       await ic.page.selectOption(`#st-kind-${id}`, 'disposed'); await ic.page.fill(`#st-on-${id}`, '2026-10-30');
-      await ic.page.click(`#reg-rows li[data-complaint="${id}"] button`);
+      await ic.page.click(`#reg-rows li[data-complaint="${id}"] button:not(.sre-date-calendar)`);
       await says(ic.page, `#reg-rows li[data-complaint="${id}"] .status`, /^Choose the step and give its date/);
       await ic.page.selectOption(`#st-outcome-${id}`, 'conciliation');
-      await ic.page.click(`#reg-rows li[data-complaint="${id}"] button`);
+      await ic.page.click(`#reg-rows li[data-complaint="${id}"] button:not(.sre-date-calendar)`);
       await says(ic.page, `#reg-rows li[data-complaint="${id}"][data-status="disposed"]`, /Outcomesettled by conciliation · Disposed of on 2026-10-30/);
       await ic.page.click('#log-show');
       await says(ic.page, '#log-rows', /u-ic · what posh\.complaint\.receive/);

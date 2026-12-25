@@ -84,8 +84,8 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('attendance
     const { page, close } = await open(OWNER);
     try {
       const expected = defaultExportPeriod(new Date().toISOString());
-      expect(await page.inputValue('#period-from-attendance')).toBe(expected.from);
-      expect(await page.inputValue('#period-to-attendance')).toBe(expected.to);
+      expect(await page.$eval('#period-from-attendance', (el) => (el as unknown as { value: string }).value)).toBe(expected.from);
+      expect(await page.$eval('#period-to-attendance', (el) => (el as unknown as { value: string }).value)).toBe(expected.to);
       expect(await page.textContent('#export-domains')).toContain('at most 92 days');
       // Only the dated domains ask for days: attendance and (OB-288 P2 · M30-FR-02) stock movements.
       expect(await page.locator('.period-from').count()).toBe(2);

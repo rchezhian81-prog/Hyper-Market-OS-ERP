@@ -1316,8 +1316,8 @@ body.sre-shell .sre-page main :where(h5, h6) { font-size: 14px; }
 body.sre-shell .sre-page main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):is(:disabled, [type="color"]) { border-radius: 12px !important; }
 /* the shop's date box (a browser date box made day/month/year) and its calendar beside it */
 body.sre-shell .sre-page main input[data-sre-shop-date] { font-variant-numeric: tabular-nums; }
-body.sre-shell .sre-page main .sre-date-row:has(> input[data-sre-shop-date]) { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; max-width: 100%; min-width: 0; }
-body.sre-shell .sre-page main .sre-date-row > input[data-sre-shop-date] { flex: 1 1 8rem; min-width: 0; }
+body.sre-shell .sre-page main .sre-date-row:has(> input[data-sre-shop-date]) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; min-width: 0; }
+body.sre-shell .sre-page main .sre-date-row > input[data-sre-shop-date] { flex: 1 1 8rem; min-width: 7.5rem; }
 body.sre-shell .sre-page main .sre-date-row > .sre-date-calendar { flex: 0 0 auto; }
 @media (min-width: 1000px) {
   /* one card: a box standing on the page — a card, a notice's box, a list's row drawn as a box — 16 px corners, 12 px padding */

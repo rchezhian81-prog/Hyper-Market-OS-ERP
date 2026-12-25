@@ -2138,6 +2138,7 @@
       if (box.id && !document.getElementById(`${box.id}-calendar-open`)) {
         const cal = document.createElement('button');
         cal.type = 'button'; cal.id = `${box.id}-calendar-open`; cal.className = 'sre-date-calendar sre-btn sre-btn-quiet';
+        cal.setAttribute('data-sample-ok', ''); // it only fills the box beside it; nothing is saved
         const labelText = () => { const l = document.querySelector(`label[for="${CSS.escape(box.id)}"]`) || box.closest('label'); return String(l?.textContent || box.getAttribute('aria-label') || '').trim(); };
         const calWords = () => { cal.textContent = `📅 ${ow('dateCalendar')}`; cal.setAttribute('aria-label', fill(ow('dateCalendarFor'), { label: labelText() })); };
         calWords();
