@@ -2085,7 +2085,12 @@
       if (p.hasAttribute('data-sre-explain') || !shownEl(p) || ![...p.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== '')) continue;
       if (p.closest('label, table, .sre-datatable, li, [role="alert"], [role="status"], .sre-notice, .kpi, .sre-summary-card, [class*="hint"], small, .sre-field, .sre-pick, figure, .sre-empty, [data-sre-print], #sheet, #doc') || p.matches('[class*="hint"], [class*="tone-"], [class*="note"], .sre-field-msg, .state, .stale, .sample, .freshness, .msg, .status')) continue;
       if (String(p.textContent).replace(/\s+/g, ' ').trim().length < 60) continue;
-      if (Math.round(parseFloat(getComputedStyle(p).fontSize)) !== 14) p.setAttribute('data-sre-explain', '');
+      const ps = getComputedStyle(p);
+      if (Math.round(parseFloat(ps.fontSize)) === 14) continue;
+      // its gaps stay as they were drawn (a 1em gap would shrink off the spacing scale with the words)
+      const mt = ps.marginTop, mb = ps.marginBottom;
+      p.setAttribute('data-sre-explain', '');
+      p.style.marginTop = mt; p.style.marginBottom = mb;
     }
     // E6: a quiet button (no fill of its own on the surface under it) has an outline, like the other quiet buttons
     for (const b of main.querySelectorAll('button, .sre-btn, input[type="submit"], input[type="button"]')) {
