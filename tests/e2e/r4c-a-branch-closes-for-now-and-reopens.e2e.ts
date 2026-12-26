@@ -51,7 +51,7 @@ describe.skipIf(!HAVE_BROWSER)('Open and close branches (Round 4c)', () => {
     await m.page.fill(`${close} input[id^="why-"]`, 'painting the floor');
     await m.page.click(`${close} button:has-text("Ask the owner to approve")`);
     await says(m.page, `${close} .status`, /Give the day it reopens/);
-    await m.page.fill(`${close} input[type="date"]`, '2026-11-20');
+    await m.page.fill(`${close} input[data-sre-shop-date]`, '2026-11-20');
     await m.page.click(`${close} button:has-text("Ask the owner to approve")`);
     await says(m.page, `${close} .status`, /^Asked\./);
     await m.page.click(`${close} button:has-text("Make the change now")`);

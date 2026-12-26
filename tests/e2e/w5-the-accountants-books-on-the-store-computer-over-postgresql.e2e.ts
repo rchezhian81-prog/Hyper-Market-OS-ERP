@@ -236,7 +236,7 @@ describe.skipIf(!CONNECTED)('W5 · the accountant\'s books on the store computer
   it('M22-FR-01/02/04 · M23: Business customers — the dunning step, the customer against the books, the order chain, no probing; Tamil', async () => {
     const a = await open(ACCT, '/b2b');
     await a.page.waitForSelector('#bk:not([hidden])');
-    expect(await a.page.inputValue('#bk-asof'), 'the shop\'s own date').toBe(TODAY);
+    expect(await a.page.$eval('#bk-asof', (el) => (el as unknown as { value: string }).value), 'the shop\'s own date').toBe(TODAY);
     await a.page.fill('#bk-customer', CUST);
     await a.page.click('#bk-dunning');
     await says(a.page, '#bk-figs', /Send a reminder/); // the owner's own 7 days (set above), never a built-in

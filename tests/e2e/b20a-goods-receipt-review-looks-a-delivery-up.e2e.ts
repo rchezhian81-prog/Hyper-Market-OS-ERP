@@ -119,7 +119,7 @@ describe.skipIf(!HAVE_BROWSER)('batch 20a — Goods receipt review: look a deliv
     // Last month in one tap: last month's first and last day, and last month's delivery.
     await page.fill('#lookup-text', '');
     await page.click('#lookup-last-month');
-    expect([await page.inputValue('#lookup-from'), await page.inputValue('#lookup-to')]).toEqual([lm.firstDay, lm.lastDay]);
+    expect([await page.$eval('#lookup-from', (el) => (el as unknown as { value: string }).value), await page.$eval('#lookup-to', (el) => (el as unknown as { value: string }).value)]).toEqual([lm.firstDay, lm.lastDay]);
     expect(await rows()).toEqual(['GRN1/26-27/00012']);
     await shot(page, 'b20a-goods-receipt-lookup-last-month-en-1366.png');
 

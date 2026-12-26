@@ -238,7 +238,7 @@ describe.skipIf(!HAVE_BROWSER)('W5 · concessions, buying and suppliers on the s
   it('M24-FR-02/03/04: a supplier\'s papers (its lapsed licence blocks), its statement (the disputed line apart), no probing; Tamil', async () => {
     const b = await open(BUYER, '/supplier-submissions');
     await b.page.waitForSelector('#sp:not([hidden])');
-    expect(await b.page.inputValue('#sp-asof')).toBe(TODAY);
+    expect(await b.page.$eval('#sp-asof', (el) => (el as unknown as { value: string }).value)).toBe(TODAY);
     await b.page.fill('#sp-partner', 'sup-kumar');
     await b.page.click('#sp-papers');
     await says(b.page, '#sp-rows', /Not every paper is in order — blocked by: fssai_licence\./);

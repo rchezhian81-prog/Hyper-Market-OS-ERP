@@ -1924,7 +1924,8 @@
     for (const row of [...rows].sort((a, b) => depth(b) - depth(a))) {
       // a wrapper that draws no box (display: contents) hands its children to the row
       const flat = (n) => [...n.children].flatMap((k) => (getComputedStyle(k).display === 'contents' ? flat(k) : [k]));
-      const kids = flat(row).filter(visible).map((k) => ({ k, a: anchorOf(k) })).filter((x) => x.a !== null);
+      // a box standing on the page (D-210, `data-sre-box`) keeps the one card padding: two cards side by side are two pieces of work
+      const kids = flat(row).filter(visible).filter((k) => !k.hasAttribute('data-sre-box')).map((k) => ({ k, a: anchorOf(k) })).filter((x) => x.a !== null);
       if (kids.length < 2) continue;
       // one line of the row: the kids whose boxes overlap the first's from top to bottom
       const lines = [];
@@ -2029,7 +2030,150 @@
       }
     }
   }
-  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); paintFieldLabels(); paintCardRows(); paintChartTitles(); paintWideForms(); paintOneLookScale(); paintOneLookComputed(); paintOneLookMarks(); paintLevelRows(); }
+  // D-210 (outside re-audit of 4949c24, update 1.0.2502, 25 Dec 2026): the one look's leftovers. D-208's marks missed a
+  // label over a row of choices or a tick box, a box standing on the page that is a notice or a list's row, a quiet
+  // button the page drew without an edge, a section left bare beside its page's cards, and the browser's own date box
+  // (it writes the date the way the computer's language does — month first on an American English computer).
+  const TICK_BOX = 'input[type="checkbox"], input[type="radio"]';
+  const clearColour = (c) => c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(String(c));
+  const edgedAll = (s) => ['Top', 'Right', 'Bottom', 'Left'].every((k) => parseFloat(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== 'none' && !clearColour(s[`border${k}Color`]));
+  const shownEl = (el) => el.getClientRects().length > 0 && el.closest('[hidden]') === null;
+  const LEFT_NOT_BOX = 'input, select, textarea, button, a, label, summary, .sre-btn, .sre-chip, .chip, .badge, .sre-badge, table, thead, tbody, tr, td, th, .sre-datatable, ul, ol, li, .sre-pick-row, .sre-pick, .sre-date, .sre-date-row, fieldset, code, pre, img, canvas, hr, progress, meter, .bar, .track, .sre-progress, .sre-tabs, .sre-segmented, [role="tablist"], [role="group"], .kpi, .kpis, [data-sre-head]';
+  const SECTION_HEAD = ':scope > h2, :scope > h3, :scope > header > h2, :scope > .card-head > h2, :scope > .card-head > h3, :scope > div > h2';
+  function paintLeftovers() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    // E1: every label has the one look — one over a row of choices, or set above its tick box, too; a tick box's own
+    // words beside it stay body words
+    for (const l of main.querySelectorAll('label:not([data-sre-label])')) {
+      if (l.querySelector(TICK_BOX) || l.closest('table, tr, li.row, .sre-find-wrap') || !shownEl(l)) continue;
+      const target = l.htmlFor ? document.getElementById(l.htmlFor) : null;
+      if (target && target.matches(TICK_BOX) && shownEl(target)) {
+        const a = l.getBoundingClientRect(), b = target.getBoundingClientRect();
+        if (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0) continue;
+      }
+      l.setAttribute('data-sre-label', '');
+    }
+    // E9: the shop's day/month/year box, on any computer (its words follow the language toggle)
+    paintShopDates(main);
+    for (const b of main.querySelectorAll('[data-sre-shop-date]')) if (b.placeholder !== ow('datePlaceholder') && typeof b.sreRepaint === 'function') b.sreRepaint();
+    if (!matchMedia('(min-width: 1000px)').matches) return;
+    const pageBg = getComputedStyle(main).backgroundColor;
+    const boxed = (el) => { const s = getComputedStyle(el); return edgedAll(s) || (!clearColour(s.backgroundColor) && s.backgroundColor !== pageBg && parseFloat(s.borderTopLeftRadius) > 0); };
+    const inBox = (el) => { for (let n = el.parentElement; n && n !== main; n = n.parentElement) if (n.getBoundingClientRect().width >= 160 && boxed(n)) return true; return false; };
+    // E3: a box at least 320 px wide standing on the page — a card, a notice's box, a list's row drawn as a box — has the
+    // one card's corners and padding
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_ELEMENT, { acceptNode: (n) => (n.matches(SKIP_SUBTREE) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let el = walker.nextNode(); el !== null; el = walker.nextNode()) {
+      if (el.hasAttribute('data-sre-box') || el.matches(LEFT_NOT_BOX) || el.closest('li, .kpis, [data-sre-print], #sheet, #doc') || !shownEl(el)) continue;
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      if (r.width < 320 || r.height < 40 || /^inline/.test(s.display) || parseFloat(s.borderTopLeftRadius) >= Math.min(r.height, r.width) / 2 - 1) continue;
+      if (boxed(el) && !inBox(el)) el.setAttribute('data-sre-box', '');
+    }
+    // E7: a page's sections are drawn one way — when one block with its own heading is a card, so is each of the others
+    let holder = main;
+    for (let i = 0; i < 2; i++) { const k = [...holder.children].filter(shownEl); if (k.filter((e) => e.querySelector(SECTION_HEAD)).length >= 2) break; if (k.length === 1) holder = k[0]; else { holder = null; break; } }
+    if (holder) {
+      const head = (e) => e.matches('[data-sre-head], .page-head, .sre-page-head') || e.querySelector('[data-sre-head], .page-head') !== null;
+      const blocks = [...holder.children].filter((e) => shownEl(e) && !head(e) && e.matches('section, div, form') && e.querySelector(SECTION_HEAD) !== null && e.getBoundingClientRect().height >= 56);
+      if (blocks.some((e) => boxed(e))) for (const e of blocks) if (!boxed(e)) { e.setAttribute('data-sre-as-card', ''); e.setAttribute('data-sre-box', ''); }
+    }
+    // E8: a page's explanations are one size — the scale's small words (14 px), as OB-991 set its purpose line and a
+    // section's lead; a paragraph a page left at the body size is brought to it
+    for (const p of main.querySelectorAll('p')) {
+      if (p.hasAttribute('data-sre-explain') || !shownEl(p) || ![...p.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== '')) continue;
+      if (p.closest('label, table, .sre-datatable, li, [role="alert"], [role="status"], .sre-notice, .kpi, .sre-summary-card, [class*="hint"], small, .sre-field, .sre-pick, figure, .sre-empty, [data-sre-print], #sheet, #doc') || p.matches('[class*="hint"], [class*="tone-"], [class*="note"], .sre-field-msg, .state, .stale, .sample, .freshness, .msg, .status')) continue;
+      if (String(p.textContent).replace(/\s+/g, ' ').trim().length < 60) continue;
+      const ps = getComputedStyle(p);
+      if (Math.round(parseFloat(ps.fontSize)) === 14) continue;
+      // its gaps stay as they were drawn (a 1em gap would shrink off the spacing scale with the words)
+      const mt = ps.marginTop, mb = ps.marginBottom;
+      p.setAttribute('data-sre-explain', '');
+      p.style.marginTop = mt; p.style.marginBottom = mb;
+    }
+    // E6: a quiet button (no fill of its own on the surface under it) has an outline, like the other quiet buttons
+    for (const b of main.querySelectorAll('button, .sre-btn, input[type="submit"], input[type="button"]')) {
+      if (b.matches('.sre-tab, [role="tab"], [role="switch"], .sre-chip, summary, label') || b.closest('table, nav, .sre-sheet') || !shownEl(b) || b.hasAttribute('data-sre-quiet-edge')) continue;
+      if (String(b.textContent || b.value || '').trim() === '') continue;
+      const s = getComputedStyle(b);
+      let under = 'rgba(0, 0, 0, 0)';
+      for (let n = b.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (!clearColour(c)) { under = c; break; } }
+      if ((clearColour(s.backgroundColor) || s.backgroundColor === under) && !edgedAll(s)) b.setAttribute('data-sre-quiet-edge', '');
+    }
+  }
+  // E9: a browser date box writes and reads the date the way the computer's language does (month first on an American
+  // English computer), whatever the hint under it says. Each one in the work becomes the shop's box: the same element,
+  // so its page keeps its id, its label, its listeners and its value — the page still writes and reads the day as
+  // yyyy-mm-dd, while a person sees and types dd/mm/yyyy; a calendar beside it still picks the day.
+  const NATIVE_VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function paintShopDates(main) {
+    for (const box of main.querySelectorAll('input[type="date"]:not(.sre-date-native)')) {
+      if (box.closest('[data-sre-print], #sheet, #doc')) continue;
+      const iso = NATIVE_VALUE.get.call(box);
+      const min = box.getAttribute('min') ?? '';
+      const max = box.getAttribute('max') ?? '';
+      box.type = 'text';
+      box.setAttribute('data-sre-shop-date', '');
+      box.inputMode = 'numeric';
+      box.autocomplete = 'off';
+      box.placeholder = ow('datePlaceholder');
+      box.dataset.min = min; box.dataset.max = max;
+      box.removeAttribute('min'); box.removeAttribute('max');
+      const show = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v ?? '').trim()); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v ?? ''); };
+      const read = () => { const text = NATIVE_VALUE.get.call(box).trim(); if (text === '') return ''; const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text); return m ? (parseShopDate(`${m[3]}/${m[2]}/${m[1]}`) ?? '') : (parseShopDate(text) ?? ''); };
+      const check = () => {
+        const text = NATIVE_VALUE.get.call(box).trim();
+        const got = read();
+        let problem = '';
+        if (text !== '' && got === '') problem = ow('dateBad');
+        else if (got !== '' && box.dataset.min && got < box.dataset.min) problem = fill(ow('dateTooEarly'), { d: dateWords(box.dataset.min) });
+        else if (got !== '' && box.dataset.max && got > box.dataset.max) problem = fill(ow('dateTooLate'), { d: dateWords(box.dataset.max) });
+        box.setCustomValidity(problem);
+        if (problem === '') { box.removeAttribute('aria-invalid'); if (got !== '') box.dataset.iso = got; else delete box.dataset.iso; } else { box.setAttribute('aria-invalid', 'true'); delete box.dataset.iso; }
+      };
+      // the page's own reads and writes stay in yyyy-mm-dd, as a browser date box gave them
+      Object.defineProperty(box, 'value', { configurable: true, get: () => (box.validity.customError ? '' : read()), set: (v) => { NATIVE_VALUE.set.call(box, show(v)); check(); } });
+      NATIVE_VALUE.set.call(box, show(iso));
+      check();
+      box.addEventListener('input', check);
+      box.addEventListener('blur', () => { const got = read(); if (got !== '' && !box.validity.customError) NATIVE_VALUE.set.call(box, show(got)); });
+      box.form?.addEventListener('reset', () => setTimeout(() => { NATIVE_VALUE.set.call(box, show(NATIVE_VALUE.get.call(box))); check(); }, 0));
+      // a calendar beside it, as on the shop's own date field: the browser's picker, only while it is open
+      if (box.id && !document.getElementById(`${box.id}-calendar-open`)) {
+        const cal = document.createElement('button');
+        cal.type = 'button'; cal.id = `${box.id}-calendar-open`; cal.className = 'sre-date-calendar sre-btn sre-btn-quiet';
+        cal.setAttribute('data-sample-ok', ''); // it only fills the box beside it; nothing is saved
+        const labelText = () => { const l = document.querySelector(`label[for="${CSS.escape(box.id)}"]`) || box.closest('label'); return String(l?.textContent || box.getAttribute('aria-label') || '').trim(); };
+        const calWords = () => { cal.textContent = `📅 ${ow('dateCalendar')}`; cal.setAttribute('aria-label', fill(ow('dateCalendarFor'), { label: labelText() })); };
+        calWords();
+        box.sreRepaint = () => { box.placeholder = ow('datePlaceholder'); calWords(); check(); };
+        cal.addEventListener('click', () => {
+          document.getElementById(`${box.id}-calendar`)?.remove();
+          const native = document.createElement('input');
+          native.type = 'date'; native.id = `${box.id}-calendar`; native.className = 'sre-date-native'; native.tabIndex = -1;
+          native.setAttribute('aria-hidden', 'true');
+          native.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;';
+          native.value = box.dataset.iso ?? ''; native.min = box.dataset.min ?? ''; native.max = box.dataset.max ?? '';
+          native.addEventListener('change', () => {
+            if (native.value === '') return;
+            box.value = native.value;
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+            native.remove(); box.focus();
+          });
+          native.addEventListener('blur', () => setTimeout(() => native.remove(), 0));
+          cal.after(native);
+          try { native.showPicker(); } catch { native.focus(); }
+        });
+        const row = document.createElement('span');
+        row.className = 'sre-date-row';
+        box.replaceWith(row);
+        row.append(box, cal);
+      }
+    }
+  }
+  function paintAnatomy() { paintHead(); paintTabs(); paintRegisters(); paintNoChoice(); paintNotices(); paintSaidOnce(); paintIdPickers(); paintFieldLabels(); paintCardRows(); paintChartTitles(); paintWideForms(); paintOneLookScale(); paintOneLookComputed(); paintOneLookMarks(); paintLeftovers(); paintLevelRows(); }
   // U7 · the empty choice in a list reads a WORD, never a dash: an <option value=""> whose text is "—", "-", empty or the
   // chrome's own word in either language says "Choose…" / "தேர்வு செய்க" in the reader's language (P2's deferred item).
   // A page that names its empty choice itself ("All stores", "No reason") is left alone. Written only when it changes,

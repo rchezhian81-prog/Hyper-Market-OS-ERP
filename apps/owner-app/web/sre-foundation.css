@@ -1306,3 +1306,33 @@ body.sre-shell .sre-page main :where(h5, h6) { font-size: 14px; }
   /* a date field in a row of labelled fields stands in the row like its neighbours (D-205's row gave it a line of its own) */
   body.sre-shell .sre-page main :is(div, section, form, fieldset):has(> label + label) > .sre-field:has(:is(input:not([type="checkbox"]):not([type="radio"]), select)) { flex: 0 0 auto; display: grid; gap: 6px; min-width: 200px; }
 }
+
+/* D-210 (outside re-audit of 4949c24, update 1.0.2502, 25 Dec 2026, LOW): the one look's leftovers. The office's screen
+   frame (sre-chrome.js, paintLeftovers) marks what D-208's marks missed; here they get the one look. */
+/* a label set before a box with its own "Choose…" button, or before the shop's date row, keeps the same room under it
+   as a label before a plain box — so fields in one row, and in two forms side by side, stand level */
+:where(body.sre-shell main) :where(label:has(+ :is(.sre-pick-row, .pick-row, .sre-date-row))) { display: block; margin: 0 0 6px; }
+/* every field's corners — a disabled one and a colour box too */
+body.sre-shell .sre-page main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):is(:disabled, [type="color"]) { border-radius: 12px !important; }
+/* the shop's date box (a browser date box made day/month/year) and its calendar beside it */
+body.sre-shell .sre-page main input[data-sre-shop-date] { font-variant-numeric: tabular-nums; }
+body.sre-shell .sre-page main .sre-date-row:has(> input[data-sre-shop-date]) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; min-width: 0; }
+body.sre-shell .sre-page main .sre-date-row > input[data-sre-shop-date] { flex: 1 1 8rem; min-width: 7.5rem; }
+body.sre-shell .sre-page main .sre-date-row > .sre-date-calendar { flex: 0 0 auto; }
+@media (min-width: 1000px) {
+  /* one card: a box standing on the page — a card, a notice's box, a list's row drawn as a box — 16 px corners, 12 px padding */
+  body.sre-shell .sre-page main [data-sre-box] { border-radius: 16px !important; padding: 12px !important; }
+  /* a section left bare beside its page's cards is drawn as one of them */
+  body.sre-shell .sre-page main [data-sre-as-card] { background: var(--panel) !important; border: 1px solid var(--line) !important; }
+  /* a quiet button the page drew with no fill and no edge has the quiet buttons' outline */
+  body.sre-shell .sre-page main [data-sre-quiet-edge] { border: 1px solid var(--line-strong) !important; }
+  /* a page's explanations are one size — the scale's small words, as OB-991 set its purpose line and a section's lead */
+  body.sre-shell .sre-page main [data-sre-explain] { font-size: 14px !important; line-height: 1.5; }
+  /* Today: the four top cards share one height that fits the tallest — the name and its icon on one 20 px line, the
+     figure, its one line, in four shared rows; Low stock's link is one line of words whose touch area still reaches 44 px */
+  body.sre-shell .sre-page main .kpis > .kpi, body.sre-shell .sre-page main .kpis > .kpi[data-sre-own-height] { grid-row: span 4 !important; }
+  body.sre-shell .sre-page main .kpis > .kpi .kpi-top > .sre-icon { width: 20px !important; height: 20px !important; padding: 2px !important; }
+  body.sre-shell .sre-page main .kpis > .kpi .kpi-link { min-height: 0 !important; padding-block: 12px !important; margin-block: -12px !important; line-height: 20px; }
+  /* Today's Purchase to shelf: its tiles fill their row and share one height */
+  body.sre-shell .sre-page main #flow { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important; align-items: stretch !important; }
+}

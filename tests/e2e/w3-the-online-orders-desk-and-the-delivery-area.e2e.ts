@@ -211,7 +211,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('the Online
       const page = await ctx.newPage();
       page.on('pageerror', (e) => { errors.push(String(e)); });
       await page.goto(`${shop.base}/delivery-area`, { waitUntil: 'load' });
-      expect(await page.inputValue('#area-on')).toBe(today);
+      expect(await page.$eval('#area-on', (el) => (el as unknown as { value: string }).value)).toBe(today);
       await page.click('#show-area');
       await page.locator('#area dd[data-field="radius"]').waitFor({ timeout: 15_000 });
       for (const f of ['radius', 'minimum', 'fee', 'freeAbove', 'from']) expect(await page.textContent(`#area dd[data-field="${f}"]`), f).toBe('not set');

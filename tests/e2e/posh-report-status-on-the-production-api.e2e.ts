@@ -96,7 +96,7 @@ describe.skipIf(!existsSync(CHROMIUM) || DATABASE_URL === undefined)('Committee 
       expect(await page.content()).not.toContain('SYN-A');
 
       // Recorded as filed: the year moves to Filed and nothing is due. The filing date offered is the SHOP's today.
-      expect(await ready.locator('input.filed-on').inputValue()).toBe(TODAY);
+      expect(await ready.locator('input.filed-on').evaluate((el) => (el as unknown as { value: string }).value)).toBe(TODAY);
       await ready.locator('input.reference').fill('DO-ACK-SYNTH-1');
       await ready.locator('button.record').click();
       await page.locator(`#done-rows .row[data-year="${YEAR}"]`).waitFor({ timeout: 15_000 });
